@@ -77,7 +77,22 @@ QString WebMediaCache::sanitizedName(const QString& name) {
     while (clean.endsWith(QLatin1Char('.'))) {
         clean.chop(1);
     }
-    return clean.left(120);
+    // Cut an over-long name in the base, never through the extension: a CDN
+    // name of 120+ characters used to lose ".jpg" and the file was refused.
+    constexpr int kMaxName = 120;
+    if (clean.size() > kMaxName) {
+        const QString suffix = QFileInfo(clean).suffix();
+        const int keep = suffix.isEmpty() || suffix.size() > 10 ? 0 : suffix.size() + 1;
+        clean = clean.left(kMaxName - keep) + (keep ? clean.right(keep) : QString());
+    }
+    // Windows device names (CON, NUL, COM1, ...) cannot be created as files,
+    // with or without an extension.
+    static const QRegularExpression reserved(QStringLiteral("^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\\..*)?$"),
+                                             QRegularExpression::CaseInsensitiveOption);
+    if (reserved.match(clean).hasMatch()) {
+        clean.prepend(QLatin1Char('_'));
+    }
+    return clean;
 }
 
 void WebMediaCache::sweepIncomplete() {
@@ -278,6 +293,16 @@ void WebMediaCache::download(const Request& request, Callback done) {
         }
     });
     connect(reply, &QNetworkReply::finished, this, [this, reply, file, failed, partialPath, request, done]() {
+        // Bytes that arrived after the last readyRead (small replies can finish
+        // without one) would otherwise be lost and the file truncated.
+        if (failed->isEmpty() && reply->error() == QNetworkReply::NoError && reply->bytesAvailable() > 0) {
+            const QByteArray rest = reply->readAll();
+            if (file->size() + rest.size() > kMaxBytes) {
+                *failed = tr("The file is larger than 2 GB.");
+            } else if (file->write(rest) != rest.size()) {
+                *failed = tr("Motiva could not write to its cache.");
+            }
+        }
         file->close();
         reply->deleteLater();
         auto cleanupAndFail = [&](const QString& why) {
