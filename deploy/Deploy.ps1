@@ -144,10 +144,10 @@ Write-Host "Running windeployqt against a staged copy..."
 if ($LASTEXITCODE -ne 0) {
     throw "windeployqt failed with exit code $LASTEXITCODE"
 }
-# --no-system-d3d-compiler above only skips windeployqt's OWN bundled
-# fallback copy - D3Dcompiler_47.dll is still required (D3DWallpaperRenderer
-# uses it) and is picked up as a normal loose DLL below since Motiva.exe
-# already links it directly (see CMakeLists.txt's target_link_libraries).
+# --no-system-d3d-compiler only skips windeployqt's bundled fallback copy.
+# D3DCOMPILER_47.dll is NOT copied: Motiva links the system d3dcompiler
+# import library (CMakeLists.txt), and Windows 8.1+ ships that DLL in
+# System32, so it resolves on a clean install without shipping a copy.
 
 Get-ChildItem $stageDir -Filter "*.dll" | ForEach-Object {
     Move-Item $_.FullName (Join-Path $qtDllDir $_.Name) -Force
@@ -156,6 +156,25 @@ Get-ChildItem $stageDir -Directory | ForEach-Object {
     Move-Item $_.FullName (Join-Path $pluginsDir $_.Name) -Force
 }
 Remove-Item -Recurse -Force $stageDir
+
+# --- Fail the build if the tree is incomplete (a missing DLL otherwise only
+# shows up on the user's machine as a 0xC0000135 "DLL not found" dialog).
+$required = @(
+    "resources\bin\Motiva.exe", "resources\bin\qt.conf", "resources\bin\MotivaShell.dll",
+    "resources\bin\MotivaBrowserHost.exe", "resources\Qt\Qt6Core.dll", "resources\Qt\Qt6Gui.dll",
+    "resources\Qt\Qt6Widgets.dll", "resources\Qt\Qt6OpenGL.dll", "resources\Qt\Qt6OpenGLWidgets.dll",
+    "resources\Qt\Qt6Multimedia.dll", "resources\Qt\Qt6MultimediaWidgets.dll",
+    "resources\Qt\Qt6Network.dll", "resources\Qt\Qt6Sql.dll", "resources\Qt\Qt6Svg.dll",
+    "resources\Qt\libgcc_s_seh-1.dll",
+    "resources\Qt\libstdc++-6.dll", "resources\Qt\libwinpthread-1.dll",
+    "resources\plugins\platforms\qwindows.dll", "resources\plugins\styles",
+    "resources\plugins\imageformats\qjpeg.dll", "resources\plugins\sqldrivers\qsqlite.dll",
+    "Motiva.exe"
+)
+$missing = @($required | Where-Object { -not (Test-Path (Join-Path $OutDir $_)) })
+if ($missing.Count -gt 0) {
+    throw "Deployment tree is incomplete, missing: $($missing -join ', ')"
+}
 
 Write-Host ""
 Write-Host "Deployment tree:"

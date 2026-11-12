@@ -3,7 +3,7 @@
 ## Build (dev)
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="D:/Apps/Qt6/6.11.1/mingw_64" -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="D:/Apps/Qt6/6.12.0/mingw_64" -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
@@ -66,3 +66,14 @@ Record in memory what was verified and what was not (see [[known-issues]]).
 Update the relevant file under `.claude/memory/` in the same task as any
 code change that alters behaviour, layout, or a verified/unverified status.
 Keep every file under 200 lines; see [[index]].
+
+## Deploy DLL rules (verified 2026-11-12)
+
+- Installed Qt on the dev PC is 6.12.0 (6.11.1 is gone); `build/` must be reconfigured against it.
+- `MotivaLauncher.exe` (deployment root) MUST be linked fully static: it runs before PATH
+  gets `resources\Qt`, and a dynamic libgcc/libstdc++ import gave 0xC0000135 on double-click.
+- Anything that starts the app must start the root launcher, never `resources\bin\Motiva.exe`
+  (no Qt on its DLL path). `MotivaBrowserHost` now maps `resources\bin` -> root launcher.
+- `deploy/Deploy.ps1` now fails if required DLLs/plugins are missing. Qt6Concurrent is not
+  imported by the exe, so it is not deployed. D3DCOMPILER_47 comes from System32.
+- Not verified: clean-VM install, installer UI at other DPI scales (see [[known-issues]]).
