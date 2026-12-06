@@ -15,6 +15,11 @@ Verified against `CMakeLists.txt`, `scripts/main/main.cpp` and the headers in
 Qt modules linked: Widgets, OpenGL, OpenGLWidgets, Multimedia,
 MultimediaWidgets, Concurrent, Svg, Sql, Network. C++17.
 
+Optional (`-DMOTIVA_ENABLE_RUST=ON`, default OFF, added 2026-11-27): `motiva_native.dll`, a Rust
+cdylib (`native/`) with a C ABI (`native/include/motiva_native.h`), loaded at run time by
+`NativeBridge` from `main.cpp`; failure only logs `[Native]`. No feature depends on it
+(`docs/native-integration-proposal.md` §9).
+
 ## Layers inside `Motiva`
 
 1. **Entry & process**: `main.cpp` — logging to `%TEMP%\Motiva.log`, the
