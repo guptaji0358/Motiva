@@ -91,6 +91,12 @@ Read the header first; this file only says what each piece owns.
   `addItemsToCategory`, `closeForCleanup`.
 - **PlaylistModel** — ordered `playlist_items` sequence; `advance()`, `setOrder`
   (DB first, one transaction); `isVideoAt` decides mixed-playlist item kind.
+  Shuffle Mode lives here too (`shuffledRow`): off by default, set only via
+  `PlaylistLibrary::setShuffle`, stored as `library_metadata`
+  `shuffle_playlist_<id>` (no schema change; cleared on delete, carried on import).
+  UI: `GlToggle` with `:/playlist/shuffle.svg` (`GlToggle::setIcon`, tinted with the
+  text color; one dark and one light theme checked by a throwaway-harness grab
+  2026-11-27, not in the running app).
 - **PlaylistRotation** — triggers (unlock, Windows start, interval); ignores
   image triggers while a video item is current.
 - **PlaylistDialog** (+ `PlaylistView` adapter over `GlItemView`) — playlist
@@ -110,7 +116,8 @@ Read the header first; this file only says what each piece owns.
 ## Backup, cleanup, cloud
 
 - **BackupManager** → **BackupProvider** (abstract) → **LocalBackupProvider**
-  (SHA-256 objects, `.partial` then rename). Off by default. Worker threads do
+  (SHA-256 objects, `.partial` then rename; hashing via `Sha256`, Windows CNG,
+  since 2026-11-27: same digests, a hash error fails the operation). Off by default. Worker threads do
   file I/O only; DB work on GUI thread. **BackupWindow** is its UI.
 - **CleanupManager** — only code that deletes Motiva data (exact paths inside
   approved roots, rmdir-only for folders). **CleanupWindow** is its UI.
@@ -158,3 +165,11 @@ Read the header first; this file only says what each piece owns.
 - **MotivaToolTip** — one app-level tooltip popup replacing Qt's tip label.
 
 Related: [[architecture]] · [[data-flow]] · [[project-structure]]
+
+## Occlusion (added 2026-12-04, see data-flow §10)
+
+- `OcclusionRegion.h`: pure rect subtraction and playback-mode policy.
+- `OcclusionMonitor`: window classification, coverage, event hooks.
+- `VideoPlayer::setOcclusionMode`, `D3DWallpaperRenderer::setOccluded`, `WallpaperWindow::setOccluded`.
+- 2026-12-05: `Occlusion::clipRects`; renderer `setOccluded(covered, clip, presentRemembered)` and workload counters;
+  `WallpaperManager::onDisplayTopologyChanged`; `AttachToDesktop` takes the monitor rect.
