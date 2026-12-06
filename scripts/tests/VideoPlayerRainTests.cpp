@@ -11,6 +11,7 @@
 // Test-only: the tests queue a QMediaPlayer error from "an earlier load" into the player's event queue.
 #define private public
 #include "VideoPlayer.h"
+#include "D3DWallpaperRenderer.h"
 #undef private
 
 // Procedural (Binary Rain) lifecycle through the real VideoPlayer. Uses the
@@ -258,6 +259,101 @@ private slots:
         pump(200);
         QCOMPARE(frames.count(), 0);
         QVERIFY(!p.isProcedural());
+    }
+    void occlusionSuspendStopsFramesAndResumes() {
+        VideoPlayer p;
+        QVERIFY(p.loadFile(VideoPlayer::binaryRainSource()));
+        p.play();
+        QSignalSpy frames(&p, &VideoPlayer::frameReady);
+        p.setOcclusionMode(Occlusion::PlaybackMode::Suspended);
+        QVERIFY(p.isPlaying()); // user play state untouched
+        const int n = frames.count();
+        pump(200);
+        QCOMPARE(frames.count(), n);
+        QVERIFY(p.currentFrame()); // last frame kept for restoration
+        p.setOcclusionMode(Occlusion::PlaybackMode::Normal);
+        pump(200);
+        QVERIFY(frames.count() > n);
+    }
+    void occlusionNeverOverridesUserPause() {
+        VideoPlayer p;
+        QVERIFY(p.loadFile(VideoPlayer::binaryRainSource()));
+        p.play();
+        p.setOcclusionMode(Occlusion::PlaybackMode::Suspended);
+        p.pause(); // user pause while covered
+        p.setOcclusionMode(Occlusion::PlaybackMode::Normal);
+        QSignalSpy frames(&p, &VideoPlayer::frameReady);
+        pump(200);
+        QCOMPARE(frames.count(), 0);
+        QVERIFY(!p.isPlaying());
+    }
+    void occludedRendererSkipsPresentsAndCatchesUp() {
+        HWND hwnd = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, L"STATIC", L"", WS_POPUP, 0, 0, 64, 64, nullptr,
+                                    nullptr, nullptr, nullptr); // never shown
+        D3DWallpaperRenderer r(hwnd);
+        if (!r.initialize(64, 64)) {
+            DestroyWindow(hwnd);
+            QSKIP("no D3D11/DirectComposition device");
+        }
+        auto frame = [] {
+            QImage img(32, 32, QImage::Format_RGB32);
+            img.fill(Qt::red);
+            return std::make_shared<const QImage>(std::move(img));
+        };
+        r.setOccluded(true);
+        r.presentFrame(frame()); // the very first frame is presented anyway
+        QCOMPARE(r.presentedFrameCount.load(), quint64(1));
+        r.presentFrame(frame());
+        r.presentFrame(frame());
+        r.presentLastFrame();
+        QCOMPARE(r.presentedFrameCount.load(), quint64(1));
+        r.resize(80, 80); // buffers are discarded, so it must redraw even while occluded
+        QCOMPARE(r.presentedFrameCount.load(), quint64(2));
+        r.presentFrame(frame());
+        QCOMPARE(r.presentedFrameCount.load(), quint64(2));
+        r.setOccluded(false);
+        QCOMPARE(r.presentedFrameCount.load(), quint64(3)); // newest frame, at once
+        r.setOccluded(false);
+        QCOMPARE(r.presentedFrameCount.load(), quint64(3));
+        r.shutdown();
+        DestroyWindow(hwnd);
+    }
+    void clippedRendererShadesOnlyVisiblePiecesAndNeverPresentsOutdatedFrame() {
+        HWND hwnd = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, L"STATIC", L"", WS_POPUP, 0, 0, 64, 64, nullptr,
+                                    nullptr, nullptr, nullptr);
+        D3DWallpaperRenderer r(hwnd);
+        if (!r.initialize(64, 64)) {
+            DestroyWindow(hwnd);
+            QSKIP("no D3D11/DirectComposition device");
+        }
+        auto frame = [] {
+            QImage img(32, 32, QImage::Format_RGB32);
+            img.fill(Qt::red);
+            return std::make_shared<const QImage>(std::move(img));
+        };
+        r.presentFrame(frame());
+        QCOMPARE(r.shadedPixels.load(), quint64(64 * 64));
+        const QVector<QRect> clip{QRect(0, 0, 16, 64), QRect(48, 0, 16, 8)};
+        r.setOccluded(false, clip); // a change redraws everything once
+        QCOMPARE(r.shadedPixels.load(), quint64(2 * 64 * 64));
+        r.presentFrame(frame()); // then only the visible pieces (Present1 accepts the dirty rects)
+        QCOMPARE(r.shadedPixels.load(), quint64(2 * 64 * 64 + 16 * 64 + 16 * 8));
+        QCOMPARE(r.presentedFrameCount.load(), quint64(3));
+        r.setOccluded(false); // uncovered: whole surface from the current texture
+        QCOMPARE(r.shadedPixels.load(), quint64(3 * 64 * 64 + 16 * 64 + 16 * 8));
+
+        // Covered, a frame remembered, then uncovered with a newer one coming.
+        r.setOccluded(true);
+        r.presentFrame(frame());
+        const quint64 presents = r.presentedFrameCount.load();
+        const quint64 uploads = r.uploadCount.load();
+        r.setOccluded(false, {}, false);
+        QCOMPARE(r.presentedFrameCount.load(), presents);
+        QCOMPARE(r.uploadCount.load(), uploads);
+        r.presentFrame(frame());
+        QCOMPARE(r.presentedFrameCount.load(), presents + 1);
+        r.shutdown();
+        DestroyWindow(hwnd);
     }
 };
 
