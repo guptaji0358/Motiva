@@ -57,6 +57,7 @@
         <file alias="playlist/flow.svg">../../Assets/playlist/flow.svg</file>
         <file alias="playlist/add-folder.svg">../../Assets/playlist/add-folder.svg</file>
         <file alias="playlist/video-badge.svg">../../Assets/playlist/video-badge.svg</file>
+        <file alias="playlist/shuffle.svg">../../Assets/playlist/shuffle.svg</file>
         <file alias="playlist/dark/add.svg">../../Assets/playlist/dark/add.svg</file>
         <file alias="playlist/light/add.svg">../../Assets/playlist/light/add.svg</file>
         <file alias="playlist/dark/import.svg">../../Assets/playlist/dark/import.svg</file>
