@@ -45,7 +45,7 @@ public:
     // cover the full virtual desktop (all monitors) using physical pixel
     // coordinates. Returns true on success. See FindOrCreateWorkerW for
     // `generation`.
-    static bool AttachToDesktop(HWND hwnd, uint64_t generation);
+    static bool AttachToDesktop(HWND hwnd, uint64_t generation, const RECT& monitor); // monitor: screen px
 
     // Restores hwnd to being a normal top-level window (used on shutdown /
     // "Remove Wallpaper" / error recovery). Does not destroy the window.
