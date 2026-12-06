@@ -2335,7 +2335,7 @@ void MainWindow::onApplyPlaylistToDesktop(qint64 playlistId, qint64 categoryId) 
     // The same playlist pipeline for a whole playlist (categoryId 0) and for
     // one of its categories: the category only limits which items rotate.
     if ((m_library->activeId() != playlistId || m_library->activeCategoryId() != categoryId) &&
-        !m_library->setActive(playlistId, categoryId)) {
+        !m_library->setActive(playlistId, categoryId, /*shuffleStart=*/true)) {
         return; // nothing available - PlaylistDialog keeps its button disabled for this
     }
     applyPlaylistItem();
