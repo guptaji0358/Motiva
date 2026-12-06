@@ -2,6 +2,7 @@
 #include "MainWindow.h"
 #include "GlUi.h"
 #include "SettingsDialog.h"
+#include "BinaryRainWindow.h"
 #include "ThemeTransitionOverlay.h"
 #include "PreviewSource.h"
 #include "VirtualDesktopSession.h"
@@ -671,6 +672,13 @@ void MainWindow::buildUi() {
     m_settingsButton->setToolTip(tr("Open settings"));
     connect(m_settingsButton, &GlButton::clicked, this, &MainWindow::openSettings);
 
+    // Binary Rain is a destination of its own, not a Settings page.
+    m_binaryRainButton = new GlButton(m_canvas, GlButton::Kind::Secondary);
+    m_binaryRainButton->setIcon(QIcon(QStringLiteral(":/nav/binary-rain.svg")));
+    m_binaryRainButton->setText(tr("Binary Rain"));
+    m_binaryRainButton->setToolTip(tr("Generated falling-code wallpaper: presets and live controls"));
+    connect(m_binaryRainButton, &GlButton::clicked, this, &MainWindow::openBinaryRain);
+
     m_minButton = new GlButton(m_canvas, GlButton::Kind::Minimize);
     m_minButton->setToolTip(tr("Minimize"));
     connect(m_minButton, &GlButton::clicked, this, &QWidget::showMinimized);
@@ -755,10 +763,11 @@ void MainWindow::buildUi() {
 
     m_settingsDialog = new SettingsDialog(m_manager.get(), &m_settings, m_cleanup, m_backup, this);
     qInfo() << "[Startup] stage: SettingsDialog done";
-    // Settings > Binary Rain > "Use Binary Rain": same convergence point as
+    m_binaryRainWindow = new BinaryRainWindow(m_manager.get(), &m_settings, m_cleanup, this);
+    // Binary Rain > "Use Binary Rain": same convergence point as
     // Open Media / drop / paste, so preview, persistence and Set as Wallpaper
     // all work unchanged.
-    connect(m_settingsDialog, &SettingsDialog::binaryRainRequested, this,
+    connect(m_binaryRainWindow, &BinaryRainWindow::binaryRainRequested, this,
             [this] { loadVideoSource(VideoPlayer::binaryRainSource()); });
     connect(m_settingsDialog, &SettingsDialog::mutedChanged, this, [this](bool muted) {
         if (m_trayMuteAction) {
@@ -807,8 +816,11 @@ void MainWindow::layoutGl(const QSizeF& size) {
     m_settingsButton->setRect(QRectF(x, strip.top() + 7, 112, 32));
     x -= 8 + 118;
     m_playlistButton->setRect(QRectF(x, strip.top() + 7, 118, 32));
+    x -= 8 + 124;
+    m_binaryRainButton->setRect(QRectF(x, strip.top() + 7, 124, 32));
     const bool wide = strip.width() > 520;
     m_playlistButton->setVisible(wide);
+    m_binaryRainButton->setVisible(strip.width() > 680); // tray menu still reaches it when narrow
     m_settingsButton->setVisible(wide);
 
     // Dock.
@@ -886,6 +898,7 @@ void MainWindow::buildTray() {
     m_trayMenu->addSeparator();
     m_trayMenu->addAction(QIcon(settingsIconPath()), tr("Settings"), this, &MainWindow::openSettings);
     m_trayMenu->addAction(QIcon(playlistIconPath()), tr("Playlists"), this, &MainWindow::openPlaylist);
+    m_trayMenu->addAction(tr("Binary Rain"), this, &MainWindow::openBinaryRain);
     m_trayMenu->addAction(QIcon(kOpenVideoIconResourcePath), tr("Open Media"), this, &MainWindow::onChooseVideo);
     m_trayMenu->addAction(QIcon(removeWallpaperIconPath()), tr("Remove Wallpaper"), this, &MainWindow::onRemoveWallpaper);
     m_trayMenu->addSeparator();
@@ -899,6 +912,7 @@ void MainWindow::restoreSettingsToUi() {
     m_selectedVideoPath = m_settings.videoPath();
     applyVideoInfoUi();
     m_settingsDialog->restoreFromSettings();
+    m_binaryRainWindow->restoreFromSettings();
 }
 
 void MainWindow::applyVideoInfoUi() {
@@ -1737,6 +1751,15 @@ void MainWindow::openSettings() {
     m_settingsDialog->show();
     m_settingsDialog->raise();
     m_settingsDialog->activateWindow();
+}
+
+void MainWindow::openBinaryRain() {
+    if (!m_binaryRainWindow) {
+        return;
+    }
+    m_binaryRainWindow->show();
+    m_binaryRainWindow->raise();
+    m_binaryRainWindow->activateWindow();
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
