@@ -32,6 +32,8 @@ outdated-statement correction pass: 2026-11-27 (HEAD `8806853`). Later commits u
 - Virtual Desktop Preview: [modules](modules.md) Virtual Desktop Preview, [known-issues](known-issues.md) §Virtual Desktop.
 - Final Git review / stale notes: [lias](lias.md) Git review (automation `git-review`).
 - Build or installer: [development-workflow](development-workflow.md), [technology-stack](technology-stack.md) Packaging.
+- Rust / C integration: optional scaffold in `native/` (`MOTIVA_ENABLE_RUST`, default OFF, no feature
+  uses it); `docs/native-integration-proposal.md` has findings, measurements, FFI rules, build/test steps.
 
 ## Historical archive (not current architecture)
 
