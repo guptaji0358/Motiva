@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QImageReader>
+#include <QRandomGenerator>
 #include <QThreadPool>
 #include <QtConcurrent/QtConcurrentRun>
 
@@ -79,6 +80,13 @@ PlaylistModel::PlaylistModel(LibraryDatabase* db, const PlaylistInfo& info, QObj
     : QAbstractListModel(parent), m_db(db), m_id(info.id), m_name(info.name), m_type(info.type),
       m_rotation(info.rotation) {
     loadItems();
+    // Whatever made an item current (shuffle, Show now, removal) counts as
+    // its turn in the running round.
+    connect(this, &PlaylistModel::currentChanged, this, [this] {
+        if (m_shuffle && m_current >= 0) {
+            m_shufflePlayed.insert(itemIdAt(m_current));
+        }
+    });
 }
 
 void PlaylistModel::loadItems() {
@@ -257,6 +265,9 @@ void PlaylistModel::setActive(bool active) {
         return;
     }
     m_active = active;
+    if (!active) {
+        m_shufflePlayed.clear(); // the next activation begins a new round
+    }
     if (!m_items.isEmpty()) {
         emit dataChanged(index(0), index(m_items.size() - 1));
     }
@@ -414,7 +425,9 @@ bool PlaylistModel::removeAt(int row) {
     } else if (wasCurrent) {
         // The item that followed takes its place in the sequence.
         const int candidate = row % m_items.size();
-        m_current = isUsable(candidate) ? candidate : nextAvailableAfter(candidate, true);
+        const int random = m_shuffle ? shuffledRow(-1, true) : -1;
+        m_current = random >= 0 ? random
+                  : isUsable(candidate) ? candidate : nextAvailableAfter(candidate, true);
         if (m_current < 0) {
             m_current = candidate;
         }
@@ -439,6 +452,7 @@ bool PlaylistModel::clear() {
     beginResetModel();
     m_items.clear();
     m_thumbnails.clear();
+    m_shufflePlayed.clear();
     m_current = -1;
     endResetModel();
     emit contentsChanged();
@@ -574,18 +588,89 @@ bool PlaylistModel::advance(bool wrap) {
     if (m_items.isEmpty()) {
         return false;
     }
-    const int next = nextAvailableAfter(m_current, wrap);
+    if (m_shuffle && m_current >= 0) {
+        m_shufflePlayed.insert(itemIdAt(m_current)); // e.g. the item restored at startup
+    }
+    const int next = m_shuffle ? shuffledRow(m_current, wrap) : nextAvailableAfter(m_current, wrap);
     if (next < 0) {
         return false;
     }
+    moveCurrentTo(next);
+    return true;
+}
+
+void PlaylistModel::moveCurrentTo(int row) {
     const int previous = m_current;
-    m_current = next;
+    m_current = row;
     persistCurrent();
     emitRowChanged(previous);
-    emitRowChanged(next);
-    qInfo() << "[Playlist]" << m_name << "- advanced" << previous << "->" << next << m_items[next].path;
+    emitRowChanged(row);
+    qInfo() << "[Playlist]" << m_name << (m_shuffle ? "- shuffled" : "- advanced") << previous << "->" << row
+            << m_items[row].path;
     emit currentChanged();
+}
+
+void PlaylistModel::setShuffleLocal(bool on) {
+    if (m_shuffle != on) {
+        m_shuffle = on;
+        m_shufflePlayed.clear();
+    }
+}
+
+bool PlaylistModel::startShuffleRound() {
+    if (!m_shuffle) {
+        return false;
+    }
+    m_shufflePlayed.clear();
+    const int next = shuffledRow(m_current, true);
+    if (next < 0) {
+        return false; // nothing else eligible - the current item stays
+    }
+    moveCurrentTo(next);
     return true;
+}
+
+bool PlaylistModel::isShuffleEligible(int row) {
+    updateAvailability(row);
+    if (!isUsable(row)) {
+        return false;
+    }
+    const QString path = m_items[row].path;
+    if (isVideoAt(row)) {
+        return isVideoFile(path); // a damaged video only shows up when decoded
+    }
+    return isImageFile(path) && QImageReader(path).canRead(); // header check only
+}
+
+int PlaylistModel::shuffledRow(int excludeRow, bool wrap) {
+    // Candidates are validated only as they are drawn, so a large playlist
+    // doesn't touch every file on each change.
+    const auto draw = [this, excludeRow](bool unplayedOnly) {
+        QVector<int> rows;
+        rows.reserve(m_items.size());
+        for (int row = 0; row < m_items.size(); ++row) {
+            if (row != excludeRow && inScope(m_items[row].itemId) &&
+                !(unplayedOnly && m_shufflePlayed.contains(m_items[row].itemId))) {
+                rows.push_back(row);
+            }
+        }
+        while (!rows.isEmpty()) {
+            const int pick = QRandomGenerator::global()->bounded(static_cast<int>(rows.size()));
+            const int row = rows[pick];
+            if (isShuffleEligible(row)) {
+                return row;
+            }
+            rows[pick] = rows.last();
+            rows.removeLast();
+        }
+        return -1;
+    };
+    int row = draw(true);
+    if (row < 0 && wrap) {
+        m_shufflePlayed.clear(); // every eligible item has played: new round
+        row = draw(false);
+    }
+    return row;
 }
 
 bool PlaylistModel::ensureCurrentAvailable() {
