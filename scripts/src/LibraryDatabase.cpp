@@ -428,6 +428,20 @@ bool LibraryDatabase::setMeta(const QString& key, const QString& value) {
     return check(q, "setMeta");
 }
 
+namespace {
+QString shuffleKey(qint64 playlistId) {
+    return QStringLiteral("shuffle_playlist_%1").arg(playlistId);
+}
+} // namespace
+
+bool LibraryDatabase::shuffle(qint64 playlistId) {
+    return meta(shuffleKey(playlistId)) == QLatin1String("1");
+}
+
+bool LibraryDatabase::setShuffle(qint64 playlistId, bool on) {
+    return setMeta(shuffleKey(playlistId), on ? QStringLiteral("1") : QStringLiteral("0"));
+}
+
 QVector<PlaylistInfo> LibraryDatabase::playlists() {
     QVector<PlaylistInfo> result;
     QSqlQuery q(db());
@@ -518,6 +532,13 @@ bool LibraryDatabase::deletePlaylist(qint64 id) {
     del.prepare(QStringLiteral("DELETE FROM playlists WHERE id = ?")); // items cascade
     del.addBindValue(id);
     if (!check(del, "deletePlaylist")) {
+        return false;
+    }
+    // Ids can be reused: a later playlist must not inherit this setting.
+    QSqlQuery setting(db());
+    setting.prepare(QStringLiteral("DELETE FROM library_metadata WHERE key = ?"));
+    setting.addBindValue(shuffleKey(id));
+    if (!check(setting, "deletePlaylist (shuffle)")) {
         return false;
     }
     QSqlQuery orphans(db());
@@ -1773,6 +1794,7 @@ int LibraryDatabase::importFrom(const QString& path) {
         QStringList paths;
         QStringList mediaTypes; // each item's own media type (matters for mixed)
         int currentIndex = -1;
+        bool shuffle = false;
     };
     QVector<Source> sources;
     bool readOk = false;
@@ -1817,6 +1839,11 @@ int LibraryDatabase::importFrom(const QString& path) {
                     s.paths << it.value(1).toString();
                     s.mediaTypes << it.value(2).toString();
                 }
+                QSqlQuery sh(src);
+                sh.prepare(QStringLiteral("SELECT value FROM library_metadata WHERE key = ?"));
+                sh.addBindValue(shuffleKey(pl.value(0).toLongLong()));
+                // Absent (older libraries) means off.
+                s.shuffle = sh.exec() && sh.next() && sh.value(0).toString() == QLatin1String("1");
                 sources.push_back(s);
             }
             if (!ok) {
@@ -1857,6 +1884,9 @@ int LibraryDatabase::importFrom(const QString& path) {
             return -1;
         }
         const qint64 newId = q.lastInsertId().toLongLong();
+        if (s.shuffle && !setShuffle(newId, true)) {
+            return -1;
+        }
         // insertItems() opens its own transaction; SQLite has no nested
         // transactions, so insert inline here instead.
         QSqlQuery upsert(db());

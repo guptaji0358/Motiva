@@ -207,6 +207,10 @@ public:
     bool renamePlaylist(qint64 id, const QString& name);
     bool deletePlaylist(qint64 id);
     bool setRotation(qint64 id, const RotationSettings& rotation);
+    // Per-playlist Shuffle Mode, off by default. Kept in library_metadata
+    // ("shuffle_playlist_<id>"), so the schema is unchanged.
+    bool shuffle(qint64 playlistId);
+    bool setShuffle(qint64 playlistId, bool on);
     bool setCurrentItem(qint64 playlistId, qint64 itemId);
 
     // --- items (ordered) ---
