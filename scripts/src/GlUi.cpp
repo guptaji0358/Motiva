@@ -582,8 +582,21 @@ void GlButton::paint(QPainter& p, const Style& s) {
                                      : GlUi::mix(s.textDim, s.text, 0.4 + 0.6 * h);
         p.setFont(GlUi::uiFont(10.5, m_selected));
         p.setPen(fg);
-        p.drawText(r.adjusted(m_alignLeft ? 16 : 0, 0, -8, 0), (m_alignLeft ? Qt::AlignLeft : Qt::AlignHCenter) | Qt::AlignVCenter,
-                   m_text);
+        if (m_icon.isNull()) {
+            p.drawText(r.adjusted(m_alignLeft ? 16 : 0, 0, -8, 0),
+                       (m_alignLeft ? Qt::AlignLeft : Qt::AlignHCenter) | Qt::AlignVCenter, m_text);
+        } else {
+            // Icon + label as one group (tinted with the label colour, so it
+            // follows the selected / hover / dark-theme text colour).
+            const qreal ic = 16, gap = 7;
+            const QRectF avail = r.adjusted(m_alignLeft ? 16 : 8, 0, -8, 0);
+            const QString label = QFontMetricsF(p.font()).elidedText(m_text, Qt::ElideRight, std::max<qreal>(0, avail.width() - ic - gap));
+            const qreal tw = QFontMetricsF(p.font()).horizontalAdvance(label);
+            const qreal total = ic + gap + tw;
+            qreal x = m_alignLeft ? avail.left() : avail.center().x() - total / 2;
+            drawIcon(QRectF(x, r.center().y() - ic / 2, ic, ic), fg);
+            p.drawText(QRectF(x + ic + gap, r.top(), tw + 2, r.height()), Qt::AlignVCenter | Qt::AlignLeft, label);
+        }
         break;
     }
     case Kind::Minimize:

@@ -27,6 +27,7 @@ class GlLabel;
 class GlPanel;
 class GlPreview;
 class SettingsDialog;
+class BinaryRainWindow;
 class PlaylistLibrary;
 class PlaylistRotation;
 class PlaylistDialog;
@@ -156,6 +157,7 @@ private slots:
     void onVirtualDesktopFinished();
     void recoverOrActivate();
     void openSettings();
+    void openBinaryRain();
     // Connected to InstanceIpc::fileReceived - a running instance's
     // handling of a file handed off from Explorer's "Set as background"
     // verb while it's already running (see main.cpp/InstanceIpc.h).
@@ -305,6 +307,7 @@ private:
     PlaylistRotation* m_rotation = nullptr;
     PlaylistDialog* m_playlistDialog = nullptr;
     SettingsDialog* m_settingsDialog = nullptr;
+    BinaryRainWindow* m_binaryRainWindow = nullptr;
     CleanupManager* m_cleanup = nullptr;
     BackupManager* m_backup = nullptr;
     // Coalesces bursts of PlaylistLibrary::playlistsChanged into one
@@ -358,6 +361,7 @@ private:
     GlButton* m_closeButton = nullptr;
     GlButton* m_settingsButton = nullptr;
     GlButton* m_playlistButton = nullptr;
+    GlButton* m_binaryRainButton = nullptr;
     GlButton* m_openVideoButton = nullptr;
     GlButton* m_removeVideoButton = nullptr;
     GlButton* m_pasteLinkButton = nullptr;
