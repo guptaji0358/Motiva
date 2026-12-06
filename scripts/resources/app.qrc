@@ -1,6 +1,15 @@
 <RCC>
     <qresource prefix="/">
         <file alias="application/motiva.ico">../../Assets/application/motiva.ico</file>
+        <file alias="nav/general.svg">../../Assets/nav/general.svg</file>
+        <file alias="nav/appearance.svg">../../Assets/nav/appearance.svg</file>
+        <file alias="nav/display.svg">../../Assets/nav/display.svg</file>
+        <file alias="nav/notifications.svg">../../Assets/nav/notifications.svg</file>
+        <file alias="nav/integration.svg">../../Assets/nav/integration.svg</file>
+        <file alias="nav/accounts.svg">../../Assets/nav/accounts.svg</file>
+        <file alias="nav/browse.svg">../../Assets/nav/browse.svg</file>
+        <file alias="nav/binary-rain.svg">../../Assets/nav/binary-rain.svg</file>
+        <file alias="nav/reset.svg">../../Assets/nav/reset.svg</file>
         <file alias="settings-icon/light/settings.svg">../../Assets/settings-icon/light/settings.svg</file>
         <file alias="settings-icon/dark/settings.svg">../../Assets/settings-icon/dark/settings.svg</file>
         <file alias="video/open-video.svg">../../Assets/video/open-video.svg</file>

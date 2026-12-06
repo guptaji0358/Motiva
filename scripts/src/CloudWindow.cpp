@@ -3,6 +3,7 @@
 #include "GlPopups.h"
 #include "LibraryDatabase.h"
 
+#include <QIcon>
 #include <QApplication>
 #include <QCollator>
 #include <QDesktopServices>
@@ -232,6 +233,7 @@ void CloudWindow::buildHeader() {
     for (int i = 0; i < PageCount; ++i) {
         m_tabButtons[i] = new GlButton(c, GlButton::Kind::Tab);
         m_tabButtons[i]->setText(names.at(i));
+        m_tabButtons[i]->setIcon(QIcon(i == 0 ? QStringLiteral(":/nav/accounts.svg") : QStringLiteral(":/nav/browse.svg")));
         connect(m_tabButtons[i], &GlButton::clicked, this, [this, i] { showPage(i); });
     }
 }
