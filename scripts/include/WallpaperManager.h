@@ -14,6 +14,7 @@
 #include "WallpaperWindow.h"
 #include "WindowsDesktopWallpaper.h"
 #include "RecoveryState.h"
+#include "OcclusionMonitor.h"
 
 enum class MonitorSelection {
     All,
@@ -180,6 +181,18 @@ private:
     void resumeFromBattery();
 
     std::unique_ptr<VideoPlayer> m_player;
+    // Occlusion handling runs only after an attach has been verified, so it
+    // can never interfere with the presentedFrameCount check. Stopping it
+    // restores every surface and the player. MOTIVA_NO_OCCLUSION=1 disables it.
+    void startOcclusion();
+    void stopOcclusion();
+    void applyOcclusion();
+    // Recreates the render windows when monitors were added, removed or moved.
+    void onDisplayTopologyChanged();
+    std::vector<QRect> targetMonitorRects() const;
+    QTimer m_topologyDebounce; // Windows sends a burst of display messages
+    OcclusionMonitor m_occlusion;
+    QTimer m_occlusionSuspendDelay; // grace before the decoder is paused
     // Opt-in video telemetry lifecycle (in-memory tokens only); see VideoApplyTelemetry.h.
     VideoApplyTelemetry m_videoTelemetry;
     std::vector<std::unique_ptr<WallpaperWindow>> m_windows;

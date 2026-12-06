@@ -9,7 +9,10 @@
 #include <QWinEventNotifier>
 #include <QtConcurrent/QtConcurrentRun>
 
-namespace { constexpr int kPendingLimitMs = 120000; }
+namespace {
+constexpr int kPendingLimitMs = 120000;
+constexpr int kOcclusionSuspendDelayMs = 2000; // quick window switches never pause the decoder
+}
 
 WallpaperManager::WallpaperManager(QObject* parent)
     : QObject(parent), m_player(std::make_unique<VideoPlayer>()) {
@@ -104,6 +107,128 @@ WallpaperManager::WallpaperManager(QObject* parent)
     // instead of a fixed startup delay.
     m_attachRetryTimer.setInterval(300);
     connect(&m_attachRetryTimer, &QTimer::timeout, this, &WallpaperManager::onAttachRetryTick);
+
+    connect(&m_occlusion, &OcclusionMonitor::stateChanged, this, &WallpaperManager::applyOcclusion);
+    m_occlusionSuspendDelay.setSingleShot(true);
+    m_occlusionSuspendDelay.setInterval(kOcclusionSuspendDelayMs);
+    connect(&m_occlusionSuspendDelay, &QTimer::timeout, this,
+            [this] { m_player->setOcclusionMode(Occlusion::PlaybackMode::Suspended); });
+    m_topologyDebounce.setSingleShot(true);
+    m_topologyDebounce.setInterval(500);
+    connect(&m_topologyDebounce, &QTimer::timeout, this, &WallpaperManager::onDisplayTopologyChanged);
+    // New media starts from "everything visible". Queued: runs after the
+    // caller's play(), which would otherwise override the verdict.
+    connect(m_player.get(), &VideoPlayer::mediaChanged, this, [this] {
+        if (m_occlusion.isRunning()) {
+            stopOcclusion();
+            startOcclusion();
+        }
+    }, Qt::QueuedConnection);
+}
+
+void WallpaperManager::startOcclusion() {
+    if (!m_active || m_batterySuspended || m_shuttingDown || m_windows.empty() ||
+        qEnvironmentVariableIsSet("MOTIVA_NO_OCCLUSION")) {
+        return;
+    }
+    m_occlusion.start([this] {
+        QVector<QRect> rects;
+        for (auto& w : m_windows) {
+            rects.append(w->surfaceScreenRect());
+        }
+        return rects;
+    });
+}
+
+void WallpaperManager::stopOcclusion() {
+    m_occlusion.stop();
+    m_occlusionSuspendDelay.stop();
+    m_player->setOcclusionMode(Occlusion::PlaybackMode::Normal);
+    const bool presentRemembered = !m_player->hasNewerFrameComing();
+    for (auto& w : m_windows) {
+        w->setOccluded(false, {}, presentRemembered);
+    }
+}
+
+void WallpaperManager::applyOcclusion() {
+    const OcclusionMonitor::State& state = m_occlusion.state();
+    if (state.covered.size() != m_windows.size()) {
+        return;
+    }
+    // A still image presents rarely and costs nothing between presents, so it
+    // is never gated (no stale image can appear when uncovered).
+    const bool still = m_player->isStaticImage();
+    bool all = !m_windows.empty();
+    int coveredCount = 0;
+    for (size_t i = 0; i < m_windows.size(); ++i) {
+        all = all && state.covered[i];
+        coveredCount += state.covered[i] ? 1 : 0;
+    }
+    const Occlusion::PlaybackMode mode =
+        Occlusion::choosePlaybackMode(all && !still, state.ownUiVisible, m_player->isAudible());
+    // Player first: it knows whether a newer frame than the one the renderers
+    // remembered is on its way. (Suspension itself waits, below.)
+    if (mode != Occlusion::PlaybackMode::Suspended) {
+        m_occlusionSuspendDelay.stop();
+        m_player->setOcclusionMode(mode);
+    }
+    const bool presentRemembered = !m_player->hasNewerFrameComing();
+    const bool clipping = !still && !qEnvironmentVariableIsSet("MOTIVA_NO_REGION_CLIP");
+    quint64 uploads = 0, presents = 0, pixels = 0;
+    int clipRects = 0;
+    for (size_t i = 0; i < m_windows.size(); ++i) {
+        const QVector<QRect> clip = clipping && i < state.clip.size() ? state.clip[i] : QVector<QRect>();
+        clipRects += clip.size();
+        m_windows[i]->setOccluded(!still && state.covered[i], clip, presentRemembered);
+        uploads += m_windows[i]->textureUploads();
+        presents += m_windows[i]->presentedFrames();
+        pixels += m_windows[i]->shadedPixels();
+    }
+    qInfo() << "[Occlusion] covered surfaces" << coveredCount << "of" << m_windows.size()
+            << "ownUiVisible=" << state.ownUiVisible << "playbackMode=" << static_cast<int>(mode)
+            << "clipRects=" << clipRects << "conversions=" << m_player->conversionCount()
+            << "uploads=" << uploads << "presents=" << presents << "shadedPixels=" << pixels;
+    if (mode == Occlusion::PlaybackMode::Suspended && m_player->occlusionMode() != mode &&
+        !m_occlusionSuspendDelay.isActive()) {
+        m_occlusionSuspendDelay.start();
+    }
+}
+
+std::vector<QRect> WallpaperManager::targetMonitorRects() const {
+    std::vector<QRect> rects;
+    const auto monitors = availableMonitors();
+    for (int i = 0; i < static_cast<int>(monitors.size()); ++i) {
+        const auto& mon = monitors[i];
+        const bool wanted = m_monitorSelection == MonitorSelection::All ||
+                            (m_monitorSelection == MonitorSelection::Primary && mon.isPrimary) ||
+                            (m_monitorSelection == MonitorSelection::Specific && i == m_specificMonitorIndex);
+        if (wanted) {
+            rects.emplace_back(mon.rect.left, mon.rect.top, mon.rect.right - mon.rect.left,
+                               mon.rect.bottom - mon.rect.top);
+        }
+    }
+    return rects;
+}
+
+void WallpaperManager::onDisplayTopologyChanged() {
+    if (!m_active || m_shuttingDown) {
+        return;
+    }
+    const std::vector<QRect> wanted = targetMonitorRects();
+    bool same = wanted.size() == m_windows.size();
+    for (size_t i = 0; same && i < wanted.size(); ++i) {
+        same = m_windows[i]->monitorRect() == wanted[i];
+    }
+    if (same || wanted.empty()) {
+        return; // empty: displays momentarily gone, another message follows
+    }
+    qInfo() << "[Wallpaper] Monitor layout changed - rebuilding render windows.";
+    m_profileEvidence.beginOperation(ProfileStore::instance().generation());
+    rebuildWindows();
+    if (!m_batterySuspended) {
+        attachAllWindows();
+    }
+    m_player->republishCurrentFrame(); // paused media sends no new frame
 }
 
 WallpaperManager::~WallpaperManager() {
@@ -163,6 +288,13 @@ bool WallpaperManager::nativeEventFilter(const QByteArray& eventType, void* mess
     // event-driven, no polling.
     if (msg->message == WM_SETTINGCHANGE) {
         onPossibleExternalWallpaperChange();
+        m_occlusion.schedule(); // e.g. the work area changed
+    }
+    if (msg->message == WM_DISPLAYCHANGE || (msg->message == WM_SETTINGCHANGE && msg->wParam == SPI_SETWORKAREA)) {
+        m_topologyDebounce.start();
+    }
+    if (msg->message == WM_DISPLAYCHANGE) {
+        m_occlusion.schedule();
     }
     if (msg->message == WM_POWERBROADCAST && msg->wParam == PBT_POWERSETTINGCHANGE) {
         onPowerBroadcast(reinterpret_cast<void*>(msg->lParam));
@@ -253,6 +385,7 @@ void WallpaperManager::suspendForBattery() {
             << (m_player->isStaticImage() ? "on battery and \"Play Images on Battery\" is off."
                                           : "on battery and \"Play Videos on Battery\" is off.");
     m_videoTelemetry.cancelPending(QStringLiteral("battery_hidden")); // in-flight verification is abandoned
+    stopOcclusion();
     for (auto& w : m_windows) {
         WindowsDesktopWallpaper::DetachFromDesktop(w->handle());
         w->hideNative();
@@ -528,6 +661,7 @@ void WallpaperManager::onExplorerRestarted() {
     // m_windows once it no longer describes reality. onAttachAttemptFinished
     // checks this and discards stale results instead of e.g. hiding a
     // brand-new window because an old, unrelated attach attempt failed.
+    stopOcclusion();
     ++m_attachGeneration;
     m_profileEvidence.beginOperation(ProfileStore::instance().generation()); // a re-attach is a new operation
     if (m_recoveryState) {
@@ -651,6 +785,7 @@ void WallpaperManager::attachAllWindows() {
     if (m_windows.empty()) {
         return;
     }
+    stopOcclusion(); // restarted once the new attach is verified
     m_attachInFlight = true;
     m_attachJobGeneration = m_attachGeneration;
     m_attachJobEvidence = m_profileEvidence.launchJob(); // retries relaunch with the operation's original capture
@@ -664,18 +799,20 @@ void WallpaperManager::attachAllWindows() {
     // in the header. Running it here, on a QtConcurrent worker thread,
     // keeps the GUI thread (and this process's Windows message pump)
     // free the entire time.
-    std::vector<HWND> hwnds;
-    hwnds.reserve(m_windows.size());
+    std::vector<std::pair<HWND, QRect>> targets;
+    targets.reserve(m_windows.size());
     for (auto& w : m_windows) {
-        hwnds.push_back(w->handle());
+        targets.emplace_back(w->handle(), w->monitorRect());
     }
 
-    QFuture<bool> future = QtConcurrent::run([hwnds, jobGeneration]() {
+    QFuture<bool> future = QtConcurrent::run([targets, jobGeneration]() {
         bool allOk = true;
-        for (HWND hwnd : hwnds) {
+        for (const auto& [hwnd, monitor] : targets) {
             QElapsedTimer t;
             t.start();
-            const bool ok = WindowsDesktopWallpaper::AttachToDesktop(hwnd, jobGeneration);
+            const bool ok = WindowsDesktopWallpaper::AttachToDesktop(
+                hwnd, jobGeneration,
+                RECT{monitor.x(), monitor.y(), monitor.x() + monitor.width(), monitor.y() + monitor.height()});
             qInfo() << "[Shell] (gen" << jobGeneration << ") AttachToDesktop hwnd="
                     << reinterpret_cast<quintptr>(hwnd) << "result=" << ok << "took" << t.elapsed() << "ms";
             if (!ok) {
@@ -812,6 +949,7 @@ void WallpaperManager::onAttachAttemptFinished() {
                 m_videoTelemetry.verified(tokenAtCheck, m_player->loadSeq());
                 m_verifiedProfileGeneration = profileGenAtCheck;
                 emit wallpaperVerified();
+                startOcclusion();
             } else {
                 if (m_recoveryState) {
                     m_recoveryState->recordFailure("attach succeeded but frames not advancing (STALLED)");
@@ -894,6 +1032,7 @@ void WallpaperManager::teardownWindows() {
     // eventual result must be discarded (onAttachAttemptFinished checks
     // this), not applied to whatever m_windows holds afterward.
     ++m_attachGeneration;
+    stopOcclusion();
     for (auto& w : m_windows) {
         WindowsDesktopWallpaper::DetachFromDesktop(w->handle());
         w->hideNative();
