@@ -1,5 +1,7 @@
 out/
 *.log
+# cargo output when run by hand (CMake builds into the build directory)
+native/motiva-native/target/
 CLAUDE.md
 third_party/rclone/rclone.exe
 third_party/rclone/motiva-cloud.ini
