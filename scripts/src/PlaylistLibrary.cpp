@@ -380,6 +380,7 @@ PlaylistModel* PlaylistLibrary::playlist(qint64 id) {
         return nullptr;
     }
     auto* model = new PlaylistModel(&m_db, m_list.m_rows[row], nullptr);
+    model->setShuffleLocal(m_db.shuffle(id));
     model->setActive(id == m_activeId);
     connect(model, &PlaylistModel::contentsChanged, this, [this, id] {
         refreshListCounts(id);
@@ -401,7 +402,7 @@ PlaylistModel* PlaylistLibrary::activePlaylist() {
     return playlist(m_activeId);
 }
 
-bool PlaylistLibrary::setActive(qint64 id, qint64 categoryId) {
+bool PlaylistLibrary::setActive(qint64 id, qint64 categoryId, bool shuffleStart) {
     if (id <= 0) {
         id = 0;
         categoryId = 0;
@@ -435,6 +436,9 @@ bool PlaylistLibrary::setActive(qint64 id, qint64 categoryId) {
                 target->setScope(nullptr);
             }
             return false;
+        }
+        if (shuffleStart) {
+            target->startShuffleRound(); // no-op unless this playlist is shuffled
         }
     }
     if (id == m_activeId && categoryId == m_activeCategoryId) {
@@ -532,6 +536,25 @@ bool PlaylistLibrary::setRotation(qint64 id, const RotationSettings& rotation) {
     }
     if (id == m_activeId) {
         emit activeSettingsChanged();
+    }
+    return true;
+}
+
+bool PlaylistLibrary::setShuffle(qint64 id, bool on) {
+    PlaylistModel* m = playlist(id);
+    if (!m) {
+        return false;
+    }
+    if (m->isShuffle() == on) {
+        return true;
+    }
+    if (!m_db.setShuffle(id, on)) {
+        emit errorOccurred(m_db.lastError());
+        return false;
+    }
+    m->setShuffleLocal(on);
+    if (on && id == m_activeId) {
+        m->advance(true); // currentChanged -> activeCurrentChanged applies it
     }
     return true;
 }
