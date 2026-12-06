@@ -1,0 +1,17 @@
+[package]
+name = "motiva-native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Optional native library for Motiva, used through a C ABI"
+
+[lib]
+name = "motiva_native"
+# cdylib: the DLL Motiva loads. rlib: lets `cargo test` link the unit tests.
+crate-type = ["cdylib", "rlib"]
+
+# No dependencies on purpose: the build must work offline.
+
+[profile.release]
+# Must stay "unwind": the FFI layer turns panics into MN_ERR_PANIC.
+panic = "unwind"
