@@ -15,6 +15,7 @@
 #include <QTimer>
 #include "BinaryRainConfig.h"
 #include "BinaryRainEngine.h"
+#include "OcclusionRegion.h"
 #include <QSet>
 #include <QString>
 #include <memory>
@@ -126,6 +127,17 @@ public:
     // Stops frame generation while the wallpaper is hidden (battery policy)
     // without changing the user's play/pause state.
     void setProceduralSuspended(bool suspended);
+    // Desktop-occlusion policy, separate from the user's play/pause state:
+    // isPlaying() keeps reporting what the user asked for. Any play, pause,
+    // stop or load returns to Normal; the caller re-applies when needed.
+    void setOcclusionMode(Occlusion::PlaybackMode mode);
+    Occlusion::PlaybackMode occlusionMode() const { return m_occlusionMode; }
+    // True while a frame newer than currentFrame() is held or converting.
+    bool hasNewerFrameComing() const { return m_hasPendingFrame || m_conversionInFlight; }
+    // Publishes the current frame again (for newly created render windows).
+    void republishCurrentFrame() { if (m_currentFrame) { emit frameReady(m_currentFrame); } }
+    quint64 conversionCount() const { return m_conversionCount; }
+    bool isAudible() const { return !m_muted && m_volumePercent > 0; }
     MediaKind mediaKind() const { return m_mediaKind; }
     bool isStaticImage() const { return m_mediaKind == MediaKind::StaticImage; }
     QSize videoNativeSize() const { return m_lastFrameSize; }
@@ -242,8 +254,14 @@ private:
     bool m_conversionInFlight = false;
     QVideoFrame m_pendingFrame; // set only if a new frame arrives while one is still converting
     bool m_hasPendingFrame = false;
+    // The running conversion predates a hold; drop it if a newer frame waits.
+    bool m_conversionOutdated = false;
+    quint64 m_conversionCount = 0;
 
     void startConversion(const QVideoFrame& frame);
+    Occlusion::PlaybackMode m_occlusionMode = Occlusion::PlaybackMode::Normal;
+    bool m_occlusionPaused = false; // paused by occlusion, not by the user
+    void clearOcclusion(); // back to Normal without resuming anything
     bool startMovie(const QString& path);
     bool loadStaticImage(const QString& path);
 

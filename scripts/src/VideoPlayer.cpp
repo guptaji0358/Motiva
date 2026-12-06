@@ -186,7 +186,8 @@ void VideoPlayer::startProcedural() {
 }
 
 void VideoPlayer::updateProceduralTimer() {
-    const bool run = m_mediaKind == MediaKind::Procedural && m_rainRunning && !m_rainSuspended;
+    const bool run = m_mediaKind == MediaKind::Procedural && m_rainRunning && !m_rainSuspended &&
+                     m_occlusionMode != Occlusion::PlaybackMode::Suspended;
     if (run && !m_rainTimer.isActive()) {
         m_rainClock.start();
         m_rainTimer.start();
@@ -269,6 +270,7 @@ void VideoPlayer::emitPlayerError(const QString& message) {
 }
 
 bool VideoPlayer::loadFile(const QString& pathOrUrl, LoadOrigin origin) {
+    clearOcclusion();
     ++m_loadSeq;
     // Fence: anything already queued for this object was raised by an earlier load and is delivered
     // before this event (same thread, FIFO); anything raised from now on is delivered after it.
@@ -480,6 +482,7 @@ void VideoPlayer::releaseProcedural() {
 }
 
 void VideoPlayer::play() {
+    setOcclusionMode(Occlusion::PlaybackMode::Normal);
     if (m_mediaKind == MediaKind::Procedural) {
         m_rainRunning = true;
         updateProceduralTimer();
@@ -506,6 +509,7 @@ void VideoPlayer::play() {
 }
 
 void VideoPlayer::pause() {
+    clearOcclusion();
     if (m_mediaKind == MediaKind::Procedural) {
         m_rainRunning = false;
         updateProceduralTimer();
@@ -523,6 +527,7 @@ void VideoPlayer::pause() {
 }
 
 void VideoPlayer::stop() {
+    clearOcclusion();
     if (m_mediaKind == MediaKind::Procedural) {
         m_rainRunning = false;
         updateProceduralTimer();
@@ -541,6 +546,7 @@ void VideoPlayer::stop() {
 }
 
 void VideoPlayer::unload() {
+    clearOcclusion();
     releaseProcedural();
     m_player.stop();
     m_player.setSource(QUrl());
@@ -580,6 +586,7 @@ void VideoPlayer::restartFromBeginning() {
     if (m_mediaKind != MediaKind::Video) {
         return;
     }
+    clearOcclusion();
     SyncCallScope scope(m_syncCallDepth);
     m_player.setPosition(0);
     m_player.play();
@@ -588,17 +595,68 @@ void VideoPlayer::restartFromBeginning() {
 void VideoPlayer::setVolume(int percent) {
     m_volumePercent = qBound(0, percent, 100);
     m_audioOutput.setVolume(m_muted ? 0.0f : m_volumePercent / 100.0f);
+    if (isAudible() && m_occlusionMode == Occlusion::PlaybackMode::Suspended) {
+        setOcclusionMode(Occlusion::PlaybackMode::HoldFrames);
+    }
 }
 
 void VideoPlayer::setMuted(bool muted) {
     m_muted = muted;
     m_audioOutput.setMuted(muted);
     m_audioOutput.setVolume(muted ? 0.0f : m_volumePercent / 100.0f);
+    if (isAudible() && m_occlusionMode == Occlusion::PlaybackMode::Suspended) {
+        setOcclusionMode(Occlusion::PlaybackMode::HoldFrames);
+    }
+}
+
+void VideoPlayer::clearOcclusion() {
+    m_occlusionMode = Occlusion::PlaybackMode::Normal;
+    m_occlusionPaused = false;
+}
+
+void VideoPlayer::setOcclusionMode(Occlusion::PlaybackMode mode) {
+    using Mode = Occlusion::PlaybackMode;
+    if (mode == m_occlusionMode) {
+        return;
+    }
+    m_occlusionMode = mode;
+    if (mode != Mode::Normal && m_conversionInFlight) {
+        m_conversionOutdated = true;
+    }
+    SyncCallScope scope(m_syncCallDepth);
+    if (mode == Mode::Suspended) {
+        // Position and the last frame are kept; only a running source is paused.
+        if (m_mediaKind == MediaKind::Video && m_player.playbackState() == QMediaPlayer::PlayingState) {
+            m_occlusionPaused = true;
+            m_player.pause();
+        } else if (m_mediaKind == MediaKind::AnimatedImage && m_movie.state() == QMovie::Running) {
+            m_occlusionPaused = true;
+            m_movie.setPaused(true);
+        }
+    } else if (m_occlusionPaused) {
+        m_occlusionPaused = false;
+        if (m_mediaKind == MediaKind::Video) {
+            m_player.play();
+        } else if (m_mediaKind == MediaKind::AnimatedImage) {
+            m_movie.setPaused(false);
+        }
+    }
+    updateProceduralTimer();
+    // Show the frame held back while covered without waiting for the next one.
+    if (mode == Mode::Normal && m_hasPendingFrame && !m_conversionInFlight) {
+        const QVideoFrame held = m_pendingFrame;
+        m_pendingFrame = QVideoFrame();
+        m_hasPendingFrame = false;
+        startConversion(held);
+    }
 }
 
 bool VideoPlayer::isPlaying() const {
     if (m_mediaKind == MediaKind::StaticImage || m_mediaKind == MediaKind::None) {
         return false;
+    }
+    if (m_occlusionPaused) {
+        return true;
     }
     if (m_mediaKind == MediaKind::AnimatedImage) {
         return m_movie.state() == QMovie::Running;
@@ -616,7 +674,8 @@ void VideoPlayer::onVideoFrameChanged(const QVideoFrame& frame) {
         return;
     }
     StartupDiagnostics::instance().mark("firstFrameDecoded");
-    if (m_conversionInFlight) {
+    if (m_conversionInFlight || m_occlusionMode != Occlusion::PlaybackMode::Normal) {
+        // Nothing visible: keep only the newest frame.
         // A conversion is already running on the thread pool. Only the
         // most recent frame matters for a live wallpaper - queuing every
         // intermediate frame would just add growing latency under load,
@@ -630,6 +689,8 @@ void VideoPlayer::onVideoFrameChanged(const QVideoFrame& frame) {
 
 void VideoPlayer::startConversion(const QVideoFrame& frame) {
     m_conversionInFlight = true;
+    m_conversionOutdated = false;
+    ++m_conversionCount;
     QFuture<QImage> future = QtConcurrent::run([frame]() {
         // frame.toImage() (pixel-format/color-space conversion) and the
         // RGB32 normalization are real CPU work for a 1080p+ frame; doing
@@ -658,13 +719,16 @@ void VideoPlayer::onConversionFinished() {
         m_pendingFrame = QVideoFrame();
         return;
     }
-    if (!img.isNull()) {
+    // A result from before the surface was covered would be presented as a
+    // stale frame; skip it when a newer decoded frame is already waiting.
+    const bool outdated = m_conversionOutdated && m_hasPendingFrame;
+    if (!img.isNull() && !outdated) {
         m_lastFrameSize = img.size();
         m_currentFrame = std::make_shared<const QImage>(std::move(img));
         emit frameReady(m_currentFrame);
     }
 
-    if (m_hasPendingFrame) {
+    if (m_hasPendingFrame && m_occlusionMode == Occlusion::PlaybackMode::Normal) {
         QVideoFrame next = m_pendingFrame;
         m_pendingFrame = QVideoFrame();
         m_hasPendingFrame = false;
