@@ -150,3 +150,5 @@ Related: [[overview]] · [[decisions]] · [[index]]
 - Visible-mode CPU: first run showed +17.7 pts (3 reps/arm); repeat `20261206-140546` (6 reps/arm) gave 75.1 vs 77.1 %, p=0.72: noise.
 - Not measured: actual display presentation (no PresentMon CLI, ETW needs elevation), energy (AC), multi-monitor (1 display).
 - Bench clip `test1080.mp4` is codec `mpeg4`, CPU frames; hardware H.264 decode is unverified (use an H.264 clip).
+
+- Settings scroll (fixed 2026-12-06, build-verified only, not visually run): `SettingsDialog::layoutGl` now measures content height and clamps `m_scrollY` to [0,max] BEFORE placing rows (previously clamped only to max, after placement, never below 0 -> blank space). No automated test: SettingsDialog needs a full app context.
