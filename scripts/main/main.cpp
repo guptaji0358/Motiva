@@ -19,6 +19,9 @@
 #include "Theme.h"
 #include "MotivaToolTip.h"
 #include "SettingsManager.h"
+#ifdef MOTIVA_ENABLE_RUST
+#include "NativeBridge.h"
+#endif
 
 namespace {
 
@@ -209,6 +212,16 @@ int main(int argc, char* argv[]) {
         qWarning() << "[Lifecycle] System tray not available yet - continuing; the tray icon "
                       "appears once Explorer creates it.";
     }
+
+#ifdef MOTIVA_ENABLE_RUST
+    // Optional: nothing depends on it yet, so a failure is only logged.
+    NativeBridge native;
+    if (native.load()) {
+        qInfo() << "[Native] motiva_native" << native.version() << "loaded, ABI" << MN_ABI_VERSION;
+    } else {
+        qWarning() << "[Native] not loaded:" << native.errorString();
+    }
+#endif
 
     try {
         MainWindow window(startMinimized, explorerSelectedFile, explorerPlaylistId, explorerPlaylistFile);
