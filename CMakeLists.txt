@@ -83,6 +83,9 @@ set(IMPLEMENTATION_SOURCES
     scripts/include/D3DWallpaperRenderer.h
     scripts/src/WallpaperManager.cpp
     scripts/include/WallpaperManager.h
+    scripts/src/OcclusionMonitor.cpp
+    scripts/include/OcclusionMonitor.h
+    scripts/include/OcclusionRegion.h
     scripts/src/WindowsDesktopWallpaper.cpp
     scripts/include/WindowsDesktopWallpaper.h
     scripts/src/NotificationManager.cpp
@@ -127,6 +130,8 @@ set(IMPLEMENTATION_SOURCES
     scripts/include/MediaPreview.h
     scripts/src/LocalBackupProvider.cpp
     scripts/include/LocalBackupProvider.h
+    scripts/src/Sha256.cpp
+    scripts/include/Sha256.h
     scripts/include/BackupProvider.h
     scripts/src/BackupManager.cpp
     scripts/include/BackupManager.h
@@ -174,6 +179,17 @@ target_link_libraries(Motiva PRIVATE
 )
 
 target_include_directories(Motiva PRIVATE scripts/include)
+
+# Optional Rust library (native/), loaded at run time through a C ABI. OFF keeps
+# the build free of any Rust requirement. See docs/native-integration-proposal.md.
+option(MOTIVA_ENABLE_RUST "Build and load the optional Rust library" OFF)
+if(MOTIVA_ENABLE_RUST)
+    add_subdirectory(native)
+    target_sources(Motiva PRIVATE scripts/src/NativeBridge.cpp scripts/include/NativeBridge.h)
+    target_include_directories(Motiva PRIVATE native/include)
+    target_compile_definitions(Motiva PRIVATE MOTIVA_ENABLE_RUST)
+    add_dependencies(Motiva motiva_native_dll)
+endif()
 
 set_target_properties(Motiva PROPERTIES
     WIN32_EXECUTABLE TRUE
