@@ -4,6 +4,7 @@
 #include <QDebug>
 #include <QTimer>
 #include <d3dcompiler.h>
+#include <vector>
 
 namespace {
 
@@ -314,6 +315,15 @@ bool D3DWallpaperRenderer::createShaderPipeline() {
         return false;
     }
 
+    D3D11_RASTERIZER_DESC rsDesc{};
+    rsDesc.FillMode = D3D11_FILL_SOLID;
+    rsDesc.CullMode = D3D11_CULL_NONE;
+    rsDesc.DepthClipEnable = TRUE;
+    rsDesc.ScissorEnable = TRUE;
+    if (FAILED(m_device->CreateRasterizerState(&rsDesc, &m_scissorState))) {
+        m_scissorState = nullptr; // optimisation only: draw the whole surface
+    }
+
     return true;
 }
 
@@ -322,6 +332,7 @@ void D3DWallpaperRenderer::setScalingMode(ScalingMode mode) {
         return;
     }
     m_scalingMode = mode;
+    m_fullRedraw = true;
     // Video picks the new mode up on its next frame anyway; a still image
     // has no next frame, so re-present it with the new UV transform now.
     presentLastFrame();
@@ -340,6 +351,8 @@ void D3DWallpaperRenderer::resize(int width, int height) {
     }
     m_width = width;
     m_height = height;
+    m_clip.clear(); // stale for the new size; the monitor reports again
+    m_fullRedraw = true;
 
     releaseSizeDependentResources();
 
@@ -364,8 +377,16 @@ void D3DWallpaperRenderer::resize(int width, int height) {
         return;
     }
     // ResizeBuffers discarded the old back buffer contents - redraw the
-    // current frame at the new size/aspect (matters for still images).
+    // current frame at the new size/aspect (matters for still images), even
+    // while occluded: the surface must never be left empty.
+    const bool occluded = m_occluded;
+    m_occluded = false;
+    if (m_frameNotUploaded && m_lastFrame) {
+        m_frameNotUploaded = false;
+        updateSourceTexture(*m_lastFrame);
+    }
     presentLastFrame();
+    m_occluded = occluded;
 }
 
 void D3DWallpaperRenderer::computeUvTransform(const QSize& imgSize, float outScale[2], float outOffset[2]) const {
@@ -414,6 +435,7 @@ void D3DWallpaperRenderer::updateSourceTexture(const QImage& img) {
     // texture is the practical, standard upload path for this case.
     m_context->UpdateSubresource(m_sourceTexture, 0, nullptr, img.constBits(),
                                   static_cast<UINT>(img.bytesPerLine()), 0);
+    uploadCount.fetch_add(1, std::memory_order_relaxed);
 }
 
 void D3DWallpaperRenderer::tagAsStill(QImage& image) {
@@ -429,6 +451,14 @@ void D3DWallpaperRenderer::presentFrame(std::shared_ptr<const QImage> frame) {
         return;
     }
     StartupDiagnostics::instance().mark("firstFrameSubmitted");
+    // The very first frame is always presented, occluded or not.
+    if (m_occluded && m_sourceSrv) {
+        endFade();
+        m_lastFrame = std::move(frame);
+        m_frameNotUploaded = true;
+        return;
+    }
+    m_frameNotUploaded = false;
 
     const bool replacingStillWithStill = m_lastFrame && m_lastFrame.get() != frame.get() && m_sourceSrv &&
         isTaggedStill(*m_lastFrame) && isTaggedStill(*frame);
@@ -471,7 +501,7 @@ void D3DWallpaperRenderer::presentFrame(std::shared_ptr<const QImage> frame) {
         drawAndPresent(0.0f);
         return;
     }
-    drawAndPresent(1.0f);
+    drawAndPresentNow(1.0f); // reached while occluded only for the first frame
 }
 
 void D3DWallpaperRenderer::onFadeTick() {
@@ -503,7 +533,42 @@ void D3DWallpaperRenderer::endFade() {
     m_prevImageSize = QSize();
 }
 
+void D3DWallpaperRenderer::setOccluded(bool occluded, const QVector<QRect>& clip, bool presentRemembered) {
+    const bool uncovering = m_occluded && !occluded;
+    const bool clipChanged = clip != m_clip;
+    if (occluded == m_occluded && !clipChanged) {
+        return;
+    }
+    m_clip = clip;
+    m_fullRedraw = true;
+    const bool covering = occluded && !m_occluded;
+    m_occluded = occluded;
+    if (occluded) {
+        if (covering && m_fading) {
+            endFade();
+            drawAndPresentNow(1.0f); // never stay on a half-blended image
+        }
+        return;
+    }
+    if (!m_initialized || !m_lastFrame || (uncovering && !presentRemembered)) {
+        return; // a newer frame is on its way and draws the whole surface
+    }
+    if (m_frameNotUploaded) {
+        m_frameNotUploaded = false;
+        updateSourceTexture(*m_lastFrame);
+    }
+    if (!m_fading) {
+        drawAndPresentNow(1.0f);
+    }
+}
+
 void D3DWallpaperRenderer::drawAndPresent(float mix) {
+    if (!m_occluded) {
+        drawAndPresentNow(mix);
+    }
+}
+
+void D3DWallpaperRenderer::drawAndPresentNow(float mix) {
     if (!m_initialized || !m_lastFrame || !m_sourceSrv || !m_rtv) {
         return;
     }
@@ -530,9 +595,9 @@ void D3DWallpaperRenderer::drawAndPresent(float mix) {
     viewport.MaxDepth = 1.0f;
     m_context->RSSetViewports(1, &viewport);
 
+    // No clear: the quad covers every pixel and the shader draws the
+    // letterbox bars itself.
     m_context->OMSetRenderTargets(1, &m_rtv, nullptr);
-    const float clearColor[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-    m_context->ClearRenderTargetView(m_rtv, clearColor);
 
     m_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
     m_context->VSSetShader(m_vertexShader, nullptr, 0);
@@ -541,16 +606,46 @@ void D3DWallpaperRenderer::drawAndPresent(float mix) {
     m_context->PSSetShaderResources(0, 2, srvs);
     m_context->PSSetSamplers(0, 1, &m_sampler);
     m_context->PSSetConstantBuffers(0, 1, &m_uvTransformBuffer);
-    m_context->Draw(4, 0);
+
+    std::vector<RECT> dirty;
+    if (!m_fullRedraw && !blending && m_scissorState) {
+        for (const QRect& r : m_clip) {
+            const QRect c = r.intersected(QRect(0, 0, m_width, m_height));
+            if (!c.isEmpty()) {
+                dirty.push_back(RECT{c.left(), c.top(), c.left() + c.width(), c.top() + c.height()});
+            }
+        }
+    }
+    quint64 pixels = 0;
+    if (dirty.empty()) {
+        m_context->RSSetState(nullptr);
+        m_context->Draw(4, 0);
+        pixels = static_cast<quint64>(m_width) * m_height;
+    } else {
+        // One viewport has one scissor rect, so one draw per visible piece.
+        m_context->RSSetState(m_scissorState);
+        for (const RECT& r : dirty) {
+            m_context->RSSetScissorRects(1, &r);
+            m_context->Draw(4, 0);
+            pixels += static_cast<quint64>(r.right - r.left) * (r.bottom - r.top);
+        }
+    }
 
     // Sync interval 1: present synced to vblank. This call blocks on this
     // object's own dedicated render thread (see D3DWallpaperRenderer.h) -
     // never on the GUI thread - so it cannot affect UI responsiveness.
-    hr = m_swapChain->Present(1, 0);
+    DXGI_PRESENT_PARAMETERS params{};
+    params.DirtyRectsCount = static_cast<UINT>(dirty.size());
+    params.pDirtyRects = dirty.empty() ? nullptr : dirty.data();
+    hr = m_swapChain->Present1(1, 0, &params);
     if (FAILED(hr) && hr != DXGI_STATUS_OCCLUDED) {
         qWarning() << "[D3DWallpaperRenderer] Present failed, hr=0x" << Qt::hex << (unsigned)hr;
+        m_fullRedraw = true;
         return;
     }
+    // A full present leaves one good buffer; the runtime copies it forward.
+    m_fullRedraw = false;
+    shadedPixels.fetch_add(pixels, std::memory_order_relaxed);
     if (presentedFrameCount.fetch_add(1, std::memory_order_relaxed) == 0) {
         StartupDiagnostics::instance().mark("firstFramePresented");
     }
@@ -597,6 +692,7 @@ void D3DWallpaperRenderer::rebindToWindow(HWND newHwnd) {
         emit rebindFinished(false);
         return;
     }
+    m_fullRedraw = true;
     hr = m_dcompTarget->SetRoot(m_dcompVisual);
     if (FAILED(hr)) {
         qWarning() << "[D3DWallpaperRenderer] rebindToWindow: SetRoot failed, hr=0x" << Qt::hex << (unsigned)hr;
@@ -636,6 +732,7 @@ void D3DWallpaperRenderer::shutdown() {
     SafeRelease(reinterpret_cast<IUnknown**>(&m_sourceTexture));
     SafeRelease(reinterpret_cast<IUnknown**>(&m_uvTransformBuffer));
     SafeRelease(reinterpret_cast<IUnknown**>(&m_sampler));
+    SafeRelease(reinterpret_cast<IUnknown**>(&m_scissorState));
     SafeRelease(reinterpret_cast<IUnknown**>(&m_pixelShader));
     SafeRelease(reinterpret_cast<IUnknown**>(&m_vertexShader));
     SafeRelease(reinterpret_cast<IUnknown**>(&m_rtv));

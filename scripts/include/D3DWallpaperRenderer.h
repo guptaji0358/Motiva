@@ -3,6 +3,8 @@
 #include <QObject>
 #include <QImage>
 #include <QElapsedTimer>
+#include <QRect>
+#include <QVector>
 #include <QSize>
 #include <memory>
 #include <atomic>
@@ -55,6 +57,19 @@ public slots:
     // Uploads the given frame to the GPU and presents it. This is the one
     // method invoked once per decoded frame.
     void presentFrame(std::shared_ptr<const QImage> frame);
+
+    // While occluded, frames are only remembered (no texture upload, draw or
+    // Present). The swap chain keeps its last presented image, so uncovering
+    // the surface never shows an empty one; the newest frame is presented as
+    // soon as this is cleared.
+    //
+    // `clip` (surface-local, empty = everything) limits drawing to the visible
+    // parts of a partly covered surface; the flip-model swap chain keeps the
+    // rest (Present1 dirty rects). Any change redraws the whole surface once
+    // from the current texture, so newly uncovered areas catch up at once.
+    // `presentRemembered` = false when the player is about to publish a newer
+    // frame: the frame remembered while covered is then not presented.
+    void setOccluded(bool occluded, const QVector<QRect>& clip = {}, bool presentRemembered = true);
 
     // Presents the most recently presented frame again (no-op if none
     // yet). A still image only ever produces one frame, so this is what
@@ -123,6 +138,9 @@ public:
     // still flowing" signal after Explorer-restart recovery - not for
     // synchronization of any other state.
     std::atomic<quint64> presentedFrameCount{0};
+    // Workload counters (logged by WallpaperManager when occlusion changes).
+    std::atomic<quint64> uploadCount{0};
+    std::atomic<quint64> shadedPixels{0};
 
     // Diagnostics-only. Reads plain pointers that are only ever reassigned
     // on the render thread (initialize/shutdown/rebindToWindow) while this
@@ -142,7 +160,8 @@ private:
     void releaseSizeDependentResources();
     // Draws the current source texture (blended over m_prevSrv by
     // `mix` < 1 while a crossfade runs) and presents it.
-    void drawAndPresent(float mix);
+    void drawAndPresent(float mix); // no-op while occluded
+    void drawAndPresentNow(float mix);
     void onFadeTick();
     void endFade();
 
@@ -151,6 +170,11 @@ private:
     int m_width = 0;
     int m_height = 0;
     bool m_initialized = false;
+    bool m_occluded = false;
+    bool m_frameNotUploaded = false; // m_lastFrame arrived while occluded
+    QVector<QRect> m_clip;           // empty = whole surface
+    bool m_fullRedraw = true;        // next present covers the whole buffer
+    ID3D11RasterizerState* m_scissorState = nullptr;
 
     ID3D11Device* m_device = nullptr;
     ID3D11DeviceContext* m_context = nullptr;
