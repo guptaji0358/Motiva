@@ -12,8 +12,11 @@ cmake --build out/build
   `C:\Qt`; they add MinGW, the kit, CMake and Ninja to PATH. Do not hardcode Qt paths.
 - After moving the project folder, `out/build` must be reconfigured (`cmake --fresh ...`). Done 2026-11-26
   (Release, clean rebuild plus `--target MotivaLauncher`, both succeeded; not deployed or launched).
-- `build-and-deploy.bat` does: `taskkill /F /IM Motiva.exe`, `cmake --build out/build`,
-  copies `build\Motiva.exe` to `deployment\resources\bin\`.
+- `build-and-deploy.bat` does: `taskkill /F /IM Motiva.exe`, picks the newest Qt kit, then
+  `cmake --build out/build --target deploy` (rebuilds `out/deployment` with that Qt's windeployqt;
+  edited 2026-12-06, not yet run end to end). Copying only the exe left stale 6.12.0 plugins after the
+  6.12.1 switch: `QSQLITE` failed to load, Motiva fell back to an in-memory library and moved the real
+  `.mtv` aside as `MotivaLibrary.unreadable-*.mtv`, so no playlist could be saved (verified in `%TEMP%\Motiva.log`).
 - Kill a running `Motiva.exe` before rebuilding; the running exe locks the
   output. Git Bash form: `taskkill //F //IM Motiva.exe`.
 - Clean deployment: `scripts/deploy/Deploy.ps1` (needs Release build with
