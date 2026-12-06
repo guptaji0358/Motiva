@@ -215,6 +215,34 @@ void WallpaperWindow::presentLastFrame() {
     }
 }
 
+void WallpaperWindow::setOccluded(bool occluded, const QVector<QRect>& clip, bool presentRemembered) {
+    if (m_renderer && (occluded != m_occluded || clip != m_clip)) {
+        m_occluded = occluded;
+        m_clip = clip;
+        QMetaObject::invokeMethod(m_renderer, [r = m_renderer, occluded, clip, presentRemembered] {
+            r->setOccluded(occluded, clip, presentRemembered);
+        }, Qt::QueuedConnection);
+    }
+}
+
+quint64 WallpaperWindow::textureUploads() const {
+    return m_renderer ? m_renderer->uploadCount.load(std::memory_order_relaxed) : 0;
+}
+
+quint64 WallpaperWindow::shadedPixels() const {
+    return m_renderer ? m_renderer->shadedPixels.load(std::memory_order_relaxed) : 0;
+}
+
+QRect WallpaperWindow::surfaceScreenRect() const {
+    // Read live: once attached, the window origin is where the composition
+    // visual starts, and the swap chain is the monitor's size.
+    RECT r{};
+    if (!m_hwnd || !GetWindowRect(m_hwnd, &r)) {
+        return QRect();
+    }
+    return QRect(QPoint(r.left, r.top), m_monitorRect.size());
+}
+
 void WallpaperWindow::hideNative() {
     if (m_hwnd) {
         ShowWindow(m_hwnd, SW_HIDE);

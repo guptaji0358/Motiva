@@ -89,3 +89,54 @@ if(TARGET Qt6::Network)
     target_compile_definitions(PerfIntelligenceTests PRIVATE MOCK_PERF_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../tools/mock-perf")
     target_link_libraries(PerfIntelligenceTests PRIVATE Qt6::Core Qt6::Network Qt6::Test bcrypt dxgi)
 endif()
+
+# Optional Rust library: C++ loader tests plus a plain-C boundary check.
+#   cmake ... -DMOTIVA_ENABLE_RUST=ON ; run NativeBridgeTests and
+#   NativeAbiCheck <build dir>/motiva_native.dll (Rust unit tests: cargo test).
+option(MOTIVA_ENABLE_RUST "Test the optional Rust library" OFF)
+if(MOTIVA_ENABLE_RUST)
+    enable_language(C)
+    add_subdirectory(../../native native)
+    set(NATIVE_INC ${CMAKE_CURRENT_SOURCE_DIR}/../../native/include)
+
+    add_library(mn_fake_abi SHARED ../../native/tests/fake_abi.c)
+
+    add_executable(NativeAbiCheck ../../native/tests/abi_check.c)
+    target_include_directories(NativeAbiCheck PRIVATE ${NATIVE_INC})
+    add_dependencies(NativeAbiCheck motiva_native_dll)
+
+    qt_add_executable(NativeBridgeTests NativeBridgeTests.cpp ../src/NativeBridge.cpp ../include/NativeBridge.h)
+    target_include_directories(NativeBridgeTests PRIVATE ../include ${NATIVE_INC})
+    target_compile_definitions(NativeBridgeTests PRIVATE
+        NATIVE_DLL="${MOTIVA_NATIVE_DLL}" FAKE_ABI_DLL="$<TARGET_FILE:mn_fake_abi>")
+    target_link_libraries(NativeBridgeTests PRIVATE Qt6::Core Qt6::Test)
+    add_dependencies(NativeBridgeTests motiva_native_dll mn_fake_abi)
+endif()
+
+# SHA-256 (Windows CNG) and the local backup provider that uses it.
+qt_add_executable(BackupHashTests
+    BackupHashTests.cpp
+    ../src/Sha256.cpp ../src/LocalBackupProvider.cpp)
+target_include_directories(BackupHashTests PRIVATE ../include)
+target_link_libraries(BackupHashTests PRIVATE Qt6::Core Qt6::Test bcrypt)
+
+# Playlist Shuffle Mode: real library/model/rotation on temporary .mtv files.
+find_package(Qt6 QUIET COMPONENTS Sql Widgets Multimedia Concurrent)
+if(TARGET Qt6::Sql AND TARGET Qt6::Widgets AND TARGET Qt6::Multimedia AND TARGET Qt6::Concurrent)
+    qt_add_executable(PlaylistShuffleTests
+        PlaylistShuffleTests.cpp
+        ../src/LibraryDatabase.cpp ../src/PlaylistModel.cpp ../include/PlaylistModel.h
+        ../src/PlaylistLibrary.cpp ../include/PlaylistLibrary.h
+        ../src/PlaylistRotation.cpp ../include/PlaylistRotation.h
+        ../src/VideoPlayer.cpp ../include/VideoPlayer.h
+        ../src/D3DWallpaperRenderer.cpp ../include/D3DWallpaperRenderer.h
+        ../src/BinaryRainConfig.cpp ../src/BinaryRainEngine.cpp)
+    target_include_directories(PlaylistShuffleTests PRIVATE ../include)
+    target_link_libraries(PlaylistShuffleTests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Sql Qt6::Test
+        Qt6::Multimedia Qt6::Concurrent d3d11 dxgi dcomp d3dcompiler ole32 shell32 uuid User32 Gdi32 Dwmapi Wtsapi32)
+endif()
+
+# Desktop occlusion: pure region/policy logic plus real-window detection.
+qt_add_executable(OcclusionTests OcclusionTests.cpp ../src/OcclusionMonitor.cpp ../include/OcclusionMonitor.h)
+target_include_directories(OcclusionTests PRIVATE ../include)
+target_link_libraries(OcclusionTests PRIVATE Qt6::Core Qt6::Test dwmapi User32 Gdi32)

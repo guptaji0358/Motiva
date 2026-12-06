@@ -276,6 +276,8 @@ public:
     explicit GlToggle(GlCanvas* canvas);
     void setText(const QString& t) { m_text = t; update(); }
     void setIndent(qreal px) { m_indent = px; update(); }
+    // Optional monochrome glyph before the label, tinted with the text color.
+    void setIcon(const QIcon& icon) { m_icon = icon; update(); }
     bool isChecked() const { return m_checked; }
     void setChecked(bool on);
     bool isInteractive() const override { return true; }
@@ -288,6 +290,7 @@ signals:
 
 private:
     QString m_text;
+    QIcon m_icon;
     bool m_checked = false;
     qreal m_indent = 0;
     qreal m_knob = 0.0;

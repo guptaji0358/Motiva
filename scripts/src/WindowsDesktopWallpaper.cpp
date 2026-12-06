@@ -344,7 +344,7 @@ HWND WindowsDesktopWallpaper::FindOrCreateWorkerW(uint64_t generation) {
     return progman;
 }
 
-bool WindowsDesktopWallpaper::AttachToDesktop(HWND hwnd, uint64_t generation) {
+bool WindowsDesktopWallpaper::AttachToDesktop(HWND hwnd, uint64_t generation, const RECT& monitor) {
     if (!hwnd) {
         return false;
     }
@@ -424,7 +424,10 @@ bool WindowsDesktopWallpaper::AttachToDesktop(HWND hwnd, uint64_t generation) {
         return false;
     }
 
-    RECT vd = GetVirtualDesktopRect();
+    // This window covers its own monitor; the host's client origin is the
+    // virtual desktop's, so convert from screen coordinates.
+    POINT origin{monitor.left, monitor.top};
+    ScreenToClient(worker, &origin);
 
     // Where exactly to place hwnd in the z-order matters a lot here. If
     // `worker` is a genuine icon-less WorkerW, nothing else lives in it, so
@@ -446,8 +449,8 @@ bool WindowsDesktopWallpaper::AttachToDesktop(HWND hwnd, uint64_t generation) {
     HWND zOrderTarget = shellDefView ? shellDefView : HWND_BOTTOM;
 
     SetWindowPos(hwnd, zOrderTarget,
-                 vd.left, vd.top,
-                 vd.right - vd.left, vd.bottom - vd.top,
+                 origin.x, origin.y,
+                 monitor.right - monitor.left, monitor.bottom - monitor.top,
                  SWP_NOACTIVATE | SWP_FRAMECHANGED);
 
     ShowWindow(hwnd, SW_SHOWNOACTIVATE);

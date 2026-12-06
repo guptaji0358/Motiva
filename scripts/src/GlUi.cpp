@@ -1361,8 +1361,20 @@ void GlToggle::paint(QPainter& p, const Style& s) {
     }
     p.setFont(GlUi::uiFont(10.5));
     p.setPen(s.text);
-    p.drawText(QRectF(r.left() + 14 + m_indent, r.top(), r.width() - 90 - m_indent, r.height()),
-               Qt::AlignVCenter | Qt::AlignLeft, QFontMetricsF(p.font()).elidedText(m_text, Qt::ElideRight, r.width() - 100 - m_indent));
+    qreal textLeft = r.left() + 14 + m_indent;
+    qreal textW = r.width() - 90 - m_indent;
+    qreal elideW = r.width() - 100 - m_indent;
+    if (!m_icon.isNull()) {
+        constexpr qreal iconSize = 18;
+        const QPixmap pm = GlUi::tintedGlyph(m_icon, QSizeF(iconSize, iconSize), s.text, p.device()->devicePixelRatioF());
+        p.drawPixmap(QPointF(textLeft, r.center().y() - iconSize / 2), pm);
+        textLeft += iconSize + 8;
+        // Icon toggles are compact: the label may use all the room up to the switch.
+        textW = r.right() - 14 - 46 - 8 - textLeft;
+        elideW = textW;
+    }
+    p.drawText(QRectF(textLeft, r.top(), textW, r.height()),
+               Qt::AlignVCenter | Qt::AlignLeft, QFontMetricsF(p.font()).elidedText(m_text, Qt::ElideRight, elideW));
     // Switch: gradient track when on, glass when off, sliding knob.
     const QRectF track(r.right() - 14 - 46, r.center().y() - 12, 46, 24);
     const qreal tr = track.height() / 2 * (0.55 + 0.45 * s.radius);

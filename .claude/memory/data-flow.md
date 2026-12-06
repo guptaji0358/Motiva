@@ -56,6 +56,12 @@ exact steps.
   `PlaylistRotation` fires on unlock / Windows start / interval and calls
   `advance()`. Video items are sequenced on end-of-media (loop honoured); image
   items advance on triggers.
+- Shuffle changes only WHICH item `advance()` picks (also on removal of the
+  current item). Eligible: in scope, on disk, supported; images pass `canRead`.
+  No repeats per round (memory-only; reset on restart, deactivation, toggle).
+  `advance(false)` stops at round end; `advance(true)` starts a new round.
+  Picks at once when enabled on the active playlist, and when
+  `onApplyPlaylistToDesktop` activates a different source.
 - Category scope is resolved only in `PlaylistLibrary::categoryItemIds`, so the
   view and wallpaper scope agree.
 - All DB writes happen on the GUI thread; the library is closed for cleanup via
@@ -130,3 +136,30 @@ Tray Exit -> `onExitRequested()` (clean-exit flag set in `RecoveryState`, detach
 for the attach watcher. WM_CLOSE minimises to tray by design.
 
 Related: [[architecture]] · [[modules]] · [[known-issues]]
+
+## 10. Desktop occlusion (added 2026-12-04, extended 2026-12-05)
+
+`OcclusionMonitor` (WinEvent hooks; reveal events evaluate at once, others coalesced; 1 s safety timer only while
+covered) reports per surface `covered` (work area fully hidden) and `clip` (visible parts of a partly hidden surface,
+max 8, else bounding rect). Not covers: windows being moved/resized, windows below the desktop icon host in z-order,
+transparent, layered non-opaque, shaped, cloaked. `WallpaperManager` runs it only between `wallpaperVerified` and
+re-attach/teardown/battery hide.
+
+Pipeline (what each stage saves): decode = Qt Multimedia, full frame, only paused in `Suspended` (silent, all covered,
+after 2 s). Conversion (`toImage` + RGB32) skipped when all covered (`HoldFrames` audible, or suspended). Upload: full
+frame, skipped per covered surface. Draw: scissored to `clip`. Present: `Present1` dirty rects (FLIP_SEQUENTIAL).
+Still images are never gated or clipped. `MOTIVA_NO_OCCLUSION=1`, `MOTIVA_NO_REGION_CLIP=1` disable.
+
+Uncover ordering: player mode first; if a newer frame is held/converting, renderers do not present their remembered
+frame, and a conversion started before the cover is dropped. Limit: the swap chain still holds the old image until the
+next present, and DWM shows it as soon as a window moves, so zero stale pixels cannot be guaranteed.
+
+Monitor changes: `WM_DISPLAYCHANGE`/work-area change, debounced 500 ms, rebuilds windows if monitor rects differ;
+each window is attached at its own monitor rect (was: whole virtual desktop).
+
+Verified: 239 unit tests; live runs 2026-12-05, one 1920x1080 monitor, Intel UHD, MPEG-4 clip: Win+D, Win+M, minimize,
+rapid moves showed wallpaper (about 12 samples/s). Half covered: ~53% of pixels shaded per present, but no clear GPU
+% drop. Benchmarks were contaminated by other windows: no valid before/after CPU/GPU numbers. The new build's first
+2 s samples read black while the monitor reported covered (cause not identified).
+NOT verified: stale/black single frames, gestures, Explorer restart, multi-monitor, hot-plug, mixed DPI, real audio
+track, H.264 hardware decode.

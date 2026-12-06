@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector>
+
 #include <QObject>
 #include <QRect>
 #include <QThread>
@@ -80,6 +82,15 @@ public:
     // notifyAttachedToDesktop's recommit).
     void presentLastFrame();
 
+    // Occlusion: stops/resumes GPU work for this surface (queued to the
+    // render thread - see D3DWallpaperRenderer::setOccluded).
+    void setOccluded(bool occluded, const QVector<QRect>& clip = {}, bool presentRemembered = true);
+    QRect monitorRect() const { return m_monitorRect; }
+    quint64 textureUploads() const;
+    quint64 shadedPixels() const;
+    // Screen rect the swap chain currently covers, physical pixels.
+    QRect surfaceScreenRect() const;
+
 public:
     static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -111,4 +122,6 @@ private:
     QThread m_renderThread;
     D3DWallpaperRenderer* m_renderer = nullptr; // lives on m_renderThread
     bool m_rendererReady = false;
+    bool m_occluded = false;
+    QVector<QRect> m_clip;
 };

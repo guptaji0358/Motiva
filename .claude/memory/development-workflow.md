@@ -74,6 +74,13 @@ is empty under msys). Latest recorded run (2026-11-27 after dead-code removal, L
 | `VideoPlayerRainTests` | 22 | needs Multimedia; `QT_QPA_PLATFORM=offscreen` |
 | `PerfIntelligenceTests` | 88 | needs Network, Python + `cryptography` |
 | `VdWindowTests` | 5 | GUI: real desktop + OpenGL, links app sources |
+| `PlaylistShuffleTests` | 17 | Shuffle Mode (added 2026-11-27, run alone; not in the total above or the LIAS `motiva-regression` run unless it picks up new targets) |
+
+With `-DMOTIVA_ENABLE_RUST=ON` there are also `NativeBridgeTests` (7 passed) and `NativeAbiCheck
+<dll>` (plain C, passed), plus `cargo test` (3 passed), run 2026-11-27; not in the totals above or in
+LIAS runs. LIAS `deploy-local` does not copy `motiva_native.dll`.
+
+`BackupHashTests` (`Sha256` and `LocalBackupProvider`): 12 passed, run alone 2026-11-27, not in the totals.
 
 Not covered: Settings UI, preview UI, desktop attach, real CPU/GPU cost. Browser extension:
 `node --test scripts/extension/tests`. Qt kit is `C:\Qt\6.12.0\mingw_64` (`D:\Apps\Qt6` is gone).
@@ -101,3 +108,29 @@ Not covered: Settings UI, preview UI, desktop attach, real CPU/GPU cost. Browser
 Update the relevant file under `.claude/memory/` in the same task as any
 code change that alters behaviour, layout, or a verified/unverified status.
 Keep every file under 200 lines; see [[index]].
+
+## 2026-12-04 occlusion run
+
+Kit used: `C:\Qt\6.12.1\mingw_64` with `C:\Qt\Tools\mingw1510_64` (the 6.12.0 MinGW paths above no longer exist;
+`out/build` still caches them). All 10 test exes passed, 236 total: new `OcclusionTests` 9 (briefly shows test
+windows on the desktop), `VideoPlayerRainTests` 25. LIAS refused to run (`PROJECT_MISMATCH`, needs `--rebind`).
+
+## 2026-12-05 occlusion run
+
+Qt 6.12.1 / mingw1510 scratch build of app and tests passed; 10 test exes, 239 tests (Occlusion 11,
+VideoPlayerRain 26, Shuffle 17, BackupHash 12; NativeBridge not built). Live test: `scripts/tests/live/
+LiveOcclusionTest.ps1` (start hidden, see header); `Restore-Motiva.ps1` runs as a separate watchdog, restores
+registry, libraries and recovery state from `out/livetest-runs/<run>/backup`, verifies them and relaunches Motiva.
+
+## Python occlusion benchmark (added 2026-12-05)
+
+`scripts/bench/` (see its README): `run_benchmarks.py` drives `host/` (`MotivaBenchHost`, real wallpaper classes,
+app name `MotivaBench`, built to `out/bench-build` with Qt 6.12.1 / mingw1510). Baseline = same binary with
+`MOTIVA_NO_OCCLUSION=1` + `MOTIVA_NO_REGION_CLIP=1`. Preflight and a 1-repetition smoke run passed.
+Full run `out/bench-runs/full1` FAILED (exit 1): other windows appeared, 40 of 48 intervals contaminated; no valid
+before/after comparison yet. A fail-fast contamination guard was added afterwards and has NOT been run live.
+Unexplained: `full1` optimized muted rep 1 rapid cover/uncover recorded no occlusion change (smoke run recorded 24).
+Validation suite (2026-12-06, `scripts/bench/validation/`, results `out/bench-runs/20261206-145145-validation/REPORT.md`): T1 pixel-capture restore (no black/stale frames in 40 trials; ETW/PresentMon blocked, not elevated), T2 H.264 hardware decode verified (D3D11VA, VideoDecode engine), T3 RAPL package power covered 3.1 W vs 11.8 W baseline, T4 blocked (one display). Open: occlusion never engaged in 4/4 optimized covered sessions of T3 run A (cause unknown; echoes the full1 rapid-cover anomaly above).
+Final validation (2026-12-06, `scripts/bench/validation/final/`, `out/bench-runs/20261206-final-validation/FINAL_VALIDATION_REPORT.md`): verified-restore harness (`safe_session.py`/`run_safe.py`, self-tested), occlusion repro 15/15 engaged (Run A cause still unknown), counterbalanced RAPL package energy covered 2.86 W vs 11.09 W baseline (n=10/14 valid), ETW captured via user-approved UAC run (DXGI Present: 0 during covers, normal cadence on resume; scan-out not isolated). Overall verdict Partial.
+Final readiness (2026-12-06, `scripts/bench/validation/readiness/`, `out/bench-runs/20261206-185034-final-readiness/FINAL_READINESS_REPORT.md`): read-only re-analysis; ETL clock alignment (QPC, header offsets) verified against host present counter 45/45; Run A still unresolved; multi-monitor still blocked. Verified by script run, not C++ changes.
+All-feasible pass (2026-12-06, `scripts/bench/validation/complete/`, `out/bench-runs/20261206-all-feasible/FINAL_READINESS_REPORT.md`): 239/239 unit tests (fresh Qt 6.12.1 scratch build in `out/regression-20261206/`), burst cover/uncover 8/8, tkinter app-window covers 6/6, host hard-kill leaves desktop intact, no unresolved DLLs. Harness lesson: `Covers.open` HWND_TOPMOST intermittently fails, so enforce and record the topmost flag (a harness-side cause is consistent with Run A, unproven). Deferred hardware tests and resume steps: `INCOMPLETE-TESTS-BY-BUDGET.md` (repo root); `make_portable_bundle.py` builds a self-contained harness for a second PC.

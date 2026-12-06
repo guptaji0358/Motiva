@@ -82,6 +82,17 @@ if (-not (Test-Path -LiteralPath $rcloneExe -PathType Leaf)) {
         "at that path, then run the deployment again.")
 }
 
+# Optional Rust library: shipped only when this build was configured with it.
+# A leftover DLL from an earlier ON build is never copied.
+$nativeDll = Join-Path $BuildDir "motiva_native.dll"
+$cmakeCache = Join-Path $BuildDir "CMakeCache.txt"
+$rustEnabled = (Test-Path -LiteralPath $cmakeCache) -and
+    [bool](Select-String -LiteralPath $cmakeCache -Quiet `
+        -Pattern '^MOTIVA_ENABLE_RUST:\w+=(ON|TRUE|YES|Y|1)\s*$')
+if ($rustEnabled -and -not (Test-Path -LiteralPath $nativeDll -PathType Leaf)) {
+    throw "DEPLOY ABORTED: MOTIVA_ENABLE_RUST is ON but $nativeDll is missing - build Motiva first."
+}
+
 Write-Host "Building deployment tree at: $OutDir"
 
 if (Test-Path $OutDir) {
@@ -101,6 +112,9 @@ Copy-Item $realExe (Join-Path $binDir "Motiva.exe") -Force
 $shellDll = Join-Path $BuildDir "MotivaShell.dll"
 if (Test-Path $shellDll) {
     Copy-Item $shellDll (Join-Path $binDir "MotivaShell.dll") -Force
+}
+if ($rustEnabled) {
+    Copy-Item -LiteralPath $nativeDll (Join-Path $binDir "motiva_native.dll") -Force
 }
 
 # --- Browser extension: the Native Messaging helper and the unpacked extension ---

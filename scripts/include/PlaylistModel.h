@@ -58,6 +58,11 @@ public:
     // Whether the item playback is on right now is a video (false: image or none).
     bool currentIsVideo() const { return m_current >= 0 && isVideoAt(m_current); }
     RotationSettings rotation() const { return m_rotation; }
+    // Shuffle Mode: advance() picks a random eligible item instead of the next
+    // one, without repeats until every eligible item has had its turn. Set
+    // through PlaylistLibrary::setShuffle (which persists it); the history of
+    // the running round is memory-only.
+    bool isShuffle() const { return m_shuffle; }
 
     // Set by PlaylistLibrary: this playlist currently controls the wallpaper.
     bool isActive() const { return m_active; }
@@ -114,6 +119,8 @@ public:
     bool setCurrentIndex(int row);
     // Next available item in order. wrap=false stops at the last item.
     // Returns false (current unchanged) if there is nowhere to go.
+    // With shuffle on: a random item not yet played this round; wrap=false
+    // stops when the round is complete, wrap=true starts a new one.
     bool advance(bool wrap = true);
     // Makes sure the current item is an available file, moving to the next
     // available one if not. False if no item is available.
@@ -132,6 +139,10 @@ private:
     void setScope(const QSet<qint64>* itemIds);
     void setNameLocal(const QString& name) { m_name = name; }
     void setRotationLocal(const RotationSettings& r) { m_rotation = r; }
+    void setShuffleLocal(bool on);
+    // Starts a fresh round on a random item (a different one when another is
+    // eligible). Used when a shuffled playlist is put on the desktop.
+    bool startShuffleRound();
 
     struct Item {
         qint64 itemId = 0;
@@ -147,6 +158,10 @@ private:
     bool persistCurrent();
     bool isUsable(int row) const; // available and inside the playback scope
     int nextAvailableAfter(int from, bool wrap);
+    // A random eligible row other than `excludeRow`, or -1.
+    int shuffledRow(int excludeRow, bool wrap);
+    bool isShuffleEligible(int row);
+    void moveCurrentTo(int row);
     void updateAvailability(int row);
     void emitRowChanged(int row);
     void requestThumbnail(const QString& key, const QString& path) const;
@@ -162,6 +177,8 @@ private:
     QSet<qint64> m_scope;
     QVector<Item> m_items;
     int m_current = -1;
+    bool m_shuffle = false;
+    QSet<qint64> m_shufflePlayed; // item ids that were current in this round
 
     mutable QHash<QString, QImage> m_thumbnails;
     mutable QSet<QString> m_pendingThumbnails;

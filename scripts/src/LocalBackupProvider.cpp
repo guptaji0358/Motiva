@@ -1,7 +1,7 @@
 #include "LocalBackupProvider.h"
+#include "Sha256.h"
 
 #include <QCoreApplication>
-#include <QCryptographicHash>
 #include <QDebug>
 #include <QDir>
 #include <QDirIterator>
@@ -56,6 +56,10 @@ BackupResult writeFailure(const QString& destinationDir, const QString& detail) 
     }
     return fail(BackupError::WriteFailed,
                 QCoreApplication::translate("LocalBackupProvider", "Writing the backup failed: %1").arg(detail));
+}
+BackupResult hashFailure() {
+    return fail(BackupError::WriteFailed,
+                QCoreApplication::translate("LocalBackupProvider", "The file's checksum could not be calculated."));
 }
 } // namespace
 
@@ -161,7 +165,7 @@ BackupResult LocalBackupProvider::store(const QString& source, const BackupHashL
         QFile::remove(partialPath);
     };
 
-    QCryptographicHash hash(QCryptographicHash::Sha256);
+    Sha256 hash;
     ProgressThrottle throttle(progress);
     QByteArray buffer(static_cast<int>(kChunk), Qt::Uninitialized);
     qint64 done = 0;
@@ -181,7 +185,10 @@ BackupResult LocalBackupProvider::store(const QString& source, const BackupHashL
         if (n == 0) {
             break;
         }
-        hash.addData(QByteArrayView(buffer.constData(), n));
+        if (!hash.addData(QByteArrayView(buffer.constData(), n))) {
+            discard();
+            return hashFailure();
+        }
         if (out.write(buffer.constData(), n) != n) {
             const QString detail = out.errorString();
             discard();
@@ -213,9 +220,15 @@ BackupResult LocalBackupProvider::store(const QString& source, const BackupHashL
         return fail(BackupError::Corrupted, QCoreApplication::translate("LocalBackupProvider", "The copy is incomplete."));
     }
 
+    const QByteArray digest = hash.result();
+    if (digest.isEmpty()) {
+        QFile::remove(partialPath);
+        return hashFailure();
+    }
+
     BackupResult result;
     result.object.size = done;
-    result.object.hash = QString::fromLatin1(hash.result().toHex());
+    result.object.hash = QString::fromLatin1(digest.toHex());
     result.object.sourceModified = modifiedBefore;
 
     // Identical content already stored: keep that one, drop this copy.
@@ -283,7 +296,7 @@ BackupResult LocalBackupProvider::restore(const QString& objectId, const QString
         return fail(BackupError::DestinationUnavailable,
                     QCoreApplication::translate("LocalBackupProvider", "The restored file can't be created: %1").arg(out.errorString()));
     }
-    QCryptographicHash hash(QCryptographicHash::Sha256);
+    Sha256 hash;
     ProgressThrottle throttle(progress);
     QByteArray buffer(static_cast<int>(kChunk), Qt::Uninitialized);
     qint64 done = 0;
@@ -302,7 +315,11 @@ BackupResult LocalBackupProvider::restore(const QString& objectId, const QString
         if (n == 0) {
             break;
         }
-        hash.addData(QByteArrayView(buffer.constData(), n));
+        if (!hash.addData(QByteArrayView(buffer.constData(), n))) {
+            out.close();
+            QFile::remove(partialPath);
+            return hashFailure();
+        }
         if (out.write(buffer.constData(), n) != n) {
             const QString detail = out.errorString();
             out.close();
@@ -314,7 +331,12 @@ BackupResult LocalBackupProvider::restore(const QString& objectId, const QString
     }
     out.flush();
     out.close();
-    const QString actual = QString::fromLatin1(hash.result().toHex());
+    const QByteArray digest = hash.result();
+    if (digest.isEmpty()) {
+        QFile::remove(partialPath);
+        return hashFailure();
+    }
+    const QString actual = QString::fromLatin1(digest.toHex());
     if (!expectedHash.isEmpty() && actual != expectedHash) {
         QFile::remove(partialPath);
         return fail(BackupError::Corrupted, QCoreApplication::translate("LocalBackupProvider", "The backup copy is damaged (its checksum no longer matches)."));

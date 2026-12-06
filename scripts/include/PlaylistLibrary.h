@@ -113,7 +113,9 @@ public:
     // already active, else uses the whole playlist; 0 = whole playlist.
     // Fails (false, current source unchanged) if the playlist or category has
     // no available item. The playlist's stored order is never touched.
-    bool setActive(qint64 id, qint64 categoryId = -1);
+    // shuffleStart: a shuffled playlist begins on a random item instead of
+    // resuming its current one.
+    bool setActive(qint64 id, qint64 categoryId = -1, bool shuffleStart = false);
 
     qint64 selectedId() const { return m_selectedId; }
     void setSelected(qint64 id);
@@ -122,6 +124,9 @@ public:
     bool renamePlaylist(qint64 id, const QString& name);
     bool deletePlaylist(qint64 id);
     bool setRotation(qint64 id, const RotationSettings& rotation);
+    // Saves the playlist's Shuffle Mode. Turning it on for the ACTIVE
+    // playlist moves to a random eligible item at once (if there is another).
+    bool setShuffle(qint64 id, bool on);
 
     // A missing media file was found at `newPath` (see MediaRecovery):
     // repoints the shared media record (every playlist that uses it

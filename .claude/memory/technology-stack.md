@@ -25,6 +25,11 @@ README and the history logs. Versions are as recorded in the repo's own scripts.
   QStandardPaths for JSON recovery state.
 - **Icons/SVG**: Qt SVG (`QSvgRenderer`), `Theme::tintedIcon()` for recoloured SVG.
 
+## Optional Rust (off by default)
+
+- `rustc`/`cargo` 1.100.0 from MSYS2 UCRT64 (host `x86_64-pc-windows-gnu`), no rustup; crate has no
+  dependencies. CMake links it with the GCC beside cargo, not Qt's. Needs CMake >= 3.25.
+
 ## Companion binaries
 
 - **MotivaShell.dll** — Qt-free COM (`ole32`, `shell32`, `uuid`), static runtime.

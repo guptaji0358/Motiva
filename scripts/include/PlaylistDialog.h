@@ -292,6 +292,7 @@ private:
     GlLabel* m_nameLabel = nullptr;
     GlLabel* m_summaryLabel = nullptr;
     GlToggle* m_activeCheck = nullptr;
+    GlToggle* m_shuffleCheck = nullptr;
     PlaylistView* m_view = nullptr;
     GlLabel* m_hintLabel = nullptr;
     GlLabel* m_noticeLabel = nullptr;

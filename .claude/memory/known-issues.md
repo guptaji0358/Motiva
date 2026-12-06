@@ -138,3 +138,15 @@ a fix.
   (deliberate policy, indistinguishable from a crash).
 
 Related: [[overview]] · [[decisions]] · [[index]]
+
+## Occlusion and multi-monitor (2026-12-05)
+
+- Multi-monitor attach/hot-plug fix is untested (one monitor available).
+- A retained old image can show briefly after uncovering (see data-flow §10); Aero Peek raises no handled event.
+- Behind the translucent taskbar the wallpaper is frozen while the work area is covered.
+- Live test (`scripts/tests/live/`): needs an idle PC; check its `foreignWindows` lines before trusting numbers.
+
+## Benchmark audit limits (2026-12-06, verified by `scripts/bench/run_audit.py`)
+- Visible-mode CPU: first run showed +17.7 pts (3 reps/arm); repeat `20261206-140546` (6 reps/arm) gave 75.1 vs 77.1 %, p=0.72: noise.
+- Not measured: actual display presentation (no PresentMon CLI, ETW needs elevation), energy (AC), multi-monitor (1 display).
+- Bench clip `test1080.mp4` is codec `mpeg4`, CPU frames; hardware H.264 decode is unverified (use an H.264 clip).
