@@ -9,7 +9,7 @@ Source totals: about 39.5k lines across `scripts/src`, `scripts/include`, `scrip
 |---|---|
 | `CMakeLists.txt` | Build for `Motiva`, `MotivaShell`, `MotivaBrowserHost`, `MotivaLauncher` |
 | `README.md` | User-facing readme (features, build, limitations) |
-| `build-and-deploy.bat` | Dev helper: force-kills Motiva, builds `out/build/`, copies exe to `out/deployment/resources/bin`, launches it |
+| `build-and-deploy.bat` | Dev helper: force-kills Motiva, builds `out/build/`, runs the `deploy` target (rebuilds `out/deployment`), launches it |
 | `scripts/` | All C++ source (see below) |
 | `scripts/resources/` | `app.rc` (icon/version), `app.qrc` (embedded Assets), `app.manifest` |
 | `Assets/` | Feature-organized images/SVGs (see below) |
@@ -48,7 +48,7 @@ separate exe.
 
 Organised by feature, not by file type (`icons/`, `images/`, `gifs/` were
 explicitly rejected). Do not add empty placeholder folders. Folders present:
-`application/` (`motiva.ico`; `motiva_256.png` feeds `make-art.ps1`), `settings-icon/`, `video/`,
+`nav/` (9 white stroke SVGs (incl. `reset.svg` on the Binary Rain dialog "Reset to Defaults" button): Settings tabs, Cloud Accounts/Browse, and `binary-rain.svg` on the header Binary Rain button; `GlButton::Kind::Tab` tints them with the label colour, so no light/dark pair), `application/` (`motiva.ico`; `motiva_256.png` feeds `make-art.ps1`), `settings-icon/`, `video/`,
 `wallpaper/{light,dark}`, `playlist/{light,dark}` (+ shared icons such as
 `video-badge.svg`), `flow/{light,dark}`, `category/{light,dark}`, `status/`, `playback/`, `checkbox/`.
 Qt resource aliases mirror the folder path, e.g. `:/application/motiva.ico`,
