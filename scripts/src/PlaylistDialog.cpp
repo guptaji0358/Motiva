@@ -842,6 +842,19 @@ void PlaylistDialog::buildUi() {
         }
     });
 
+    m_shuffleCheck = new GlToggle(m_canvas);
+    m_shuffleCheck->setText(tr("Shuffle"));
+    m_shuffleCheck->setIcon(QIcon(QStringLiteral(":/playlist/shuffle.svg")));
+    m_shuffleCheck->setToolTip(tr("Change to a random item instead of the next one, without repeats until every item "
+                                  "has been shown. The triggers below and video endings still decide when it changes."));
+    connect(m_shuffleCheck, &GlToggle::toggled, this, [this](bool checked) {
+        if (m_binding || !current()) {
+            return;
+        }
+        m_library->setShuffle(current()->id(), checked);
+        updateUi(); // shows the saved state if saving failed
+    });
+
     // Categories: saved filters of THIS playlist. "All" is built in.
     m_categoryPicker = new GlTreeDropdown(m_canvas);
     m_categoryPicker->setAccessibleName(tr("Category"));
@@ -1143,7 +1156,8 @@ void PlaylistDialog::layoutGl(const QSizeF& size) {
     const QRectF inner = ed.adjusted(18, 16, -18, -14);
     m_emptyLabel->setVisible(!has);
     m_emptyLabel->setRect(inner);
-    const QList<GlItem*> editorItems = {m_nameLabel, m_summaryLabel, m_activeCheck, m_categoryPicker,
+    const QList<GlItem*> editorItems = {m_nameLabel, m_summaryLabel, m_activeCheck, m_shuffleCheck,
+                                        m_categoryPicker,
                                         m_categoryMenuButton, m_buildCategoryButton, m_includeSubCheck, m_arrangeLabel,
                                         m_arrangeCombo, m_itemSearch, m_view->item(), m_showingLabel, m_hintLabel,
                                         m_addFolderButton, m_cloudButton, m_clearButton, m_rotationLabel, m_unlockCheck,
@@ -1160,16 +1174,18 @@ void PlaylistDialog::layoutGl(const QSizeF& size) {
     }
 
     qreal y = inner.top();
-    // Header: name + summary left, "Use this playlist" right.
-    const qreal toggleW = std::min<qreal>(320, inner.width() * 0.42);
-    // Item search sits right after the name, before the "Use this playlist" toggle.
-    const qreal leftArea = inner.width() - toggleW - 10;
+    // Header: name + summary left, "Shuffle" and "Use this playlist" right.
+    const qreal toggleW = std::clamp<qreal>(inner.width() * 0.30, 180, 230);
+    const qreal shuffleW = 164; // icon, "Shuffle", switch
+    // Item search sits right after the name, before the two toggles.
+    const qreal leftArea = inner.width() - toggleW - shuffleW - 18;
     const qreal searchW = std::clamp(leftArea * 0.5, 150.0, 300.0);
     const qreal nameW = std::max<qreal>(100, leftArea - searchW - 12);
     m_nameLabel->setRect(QRectF(inner.left(), y, nameW, 26));
     m_summaryLabel->setRect(QRectF(inner.left(), y + 26, nameW, 20));
     m_itemSearch->setRect(QRectF(inner.left() + nameW + 12, y + 6, std::min(searchW, leftArea - nameW - 12), 34));
     m_activeCheck->setRect(QRectF(inner.right() - toggleW, y + 2, toggleW, 44));
+    m_shuffleCheck->setRect(QRectF(inner.right() - toggleW - 8 - shuffleW, y + 2, shuffleW, 44));
     y += 56;
     // Category row.
     const qreal rowH = 38;
@@ -2414,6 +2430,7 @@ void PlaylistDialog::updateUi() {
     m_binding = true;
     m_activeCheck->setChecked(isSelectionActive());
     m_activeCheck->setText(currentFilter() ? tr("Use this category") : tr("Use this playlist"));
+    m_shuffleCheck->setChecked(m->isShuffle());
     m_binding = false;
 
     m_addButton->setText(mixed ? tr("Add Media") : video ? tr("Add Videos") : tr("Add Images"));
