@@ -52,8 +52,7 @@ Read the header first; this file only says what each piece owns.
   no per-frame allocation) + `BinaryRainFramePool`. `VideoPlayer` runs it as
   `MediaKind::Procedural` (source string `motiva-procedural:binary-rain`, 33 ms
   timer, frames via the normal `frameReady`); `WallpaperManager` passes the first
-  target monitor size and suspends it with the battery policy; UI = Settings >
-  "Binary Rain" page, "Use Binary Rain" -> `MainWindow::loadVideoSource`.
+  target monitor size and suspends it with the battery policy; UI = `BinaryRainWindow` (`scripts/{include,src}/BinaryRainWindow.*`; standalone top-level frameless QWidget, not a QDialog or Settings page, hosting the app's own GL toolkit `GlCanvas` so it looks like Settings/main window: left = `GlPreview` fed by `BinaryRainPreview` (own `BinaryRainEngine`, 960x540, 33 ms, stops when hidden or "Animate preview" off); right = scrolling rows: preset Tab buttons (exclusive; Custom is display-only) + `GlSlider`s Appearance (size, brightness, glow, background) and Animation (speed, density); footer Reset / Close / Use as Wallpaper; Esc/X close). Opened by the header "Binary Rain" button (`:/nav/binary-rain.svg`, shown when the title strip is >680 px) and the tray entry; "Use as Wallpaper" -> `MainWindow::loadVideoSource`. One `BinaryRain::Config` in the window feeds the live player, the preview and `SettingsManager`; re-syncs after Cleanup & Reset. Not offered because the engine has no support: colours, character sets, display selection (2026-12-06; compiled, not run-tested).
   Play/Pause is the existing button. Compiled+unit-tested only for config/engine
   (see [[known-issues]]).
 
