@@ -28,6 +28,8 @@ echo Using MinGW: %MINGW%
 set "PATH=%MINGW%\bin;%QT_ROOT%\Tools\CMake_64\bin;%QT_ROOT%\Tools\Ninja;%QT_KIT%\bin;%PATH%"
 cd /d "%~dp0"
 taskkill /F /IM Motiva.exe >nul 2>&1
+rem MotivaBrowserHost.exe (native messaging host started by the browser) locks files in out\deployment and makes the deploy fail.
+taskkill /F /IM MotivaBrowserHost.exe >nul 2>&1
 
 rem Explorer loads MotivaShell.dll (right-click menu) from out\deployment and keeps it locked, which makes the
 rem deploy target fail while wiping that folder. If the DLL is locked, restart Explorer to release it.
@@ -63,4 +65,4 @@ rem plugins (e.g. sqldrivers\qsqlite.dll) always match the exe. Copying only Mot
 rem after a Qt upgrade and broke the SQLite driver.
 cmake --build out\build --target deploy || exit /b 1
 echo Built and deployed.
-start "" "out\deployment\resources\bin\Motiva.exe"
+start "" "out\deployment\Motiva.exe"
