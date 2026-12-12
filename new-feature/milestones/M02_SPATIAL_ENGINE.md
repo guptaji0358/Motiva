@@ -45,7 +45,7 @@ reconciler that compares desired layout with shell snapshots — without yet man
 - [ ] **T05 Identity resolver.** Normalized key, rename candidates. Tests: unicode, commas, quotes, dupes.
 - [x] **T06 Reconciler (pure).** DONE (commit 5b3520c on branch `Claude/m02-t06-reconciler`), WorkspaceReconcileTests 15/15 PASS. `reconcile()` producing `ReconcilePlan`. Tests: all rows of the
   PERSISTENCE §3 table.
-- [ ] **T07 Shell adapters in production form.** Provider on STA thread; controller with verify;
+- [~] **T07 Shell adapters in production form.** Provider on STA thread; controller with verify; PARTIAL 2026-12-12 (commit 40801b3, branch `Claude/m02-t07-shell-adapters`): port, controller, lifecycle monitor, native adapter compiled; WorkspaceShellAdapterTests 18/18 PASS. NOT DONE: I1 read-only run on the real desktop, SettingsManager `workspace/enabled` wiring, app CMake wiring, STA worker thread.
   lifecycle monitor on `TaskbarCreated`. Gated behind `workspace/enabled`. Test: I1 read-only run recorded.
   Writes only visible positions (`SelectAndPositionItems`, `SVSI_POSITIONITEM`). Verify must accept grid-snapped results and report them (M01 T05).
   Explorer restart is a reconcile trigger; positions are not assumed retained (M01 T06/T07).
@@ -84,6 +84,11 @@ Workspace core ← shell adapters (write-side only via controller). Pure engines
 ## Dependencies on subsequent milestones
 M03 needs `WorkspaceCoordinator` and the topology hook from M02's model. M04 needs regions/groups data
 types from M02.
+
+## M02-T07 (2026-12-12, partial)
+- Pure: `ShellPort.h`, `NativeIconPositionController.*`, `ExplorerLifecycleMonitor.*`. Tests `WorkspaceShellAdapterTests` 18/18 PASS (fake port, no Win32).
+- Native: `NativeDesktopPort.*` syntax-checked with MinGW (0 warnings). Not run against the desktop.
+- Not done: I1 read-only dry-run on the desktop (not run), SettingsManager `workspace/enabled`, app CMake entries, dedicated STA thread.
 
 ## M02-T06 (2026-12-12)
 - `ShellStateReconciler.h/.cpp` + `WorkspaceReconcileTests` (15/15 PASS). Pure; report-only by default; writes only with applySavedLayout.
