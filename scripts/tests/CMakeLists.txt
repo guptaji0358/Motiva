@@ -184,3 +184,14 @@ qt_add_executable(WorkspaceReconcileTests WorkspaceReconcileTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceReconcileTests PRIVATE ../include)
 target_link_libraries(WorkspaceReconcileTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T07): shell port contract, position controller (verify, visible-only,
+# abort threshold), explorer lifecycle monitor. Fake port only; no Win32.
+qt_add_executable(WorkspaceShellAdapterTests WorkspaceShellAdapterTests.cpp
+    ../src/workspace/NativeIconPositionController.cpp ../include/workspace/NativeIconPositionController.h
+    ../src/workspace/ExplorerLifecycleMonitor.cpp ../include/workspace/ExplorerLifecycleMonitor.h
+    ../include/workspace/ShellPort.h ../include/workspace/ShellStateReconciler.h
+    ../src/workspace/ShellStateReconciler.cpp ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceShellAdapterTests PRIVATE ../include)
+target_link_libraries(WorkspaceShellAdapterTests PRIVATE Qt6::Core Qt6::Test)
