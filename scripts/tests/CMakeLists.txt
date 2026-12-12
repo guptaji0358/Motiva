@@ -153,3 +153,11 @@ qt_add_executable(WorkspaceModelTests WorkspaceModelTests.cpp
     ../src/workspace/WorkspaceStateManager.cpp ../include/workspace/WorkspaceStateManager.h)
 target_include_directories(WorkspaceModelTests PRIVATE ../include)
 target_link_libraries(WorkspaceModelTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T03): atomic JSON layout persistence with checksum and schema checks.
+qt_add_executable(WorkspacePersistenceTests WorkspacePersistenceTests.cpp
+    ../src/workspace/LayoutPersistence.cpp ../include/workspace/LayoutPersistence.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspacePersistenceTests PRIVATE ../include)
+target_link_libraries(WorkspacePersistenceTests PRIVATE Qt6::Core Qt6::Test)
