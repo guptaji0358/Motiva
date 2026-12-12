@@ -85,6 +85,11 @@ Workspace core ← shell adapters (write-side only via controller). Pure engines
 M03 needs `WorkspaceCoordinator` and the topology hook from M02's model. M04 needs regions/groups data
 types from M02.
 
+## M02-T07 I1 read-only run (2026-12-12)
+- DONE, zero writes. Log: `research/logs/i1-readonly-2026-12-12.log`. Snapshot OK, 21 items, positions known for 21, auto-arrange off, align-to-grid off, virtual desktop 1536x864 at (0,0). Empty-model dry-run: 21 addedUnknown, 0 writes.
+- Finding: the adapter does not initialise COM itself. The owner must call CoInitializeEx(COINIT_APARTMENTTHREADED) on the thread first. Without it, the first run returned NotReady (status 1). Recorded in NativeDesktopPort.h as an owner duty.
+- Caveat: single run, dev machine only. DPI and second monitor (T09) not covered.
+
 ## M02-T07 (2026-12-12, partial)
 - Pure: `ShellPort.h`, `NativeIconPositionController.*`, `ExplorerLifecycleMonitor.*`. Tests `WorkspaceShellAdapterTests` 18/18 PASS (fake port, no Win32).
 - Native: `NativeDesktopPort.*` syntax-checked with MinGW (0 warnings). Not run against the desktop.
