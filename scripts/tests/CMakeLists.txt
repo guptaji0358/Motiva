@@ -170,3 +170,9 @@ qt_add_executable(WorkspaceRecoveryTests WorkspaceRecoveryTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceRecoveryTests PRIVATE ../include)
 target_link_libraries(WorkspaceRecoveryTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T05): identity keys (normalized parsing name + type) and rename candidates. Pure, no Win32.
+qt_add_executable(WorkspaceIdentityTests WorkspaceIdentityTests.cpp
+    ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
+target_include_directories(WorkspaceIdentityTests PRIVATE ../include)
+target_link_libraries(WorkspaceIdentityTests PRIVATE Qt6::Core Qt6::Test)
