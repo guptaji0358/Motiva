@@ -86,4 +86,5 @@ Each task has a status line in its milestone file. This table summarises them.
 ## M02-T02..T04 (verified 2026-12-12)
 - T02 PASS (WorkspaceModelTests 19/19), T03 PASS (WorkspacePersistenceTests 23/23), T04 PASS (WorkspaceRecoveryTests 12/12). Commits 8c367a1, 3f9e794, 0c485c1 on a detached HEAD in worktree `friendly-herschel-53d2d7`; not yet on a branch.
 - Grep gates (TEST §3): PASS (0 matches). Fault-injection (TEST §4): 12/16 covered, disk-full partial, 4 shell-side cases deferred to T07.
+- T06 reconciler: 5b3520c on `Claude/m02-t06-reconciler`, 15/15 PASS.
 - Still open: T05 in progress in another session (`modest-haibt-67c7a4`).

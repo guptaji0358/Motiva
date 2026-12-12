@@ -43,7 +43,7 @@ reconciler that compares desired layout with shell snapshots — without yet man
   Tests: fault-injection list (TEST §4) — audit not yet done.
 - [x] **T04 Recovery manager.** Quarantine, last-known-good, backup rotation (10), migration hook. DONE (committed 0c485c1), WorkspaceRecoveryTests 12/12 PASS.
 - [ ] **T05 Identity resolver.** Normalized key, rename candidates. Tests: unicode, commas, quotes, dupes.
-- [ ] **T06 Reconciler (pure).** `reconcile()` producing `ReconcilePlan`. Tests: all rows of the
+- [x] **T06 Reconciler (pure).** DONE (commit 5b3520c on branch `Claude/m02-t06-reconciler`), WorkspaceReconcileTests 15/15 PASS. `reconcile()` producing `ReconcilePlan`. Tests: all rows of the
   PERSISTENCE §3 table.
 - [ ] **T07 Shell adapters in production form.** Provider on STA thread; controller with verify;
   lifecycle monitor on `TaskbarCreated`. Gated behind `workspace/enabled`. Test: I1 read-only run recorded.
@@ -84,6 +84,10 @@ Workspace core ← shell adapters (write-side only via controller). Pure engines
 ## Dependencies on subsequent milestones
 M03 needs `WorkspaceCoordinator` and the topology hook from M02's model. M04 needs regions/groups data
 types from M02.
+
+## M02-T06 (2026-12-12)
+- `ShellStateReconciler.h/.cpp` + `WorkspaceReconcileTests` (15/15 PASS). Pure; report-only by default; writes only with applySavedLayout.
+- Not done in T06: rename candidates (T05 matcher not yet wired into the plan), free-slot placement for new items (reported as pendingPlacement only).
 
 ## M02-T02..T04 verification (2026-12-12)
 - Built in a scratch dir (not the repo) from worktree `friendly-herschel-53d2d7` (detached HEAD, commits 8c367a1, 3f9e794, 0c485c1): Qt 6.12.1 mingw_64, GCC 15.1.0 (mingw1510_64), Release, Ninja.
