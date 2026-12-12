@@ -140,3 +140,8 @@ endif()
 qt_add_executable(OcclusionTests OcclusionTests.cpp ../src/OcclusionMonitor.cpp ../include/OcclusionMonitor.h)
 target_include_directories(OcclusionTests PRIVATE ../include)
 target_link_libraries(OcclusionTests PRIVATE Qt6::Core Qt6::Test dwmapi User32 Gdi32)
+
+# Living Workspace (M02-T01): pure coordinate engine (workspace <-> shell px). No Win32.
+qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)
+target_link_libraries(WorkspaceCoordinateTests PRIVATE Qt6::Core Qt6::Test)
