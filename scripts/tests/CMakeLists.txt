@@ -145,3 +145,11 @@ target_link_libraries(OcclusionTests PRIVATE Qt6::Core Qt6::Test dwmapi User32 G
 qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)
 target_link_libraries(WorkspaceCoordinateTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T02): in-memory model and state manager. Pure C++, no Win32.
+qt_add_executable(WorkspaceModelTests WorkspaceModelTests.cpp
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/WorkspaceStateManager.cpp ../include/workspace/WorkspaceStateManager.h)
+target_include_directories(WorkspaceModelTests PRIVATE ../include)
+target_link_libraries(WorkspaceModelTests PRIVATE Qt6::Core Qt6::Test)
