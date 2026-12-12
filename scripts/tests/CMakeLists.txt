@@ -176,3 +176,11 @@ qt_add_executable(WorkspaceIdentityTests WorkspaceIdentityTests.cpp
     ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
 target_include_directories(WorkspaceIdentityTests PRIVATE ../include)
 target_link_libraries(WorkspaceIdentityTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T06): pure reconciler (saved layout vs shell snapshot -> plan). No Win32.
+qt_add_executable(WorkspaceReconcileTests WorkspaceReconcileTests.cpp
+    ../src/workspace/ShellStateReconciler.cpp ../include/workspace/ShellStateReconciler.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceReconcileTests PRIVATE ../include)
+target_link_libraries(WorkspaceReconcileTests PRIVATE Qt6::Core Qt6::Test)
