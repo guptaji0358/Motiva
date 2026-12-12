@@ -1,0 +1,65 @@
+# M04 — Organization engine
+
+**Status:** not started. Blocked by M02; viewport-aware placement also needs M03.
+
+## Objective
+Free positioning, visual region model, smart groups with atomic-as-possible group moves, optional
+snapping, and conflict resolution — all computed in pure code, applied only through the single position
+controller.
+
+## Scope
+- `SpatialRegionManager`, `SmartGroupManager`, `SnapEngine`, `IconSpatialLayoutEngine` (pure),
+  `IconInteractionBridge` (observes native drags).
+- Commands for: place item, move item, create/delete region, create/rename/delete group, add/remove
+  member, move group, snap all (explicit).
+- Region drawing data only (rectangles and labels to M05 interface).
+
+## Out of scope
+- Rendering regions (M05). Icon styling (not possible). Nested groups (Q-07 proposes no).
+
+## Prerequisites
+- M02 gate G2. M03 gate G3 for viewport-aware placement. User answers Q-07, O-ORG-1.
+
+## Expected source files (new)
+- `scripts/include/workspace/organization/*.h`, `scripts/src/workspace/organization/*.cpp`
+- `scripts/tests/WorkspaceRegionTests.cpp`, `WorkspaceGroupTests.cpp`, `WorkspaceSnapTests.cpp`,
+  `WorkspaceLayoutEngineTests.cpp`
+- Edit: CMake lists only.
+
+## Exact tasks
+- [ ] **T01 SnapEngine (pure).** Grid rounding, tolerance boundaries, neighbour alignment. Tests.
+- [ ] **T02 IconSpatialLayoutEngine (pure).** Deterministic targets; spiral search max 64 steps; clamp to
+  visible rectangle. Tests.
+- [ ] **T03 SpatialRegionManager.** CRUD, overlap warning, limit 200. Tests.
+- [ ] **T04 SmartGroupManager.** Membership (one group per item), anchor + offsets, partial state. Tests.
+- [ ] **T05 Group move command.** Builds one `PositionBatch`; partial-failure marking. Test with fake controller.
+- [ ] **T06 Conflict resolution rules.** Implement DATA/ORGANIZATION §6 table. Tests per row.
+- [ ] **T07 IconInteractionBridge.** Converts reconciler-observed positions into `placed` updates; never
+  writes. Tests with snapshots.
+- [ ] **T08 Live tests (I2).** Free move, region create, group move of 3 test shortcuts, conflict case.
+  Test shortcuts only; user approval.
+
+## Expected results / acceptance
+- All pure tests green. Group move with one failing member yields `partial` and no silent loss (test).
+- I2 recorded for each scenario.
+
+## Test cases
+Table-driven for snapping and conflict rules; property-style random placement (no overlapping targets
+after resolution, deterministic seed).
+
+## Technical risks
+- Group partial failures (R-05). Snapping vs. user free placement disagreement (ORG §5).
+- Performance with 5 000 items (benchmark required before release).
+
+## Definition of done
+- All tasks recorded; ORGANIZATION_ENGINE.md updated with final rules; DECISIONS D-015 settled.
+
+## Recovery / rollback
+- Groups and regions are metadata: delete them to restore free layout. Group move can be reverted by
+  restoring the pre-move positions held in the batch record (kept until next successful reconcile).
+
+## Component dependencies
+Organization → WorkspaceStateManager (M02), IconSpatialLayoutEngine → SnapEngine. Controller (M02) for writes.
+
+## Dependencies on subsequent milestones
+M05 draws regions from `SpatialRegionManager` data. M06 performance tests use group moves.

@@ -1,0 +1,89 @@
+# Progress
+
+Last updated: 2026-12-12.
+
+## Overall status
+
+| Phase | Status | Evidence |
+|---|---|---|
+| Architecture planning and documentation | **done** (this pass) | Files in `new-feature/` |
+| M01 Native icon PoC | **done** (2026-12-12). Gate G1 closed: bounded workspace (D-011). T09 outstanding. | research/EXPERIMENT_LOG.md, research/logs/ |
+| M02 – M06 | not started | — |
+| Any production code for this feature | **none** | `git status` shows no change under `scripts/` for this feature |
+
+Rule: a task is `done` only with recorded evidence (command output or user confirmation). Documentation
+is not implementation.
+
+## Planning pass checklist (2026-12-12)
+
+- [x] Repository audit of named components (see `TECHNICAL_RESEARCH.md` §1)
+- [x] Grep check for icon-positioning APIs in `scripts/` (none present)
+- [x] Microsoft Learn / devblogs check for `SelectAndPositionItems` (search result only; full page not read)
+- [x] All required documents created
+- [x] Milestone files created with the required sections
+- [ ] Full read of Microsoft Learn `IFolderView` pages (only search snippets read)
+- [ ] Any experiment (none executed; see `research/EXPERIMENT_LOG.md`)
+
+## M01 run log (2026-12-12)
+- Tool: `scripts/tools/NativeIconPoc` (Rust; deviates from milestone's C++ file list by user request).
+- T01 PASS · T02 PASS (24 items) · T03 PASS (auto arrange OFF, align to grid ON).
+- Finding: `FindWindowSW` needs `SWC_DESKTOP`, not `CSIDL_DESKTOP`.
+- NOT RUN: T04–T08 (writes, need explicit approval per D-018), T09 (DPI/second monitor).
+- Gate G1: **not yet decided**. Q-01 (off-screen) and Q-02 partly answered (desktop view acquired on this build; off-screen untested).
+
+## Next unblocked task
+
+**M02-T01 — Value types and coordinate engine (pure).** See `milestones/M02_SPATIAL_ENGINE.md`.
+M02 is unblocked by G1 (D-011). Do not start implementation until the M02 milestone and ROADMAP are consistent (done 2026-12-12). Writes to the real desktop still require approval (D-018).
+
+## Task status (M01–M06)
+
+Each task has a status line in its milestone file. This table summarises them.
+
+| Milestone | Tasks | Done | Blocked |
+|---|---|---|---|
+| M01 | 10 | 0 | 0 |
+| M02 | 7 | 0 | M01 gate G1 |
+| M03 | 7 | 0 | M02 |
+| M04 | 8 | 0 | M02 |
+| M05 | 6 | 0 | M03, M04 |
+| M06 | 7 | 0 | M01–M05 |
+
+## Open decisions waiting on the user
+
+- Q-04 independent viewport meaning (D-012)
+- Q-05 bounded workspace as fallback (D-011)
+- Permission to run M01 experiments on the real desktop (D-018)
+
+## M01 result and Gate G1 recommendation (2026-12-12)
+- T01 PASS, T02 PASS (24 items), T03 PASS (auto-arrange OFF, align-to-grid ON), T08 PASS (own items removed).
+- T05 FAIL: set to (100,100) read back (112,124), snapped to grid. Not changed (D-008).
+- T06 FAIL: position moved across Explorer restart.
+- T07 FAIL: off-screen (-5000,-5000) not retained across restart (302,0 after restart).
+- SIDE EFFECT: 22 of 24 desktop icons moved during the Explorer restarts. Not restored yet. Restoring needs your approval (separate write).
+- T09 NOT RUN (second monitor / DPI change not available).
+- **Gate G1 recommendation: do NOT proceed with an unlimited native canvas. Adopt the bounded-workspace fallback (D-011).** Reason: off-screen positions are not retained (Q-01 answered: no, on this machine). Visible positions are only approximate with align-to-grid on, and Explorer restart reflows the desktop (affects R-01, R-02, R-11).
+- Q-02 answered for this build: the desktop IFolderView is acquirable and enumerable (T01/T02 PASS). Q-03 (DPI / precision) only partly answered: 96 DPI observed; precision not tested beyond the snap.
+- Decision pending from user: Q-05 (accept bounded workspace as v1). M02 is blocked until the user answers.
+- Restore request pending: positions of 22 icons from `research/logs/poc-2026-12-12-snapshot-before.log`.
+- **User decision (2026-12-12): leave the 22 moved desktop icons as they are. No restore write.** The original positions remain in research/logs/poc-2026-12-12-snapshot-before.log for reference.
+
+## Gate G1 closed (2026-12-12)
+- Decision: **bounded-workspace fallback accepted (D-011, Q-05).** User: "implementation decision, not a change to the product vision; keep extensibility for larger workspaces; keep independent and connected modes within validated Shell capabilities."
+- Evidence: T01, T02, T03, T08 PASS; T05, T06, T07 FAIL (snap to grid, not retained across restart, off-screen not retained). T09 NOT RUN.
+- **M01 acceptance-criteria deviation (recorded, not hidden):** M01 requires "no item on the desktop other than the test item changed". 22 of 24 original icons moved across the Explorer restarts. The user chose to leave them as is (2026-12-12). Restore source: research/logs/poc-2026-12-12-snapshot-before.log.
+- **T09 outstanding compatibility validation:** DPI and second-monitor behaviour not tested. Needs a suitable multi-monitor test environment. Recorded as NOT RUN. Not an M02 blocker (per user).
+- Probe `scripts/tools/NativeIconPoc/` is non-production. Commit status: see the M01 commit note below.
+- Commit: **pending.** LIAS git-commit-push refused (PROJECT_MISMATCH: database belongs to another project path). Needs the user's decision on `--rebind` or plain git.
+
+## M02-T01 (2026-12-12)
+- Value types and pure coordinate engine implemented; test `WorkspaceCoordinateTests`: **12 passed, 0 failed, 0 skipped** (Qt 6.12.1, mingw1510 GCC 15.1.0, Release).
+- Full output and file list: `milestones/M02_SPATIAL_ENGINE.md`, section "M02-T01 result".
+- Changes are uncommitted in worktree `friendly-herschel-53d2d7` (branch `Claude/friendly-herschel-53d2d7`). Real desktop not touched.
+- Toolchain note: the 6.12.0 MinGW kit is not installed; the test used 6.12.1 + GCC 15.1.0.
+- Next: M02-T02 (workspace model and state manager).
+
+## M02-T02..T04 (verified 2026-12-12)
+- T02 PASS (WorkspaceModelTests 19/19), T03 PASS (WorkspacePersistenceTests 23/23), T04 PASS (WorkspaceRecoveryTests 12/12). Commits 8c367a1, 3f9e794, 0c485c1 on a detached HEAD in worktree `friendly-herschel-53d2d7`; not yet on a branch.
+- Grep gates (TEST §3): PASS (0 matches). Fault-injection (TEST §4): 12/16 covered, disk-full partial, 4 shell-side cases deferred to T07.
+- Still open: T05 in progress in another session (`modest-haibt-67c7a4`).
