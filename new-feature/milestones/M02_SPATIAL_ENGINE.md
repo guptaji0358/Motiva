@@ -177,3 +177,9 @@ Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms
 - Run 2 (final): `save_on_full=TempWriteError`, `target_unchanged=1`, `save_after_free=Ok`, `RESULT=PASS`, harness exit 0.
 - Scope: `LayoutPersistence` write-error path on a real full volume. Not a full-app test under a full disk.
 - Still NOT RUN: DPI and second-monitor checks.
+
+## M02 DPI run at 150 % (2026-12-13)
+- Display scale set by the user to 150 % (Windows Settings). Verified read-only: LOGPIXELSX 144 (150 %), single monitor, logical 1280x720 from 1920x1080 native.
+- Flagged build (commit 9dc59b6, `MOTIVA_ENABLE_WORKSPACE=ON`) ran once, about 40 s, temporary `workspace/enabled=true`, then removed. Log line: `[Workspace] ShellWorker started (read-only)`. No crash. Scratch app closed.
+- Note: the 125 % run (earlier) did not log that line; the cause is not established.
+- Scope: one scale, one monitor. Still NOT RUN: 100 % scale, second monitor. Scale not yet restored to 125 %.

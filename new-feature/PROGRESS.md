@@ -113,3 +113,7 @@ Each task has a status line in its milestone file. This table summarises them.
 ## M02 full-disk test (2026-12-13)
 - Real full-disk run on an 8 MB virtual NTFS volume: `saveLayoutFile` returned TempWriteError, target unchanged, save after freeing space Ok. PASS. Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 full-disk test".
 - Still NOT RUN: DPI and second-monitor checks.
+
+## M02 DPI run at 150 % (2026-12-13)
+- Flagged build at 150 % scale: `ShellWorker started (read-only)` logged, no crash. Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 DPI run at 150 %".
+- Still NOT RUN: 100 % scale and second-monitor checks.
