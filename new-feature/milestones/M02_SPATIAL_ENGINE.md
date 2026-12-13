@@ -42,10 +42,10 @@ reconciler that compares desired layout with shell snapshots — without yet man
 - [x] **T03 Layout persistence.** Save/load JSON, checksum, schema version, atomic replace. DONE (committed 3f9e794), WorkspacePersistenceTests 23/23 PASS.
   Tests: fault-injection list (TEST §4) — audit not yet done.
 - [x] **T04 Recovery manager.** Quarantine, last-known-good, backup rotation (10), migration hook. DONE (committed 0c485c1), WorkspaceRecoveryTests 12/12 PASS.
-- [ ] **T05 Identity resolver.** Normalized key, rename candidates. Tests: unicode, commas, quotes, dupes.
-- [x] **T06 Reconciler (pure).** DONE (commit 5b3520c on branch `Claude/m02-t06-reconciler`), WorkspaceReconcileTests 15/15 PASS. `reconcile()` producing `ReconcilePlan`. Tests: all rows of the
+- [x] **T05 Identity resolver.** Normalized key, rename candidates. Tests: unicode, commas, quotes, dupes. DONE (commit 0173ddb on `Claude/m02-continue-e8fa13`), WorkspaceIdentityTests 25/25 PASS.
+- [x] **T06 Reconciler (pure).** DONE (commit 5b3520c, now 72b8119 on `Claude/m02-continue-e8fa13`), WorkspaceReconcileTests 15/15 PASS. `reconcile()` producing `ReconcilePlan`. Tests: all rows of the
   PERSISTENCE §3 table.
-- [~] **T07 Shell adapters in production form.** Provider on STA thread; controller with verify; PARTIAL 2026-12-12 (commit 40801b3, branch `Claude/m02-t07-shell-adapters`): port, controller, lifecycle monitor, native adapter compiled; WorkspaceShellAdapterTests 18/18 PASS. NOT DONE: I1 read-only run on the real desktop, SettingsManager `workspace/enabled` wiring, app CMake wiring, STA worker thread.
+- [~] **T07 Shell adapters in production form.** Provider on STA thread; controller with verify. Code: fbcd67e on `Claude/m02-continue-e8fa13` (adapters from 40801b3). WorkspaceShellAdapterTests 18/18 PASS. DONE 2026-12-12: `workspace/enabled` setting (default off), app CMake option `MOTIVA_ENABLE_WORKSPACE` (default OFF), STA worker `ShellWorker` (CoInitializeEx APARTMENTTHREADED before the port). I1 read-only run done earlier (zero writes). NOT DONE: worker not started from app startup (no runtime call path yet); Motiva full build with the option ON not run; worker not exercised on the desktop.
   lifecycle monitor on `TaskbarCreated`. Gated behind `workspace/enabled`. Test: I1 read-only run recorded.
   Writes only visible positions (`SelectAndPositionItems`, `SVSI_POSITIONITEM`). Verify must accept grid-snapped results and report them (M01 T05).
   Explorer restart is a reconcile trigger; positions are not assumed retained (M01 T06/T07).
@@ -134,3 +134,12 @@ Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms
 
 - Covered: round trip (100 %, 150 %), negative origin, 150 % scale, half-away-from-zero rounding, clamp in both directions, configurable bounds, int saturation, invalid-config sanitising.
 - Not covered yet: T02+ (model, persistence), DPI other than 150 %, real desktop (not touched).
+
+## M02 consolidation and T07 finish (2026-12-12)
+- Consolidated T01-T07 onto `Claude/m02-continue-e8fa13` (cut from bb72693 = tip of `feat/occlusion-shuffle-native`): cherry-picks 43cd24b, 5dfa625, d76721a, ad74211, 0173ddb, 72b8119, fbcd67e. One conflict (scripts/tests/CMakeLists.txt, T04 vs T05 target blocks), resolved by keeping both blocks. Other branches untouched.
+- Tests (Qt 6.12.1 mingw_64, GCC 15.1.0, Debug, Ninja, built in scratch dir): WorkspaceCoordinateTests 12/12, WorkspaceModelTests 19/19, WorkspacePersistenceTests 23/23, WorkspaceRecoveryTests 12/12, WorkspaceIdentityTests 25/25, WorkspaceReconcileTests 15/15, WorkspaceShellAdapterTests 18/18. Total 124 passed, 0 failed, 0 skipped.
+- Note: test executables are WIN32 GUI binaries, so stdout is empty; use `-o <file>,txt`.
+- T07 code: SettingsManager `workspace/enabled` (default false). CMake option `MOTIVA_ENABLE_WORKSPACE` (default OFF) adds the workspace sources and defines MOTIVA_ENABLE_WORKSPACE. `ShellWorker` (scripts/src/workspace/ShellWorker.cpp) is a QThread that calls CoInitializeEx(COINIT_APARTMENTTHREADED) before creating NativeDesktopPort; snapshot() is marshalled onto it. Read-only. No writes.
+- Verification: `-Wall -Wextra` syntax check clean for ShellWorker.cpp, NativeDesktopPort.cpp, NativeIconPositionController.cpp, ExplorerLifecycleMonitor.cpp; SettingsManager.cpp syntax clean. Full Motiva link NOT RUN. ShellWorker runtime NOT RUN (would be a desktop read; not started without a call site).
+- M02 spec has no T08 or T09 task definitions. Nothing was recorded for them. The DPI and second-monitor check (T09 in M01 numbering) remains NOT RUN, per PROGRESS.md.
+- Real-desktop writes: none in this session (D-018).

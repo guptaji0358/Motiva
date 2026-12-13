@@ -89,3 +89,9 @@ Each task has a status line in its milestone file. This table summarises them.
 - T07 shell adapters: PARTIAL, 40801b3 on `Claude/m02-t07-shell-adapters`, 18/18 PASS. I1 read-only run done (zero writes, log research/logs/i1-readonly-2026-12-12.log). Flag wiring not done.
 - T06 reconciler: 5b3520c on `Claude/m02-t06-reconciler`, 15/15 PASS.
 - Still open: T05 in progress in another session (`modest-haibt-67c7a4`).
+
+## M02 consolidation and T07 (2026-12-12)
+- T01-T07 consolidated on `Claude/m02-continue-e8fa13`. Workspace suites: 124 passed, 0 failed (7 suites). Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 consolidation and T07 finish".
+- T07 finished in code: `workspace/enabled` (default off), CMake option `MOTIVA_ENABLE_WORKSPACE` (default OFF), STA `ShellWorker` with COM init. Not yet started by the app; full Motiva build with the option ON not run.
+- T08/T09: no M02 task definitions exist in the milestone spec. Nothing recorded as done. DPI and second monitor: NOT RUN.
+- No real-desktop writes (D-018).
