@@ -60,6 +60,7 @@ private slots:
     void failureBeforeCommitKeepsPreviousFile();
     void failureDuringSwapKeepsPreviousFile();
     void readOnlyTargetNotOverwritten();
+    void unwritableTempReportsWriteErrorAndKeepsTarget();
     void staleTempDoesNotBlockNextSave();
     void missingFolderIsCreated();
     void applyClampsOutOfBoundsPositions();
@@ -251,6 +252,22 @@ void WorkspacePersistenceTests::readOnlyTargetNotOverwritten()
 
     // Restore write access so the temp directory can be removed.
     QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadUser | QFileDevice::WriteUser);
+}
+
+void WorkspacePersistenceTests::unwritableTempReportsWriteErrorAndKeepsTarget()
+{
+    // Real failure path (no injected fault): the temp name is occupied by a
+    // directory, so the temp file cannot be opened for writing. This is the
+    // closest portable stand-in for a write error such as a full disk.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("layout.json"));
+    QCOMPARE(saveLayoutFile(path, sampleSnapshot()), SaveStatus::Ok);
+    const QByteArray before = readAll(path);
+
+    QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("layout.json.tmp")));
+    QCOMPARE(saveLayoutFile(path, LayoutSnapshot{}), SaveStatus::TempWriteError);
+    QCOMPARE(readAll(path), before);
 }
 
 void WorkspacePersistenceTests::staleTempDoesNotBlockNextSave()

@@ -101,3 +101,7 @@ Each task has a status line in its milestone file. This table summarises them.
 - Builds: workspace ON and OFF both link `Motiva.exe`. Suites: 124 passed, 0 failed.
 - T08/T09: still no M02 task definitions in the spec; none recorded. DPI and second monitor: NOT RUN.
 - No real-desktop writes or reads in this session (D-018).
+
+## M02 incomplete-items closure (2026-12-13)
+- Deferred fault-injection cases closed by existing shell adapter tests. Disk-full partial closed with a real temp-write-error test. Seven suites: 125 passed, 0 failed. Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 incomplete-items closure".
+- Still NOT RUN: flagged worker on the real desktop; DPI and second-monitor checks.

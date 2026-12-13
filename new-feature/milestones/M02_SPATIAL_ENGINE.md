@@ -40,7 +40,7 @@ reconciler that compares desired layout with shell snapshots — without yet man
   Tests: round trip, negative origin, 150 % scale, rounding, bounds clamp (positions outside bounds are clamped, never passed through).
 - [x] **T02 Workspace model + state manager.** DONE (committed 8c367a1 on detached HEAD, worktree `friendly-herschel-53d2d7`), WorkspaceModelTests 19/19 PASS. Add/remove/move item, region placeholder. Change signals.
 - [x] **T03 Layout persistence.** Save/load JSON, checksum, schema version, atomic replace. DONE (committed 3f9e794), WorkspacePersistenceTests 23/23 PASS.
-  Tests: fault-injection list (TEST §4) — audit not yet done.
+  Tests: fault-injection list (TEST §4) — audit done 2026-12-13, see "M02-T07 finish".
 - [x] **T04 Recovery manager.** Quarantine, last-known-good, backup rotation (10), migration hook. DONE (committed 0c485c1), WorkspaceRecoveryTests 12/12 PASS.
 - [x] **T05 Identity resolver.** Normalized key, rename candidates. Tests: unicode, commas, quotes, dupes. DONE (commit 0173ddb on `Claude/m02-continue-e8fa13`), WorkspaceIdentityTests 25/25 PASS.
 - [x] **T06 Reconciler (pure).** DONE (commit 5b3520c, now 72b8119 on `Claude/m02-continue-e8fa13`), WorkspaceReconcileTests 15/15 PASS. `reconcile()` producing `ReconcilePlan`. Tests: all rows of the
@@ -156,3 +156,9 @@ Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms
 - Desktop: NOT RUN. The flagged worker has not been started on a real desktop. No read-only run and no write (D-018).
 - Not verified: runtime behaviour of the wired worker on a machine with `workspace/enabled=true`; ON build is not a link-time test of the feature.
 - M02 spec has no T08 or T09 task definitions. None were invented or recorded as done.
+
+## M02 incomplete-items closure (2026-12-13)
+- Fault-injection gaps listed as deferred to T07 are now covered by `WorkspaceShellAdapterTests`: shell not ready (`notReadyAbortsBatch`), E_ACCESSDENIED (`accessDeniedCountsAsFailure`), verify mismatch (`mismatchWithoutGridIsVerifyMismatch`, `unknownReadBackIsVerifyMismatch`), batch abort threshold (`threeFailuresAbortRestOfBatch`).
+- Disk-full (previously partial): added `WorkspacePersistenceTests::unwritableTempReportsWriteErrorAndKeepsTarget`, which blocks the temp path with a directory and expects `TempWriteError` with the target unchanged. This is a real write-error path, not an injected fault. A genuine full-disk condition is still not simulated.
+- Totals after this change: WorkspacePersistenceTests 24/24, all seven suites 125 passed, 0 failed.
+- Still NOT RUN: real-desktop run with the flag on; DPI and second-monitor checks. No T08/T09 definitions exist in the spec.
