@@ -45,7 +45,7 @@ reconciler that compares desired layout with shell snapshots — without yet man
 - [x] **T05 Identity resolver.** Normalized key, rename candidates. Tests: unicode, commas, quotes, dupes. DONE (commit 0173ddb on `Claude/m02-continue-e8fa13`), WorkspaceIdentityTests 25/25 PASS.
 - [x] **T06 Reconciler (pure).** DONE (commit 5b3520c, now 72b8119 on `Claude/m02-continue-e8fa13`), WorkspaceReconcileTests 15/15 PASS. `reconcile()` producing `ReconcilePlan`. Tests: all rows of the
   PERSISTENCE §3 table.
-- [~] **T07 Shell adapters in production form.** Provider on STA thread; controller with verify. Code: fbcd67e on `Claude/m02-continue-e8fa13` (adapters from 40801b3). WorkspaceShellAdapterTests 18/18 PASS. DONE 2026-12-12: `workspace/enabled` setting (default off), app CMake option `MOTIVA_ENABLE_WORKSPACE` (default OFF), STA worker `ShellWorker` (CoInitializeEx APARTMENTTHREADED before the port). I1 read-only run done earlier (zero writes). NOT DONE: worker not started from app startup (no runtime call path yet); Motiva full build with the option ON not run; worker not exercised on the desktop.
+- [x] **T07 Shell adapters in production form.** Provider on STA thread; controller with verify. Code: fbcd67e on `Claude/m02-continue-e8fa13` (adapters from 40801b3). WorkspaceShellAdapterTests 18/18 PASS. Finish (2026-12-13, branch `Claude/m02-t07-finish-wiring` from 4598160): `workspace/enabled` (default off) gates a `ShellWorker` started in `scripts/main/main.cpp` under `#ifdef MOTIVA_ENABLE_WORKSPACE`; stopped with `stopAndJoin()` after `app.exec()`. Read-only: no `snapshot()` or write call is made from main.cpp. Verified: Motiva builds with the option ON and OFF; seven suites 124/124 PASS (see section below). NOT RUN: ShellWorker started on the real desktop (no read-only run with the flag enabled); DPI/second monitor.
   lifecycle monitor on `TaskbarCreated`. Gated behind `workspace/enabled`. Test: I1 read-only run recorded.
   Writes only visible positions (`SelectAndPositionItems`, `SVSI_POSITIONITEM`). Verify must accept grid-snapped results and report them (M01 T05).
   Explorer restart is a reconcile trigger; positions are not assumed retained (M01 T06/T07).
@@ -143,3 +143,16 @@ Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms
 - Verification: `-Wall -Wextra` syntax check clean for ShellWorker.cpp, NativeDesktopPort.cpp, NativeIconPositionController.cpp, ExplorerLifecycleMonitor.cpp; SettingsManager.cpp syntax clean. Full Motiva link NOT RUN. ShellWorker runtime NOT RUN (would be a desktop read; not started without a call site).
 - M02 spec has no T08 or T09 task definitions. Nothing was recorded for them. The DPI and second-monitor check (T09 in M01 numbering) remains NOT RUN, per PROGRESS.md.
 - Real-desktop writes: none in this session (D-018).
+
+## M02-T07 finish: runtime wiring and build check (2026-12-13)
+- Branch `Claude/m02-t07-finish-wiring` cut from 4598160 (`Claude/m02-continue-e8fa13`). The worktree's prior branch had no M02 code.
+- Wiring: `scripts/main/main.cpp` creates a `motiva::workspace::ShellWorker` only when `SettingsManager::workspaceEnabled()` is true, inside `#ifdef MOTIVA_ENABLE_WORKSPACE`. Default builds have no reference to it. Worker is stopped with `stopAndJoin()` after `app.exec()` returns. No `snapshot()`, `writePosition` or other shell call is made from main.cpp.
+- Build (Qt 6.12.1 mingw_64, GCC 15.1.0, Ninja, Release, scratch dir `C:/Users/lenovo/AppData/Local/Temp/claude/m02build`, outside the repo):
+  - ON: `cmake -S . -B <scratch>/on -G Ninja -DCMAKE_PREFIX_PATH=C:/Qt/6.12.1/mingw_64 -DCMAKE_CXX_COMPILER=C:/Qt/Tools/mingw1510_64/bin/g++.exe -DCMAKE_BUILD_TYPE=Release -DMOTIVA_ENABLE_WORKSPACE=ON`, then `cmake --build . --target Motiva`. Result: exit 0, `[84/84] Linking CXX executable Motiva.exe`.
+  - OFF: same with `-DMOTIVA_ENABLE_WORKSPACE=OFF`. Result: exit 0, `[73/73] Linking CXX executable Motiva.exe`.
+  - Warnings from existing code (e.g. QtConcurrent `run` template) were printed; no errors. CMake warned that `third_party/rclone/rclone.exe` is missing (pre-existing, not a build failure).
+- Suites: standalone project `scripts/tests` configured in scratch dir (`-DCMAKE_PREFIX_PATH=C:/Qt/6.12.1/mingw_64`), built, then run with `-o <file>,txt` and `PATH` including `C:/Qt/6.12.1/mingw_64/bin` (without it the executables exit 127, missing DLLs).
+  - WorkspaceCoordinateTests 12 passed, WorkspaceModelTests 19, WorkspacePersistenceTests 23, WorkspaceRecoveryTests 12, WorkspaceIdentityTests 25, WorkspaceReconcileTests 15, WorkspaceShellAdapterTests 18. Total 124 passed, 0 failed, 0 skipped.
+- Desktop: NOT RUN. The flagged worker has not been started on a real desktop. No read-only run and no write (D-018).
+- Not verified: runtime behaviour of the wired worker on a machine with `workspace/enabled=true`; ON build is not a link-time test of the feature.
+- M02 spec has no T08 or T09 task definitions. None were invented or recorded as done.
