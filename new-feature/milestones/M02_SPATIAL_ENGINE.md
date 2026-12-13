@@ -183,3 +183,6 @@ Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms
 - Flagged build (commit 9dc59b6, `MOTIVA_ENABLE_WORKSPACE=ON`) ran once, about 40 s, temporary `workspace/enabled=true`, then removed. Log line: `[Workspace] ShellWorker started (read-only)`. No crash. Scratch app closed.
 - Note: the 125 % run (earlier) did not log that line; the cause is not established.
 - Scope: one scale, one monitor. Still NOT RUN: 100 % scale, second monitor. Scale not yet restored to 125 %.
+
+## M02 final regression run (2026-12-13)
+- Commit 40abd3e, scratch build of `scripts/tests` (Qt 6.12.1 MinGW, GCC 15.1.0, Release). Seven workspace suites: 125 passed, 0 failed, 0 skipped (Coordinate 12, Model 19, Persistence 24, Recovery 12, Identity 25, Reconcile 15, ShellAdapter 18).
