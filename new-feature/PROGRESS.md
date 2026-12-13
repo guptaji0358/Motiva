@@ -109,3 +109,7 @@ Each task has a status line in its milestone file. This table summarises them.
 ## M02-T07 flagged desktop run (2026-12-13)
 - Flagged build (ON, 84 steps) ran twice on the real desktop, about 40 s each, with `workspace/enabled` set temporarily and then removed. No crash. Worker start NOT CONFIRMED (no `[Workspace]` line in logs). Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02-T07 flagged desktop run".
 - Still NOT RUN: DPI and second-monitor checks; real full-disk simulation.
+
+## M02 full-disk test (2026-12-13)
+- Real full-disk run on an 8 MB virtual NTFS volume: `saveLayoutFile` returned TempWriteError, target unchanged, save after freeing space Ok. PASS. Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 full-disk test".
+- Still NOT RUN: DPI and second-monitor checks.

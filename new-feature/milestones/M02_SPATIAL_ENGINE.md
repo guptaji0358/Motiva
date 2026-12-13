@@ -170,3 +170,10 @@ Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms
 - Result: worker start NOT CONFIRMED. `%TEMP%\Motiva.log` and captured stdout/stderr contain no `[Workspace]` or `ShellWorker` line (qInfo may not reach the file log). Code path requires `workspaceEnabled()` true, which reads the same registry key.
 - Side effect seen in log: normal startup `RefreshDesktopBackground` re-applied Explorer's wallpaper. No worker write was made.
 - Still NOT RUN: DPI and second-monitor checks (one monitor, 125 % scale, 1920x1080 native); real full-disk simulation.
+
+## M02 full-disk test (2026-12-13)
+- Method: elevated script `fulldisk-test.ps1` (scratch, outside repo) created an 8 MB NTFS virtual disk, mounted it as Z:, filled it with `fulldisk_harness.exe` (real write failure, no injected fault), ran `saveLayoutFile` on a 20,000-item snapshot, freed space, saved again, then detached and deleted the virtual disk. Real drives were not filled.
+- Run 1: FAIL in the harness setup, not the save code. Leftover space (about 20 KB) fit a 200-item save, which returned Ok. Harness changed to a larger snapshot.
+- Run 2 (final): `save_on_full=TempWriteError`, `target_unchanged=1`, `save_after_free=Ok`, `RESULT=PASS`, harness exit 0.
+- Scope: `LayoutPersistence` write-error path on a real full volume. Not a full-app test under a full disk.
+- Still NOT RUN: DPI and second-monitor checks.
