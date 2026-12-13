@@ -105,3 +105,7 @@ Each task has a status line in its milestone file. This table summarises them.
 ## M02 incomplete-items closure (2026-12-13)
 - Deferred fault-injection cases closed by existing shell adapter tests. Disk-full partial closed with a real temp-write-error test. Seven suites: 125 passed, 0 failed. Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 incomplete-items closure".
 - Still NOT RUN: flagged worker on the real desktop; DPI and second-monitor checks.
+
+## M02-T07 flagged desktop run (2026-12-13)
+- Flagged build (ON, 84 steps) ran twice on the real desktop, about 40 s each, with `workspace/enabled` set temporarily and then removed. No crash. Worker start NOT CONFIRMED (no `[Workspace]` line in logs). Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02-T07 flagged desktop run".
+- Still NOT RUN: DPI and second-monitor checks; real full-disk simulation.

@@ -162,3 +162,11 @@ Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms
 - Disk-full (previously partial): added `WorkspacePersistenceTests::unwritableTempReportsWriteErrorAndKeepsTarget`, which blocks the temp path with a directory and expects `TempWriteError` with the target unchanged. This is a real write-error path, not an injected fault. A genuine full-disk condition is still not simulated.
 - Totals after this change: WorkspacePersistenceTests 24/24, all seven suites 125 passed, 0 failed.
 - Still NOT RUN: real-desktop run with the flag on; DPI and second-monitor checks. No T08/T09 definitions exist in the spec.
+
+## M02-T07 flagged desktop run (2026-12-13)
+- Build: commit 9dc59b6 exported to scratch (outside repo), CMake Ninja, Qt 6.12.1 MinGW, GCC 15.1.0, `MOTIVA_ENABLE_WORKSPACE=ON`: `[84/84] Linking Motiva.exe`.
+- Setup: closed the running Motiva (user approved); set `HKCU\Software\Motiva\Motiva\workspace\enabled` = `true` (was absent, default off); removed after the run, confirmed absent.
+- Run: two launches, each about 40 s, no crash, process alive while observed. Scratch app closed; original Motiva not restarted.
+- Result: worker start NOT CONFIRMED. `%TEMP%\Motiva.log` and captured stdout/stderr contain no `[Workspace]` or `ShellWorker` line (qInfo may not reach the file log). Code path requires `workspaceEnabled()` true, which reads the same registry key.
+- Side effect seen in log: normal startup `RefreshDesktopBackground` re-applied Explorer's wallpaper. No worker write was made.
+- Still NOT RUN: DPI and second-monitor checks (one monitor, 125 % scale, 1920x1080 native); real full-disk simulation.
