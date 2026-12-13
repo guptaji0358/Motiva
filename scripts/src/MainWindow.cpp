@@ -823,12 +823,35 @@ void MainWindow::layoutGl(const QSizeF& size) {
     m_binaryRainButton->setVisible(strip.width() > 680); // tray menu still reaches it when narrow
     m_settingsButton->setVisible(wide);
 
-    // Dock.
-    const QRectF dock(m, H - m - dockH, W - 2 * m, dockH);
+    // Dock placement. The preview keeps its media aspect ratio, so a bottom
+    // dock (which caps the preview's height) leaves empty bands left and right
+    // on a wide window. A right-hand column gives the media the full height
+    // instead. Pick whichever arrangement fits the larger 16:9 area.
+    const qreal gap = 10;
+    const qreal sideW = 300;
+    const qreal top = strip.bottom() + gap;
+    auto fitArea = [](qreal w, qreal h) {
+        if (w <= 0 || h <= 0) {
+            return 0.0;
+        }
+        const qreal fw = std::min(w, h * 16.0 / 9.0);
+        return fw * std::min(h, fw * 9.0 / 16.0);
+    };
+    const qreal bottomArea = fitArea(W - 2 * m, H - m - dockH - gap - top);
+    const qreal sideArea = fitArea(W - 2 * m - sideW - gap, H - m - top);
+    const bool sideDock = W >= 900 && sideArea > bottomArea;
+
+    QRectF dock, prev;
+    if (sideDock) {
+        dock = QRectF(W - m - sideW, top, sideW, H - m - top);
+        prev = QRectF(m, top, dock.left() - gap - m, H - m - top);
+    } else {
+        dock = QRectF(m, H - m - dockH, W - 2 * m, dockH);
+        prev = QRectF(m, top, W - 2 * m, dock.top() - gap - top);
+    }
     m_dockPanel->setRect(dock);
 
     // Preview fills what is left.
-    const QRectF prev(m, strip.bottom() + 10, W - 2 * m, dock.top() - 10 - (strip.bottom() + 10));
     m_preview->setRect(prev);
     m_pasteLinkButton->setRect(m_preview->dropActionRect());
     m_pasteLinkButton->setVisible(m_preview->showsDropZone());
@@ -842,15 +865,28 @@ void MainWindow::layoutGl(const QSizeF& size) {
     qreal rx = dock.right() - pad;
     m_playPauseButton->setRect(QRectF(rx - 40, rowTop + 3, 40, 40));
     rx -= 40 + 8;
-    m_openVideoButton->setRect(QRectF(rx - 132, rowTop + 6, 132, 34));
-    rx -= 132 + 8;
-    m_removeVideoButton->setRect(QRectF(rx - 40, rowTop + 3, 40, 40));
-    rx -= 40 + 14;
-    const qreal textW = std::max<qreal>(40, rx - (dock.left() + pad));
-    m_fileNameLabel->setRect(QRectF(dock.left() + pad, rowTop, textW, 24));
-    m_fileDetailsLabel->setRect(QRectF(dock.left() + pad, rowTop + 24, textW, 20));
-    m_statusDot->setRect(QRectF(dock.left() + pad, rowTop + 56, 14, 14));
-    m_statusLabel->setRect(QRectF(dock.left() + pad + 22, rowTop + 52, dock.width() - 2 * pad - 22, 22));
+    if (sideDock) {
+        // Column: the Open button takes the remaining width, and the text
+        // stacks below the button row.
+        m_removeVideoButton->setRect(QRectF(rx - 40, rowTop + 3, 40, 40));
+        rx -= 40 + 8;
+        m_openVideoButton->setRect(QRectF(dock.left() + pad, rowTop + 6, rx - (dock.left() + pad), 34));
+        const qreal textW = dock.width() - 2 * pad;
+        m_fileNameLabel->setRect(QRectF(dock.left() + pad, rowTop + 60, textW, 24));
+        m_fileDetailsLabel->setRect(QRectF(dock.left() + pad, rowTop + 84, textW, 20));
+        m_statusDot->setRect(QRectF(dock.left() + pad, rowTop + 118, 14, 14));
+        m_statusLabel->setRect(QRectF(dock.left() + pad + 22, rowTop + 114, textW - 22, 22));
+    } else {
+        m_openVideoButton->setRect(QRectF(rx - 132, rowTop + 6, 132, 34));
+        rx -= 132 + 8;
+        m_removeVideoButton->setRect(QRectF(rx - 40, rowTop + 3, 40, 40));
+        rx -= 40 + 14;
+        const qreal textW = std::max<qreal>(40, rx - (dock.left() + pad));
+        m_fileNameLabel->setRect(QRectF(dock.left() + pad, rowTop, textW, 24));
+        m_fileDetailsLabel->setRect(QRectF(dock.left() + pad, rowTop + 24, textW, 20));
+        m_statusDot->setRect(QRectF(dock.left() + pad, rowTop + 56, 14, 14));
+        m_statusLabel->setRect(QRectF(dock.left() + pad + 22, rowTop + 52, dock.width() - 2 * pad - 22, 22));
+    }
     m_primaryButton->setRect(QRectF(dock.left() + pad, dock.bottom() - pad - 52, dock.width() - 2 * pad, 52));
 
     // The media panel hugs the media; re-fit the frame to the new size.

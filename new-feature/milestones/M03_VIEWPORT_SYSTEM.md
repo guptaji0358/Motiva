@@ -1,0 +1,69 @@
+# M03 — Multi-monitor viewport system
+
+**Status:** not started. Blocked by M02 (and by the user's answer to Q-04).
+
+## Objective
+Track monitor topology, maintain per-monitor viewport records, implement the mode switch (independent /
+connected / hybrid) for Motiva-owned rendering, and handle DPI and resolution changes — with **one
+shared native icon layout** as the constraint from MULTI_MONITOR_DESIGN §3.
+
+## Scope
+- `MonitorTopologyManager`, `MonitorViewportManager`, `ViewportCamera` (pure), `ViewportModeController`,
+  `IndependentViewportController`, `ConnectedViewportController`, `ViewportInputController` (tray and
+  keyboard only).
+- Topology diff, debounce, stable monitor IDs (R-07).
+- Reconciler hook for topology changes (no automatic native writes, D-017).
+
+## Out of scope
+- Per-monitor native icon layouts (infeasible, L-02).
+- Ambient rendering changes (M05). M03 emits viewport state; M05 draws.
+
+## Prerequisites
+- M02 complete. Q-04 answered (what "independent" means). E-06 result recorded (monitor origin).
+- At least two monitors available for I4, or `NOT RUN`.
+
+## Expected source files (new)
+- `scripts/include/workspace/viewport/*.h`, `scripts/src/workspace/viewport/*.cpp`
+- `scripts/tests/WorkspaceViewportTests.cpp`, `WorkspaceTopologyTests.cpp`
+- Edit: `WallpaperManager.h/.cpp` — **add only** a topology signal forwarder if needed (no behaviour
+  change); document the diff.
+
+## Exact tasks
+- [ ] **T01 ViewportCamera (pure).** Pan/zoom clamp, aspect, bounds. Tests.
+- [ ] **T02 MonitorTopologyManager.** Wraps `QGuiApplication::screens()`; `TopologyDiff`; debounce 500 ms
+  (measure, adjust). Tests with injected screen lists.
+- [ ] **T03 MonitorViewportManager.** Per-monitor viewport record; independent state survives topology
+  changes; persistence fields in DATA_MODEL.
+- [ ] **T04 ViewportModeController.** Mode switch with no icon writes (asserted by a fake controller in tests).
+- [ ] **T05 Connected mode math.** Shared rectangle across monitors; monitor-local offset conversion.
+- [ ] **T06 Independent mode (ambient-only).** Viewport records drive only `AmbientScene` input (M05 interface
+  stubbed in M03).
+- [ ] **T07 Live topology test (I4).** Unplug/replug, resolution change, DPI change, primary change.
+  Record outcomes; `NOT RUN` where hardware missing.
+
+## Expected results / acceptance
+- U-tests green. Mode switch test asserts zero shell write calls.
+- I4 recorded per scenario (PASS/FAIL/NOT RUN).
+- Existing `WallpaperManager` behaviour unchanged (R1 regression + manual check of attach on each monitor).
+
+## Test cases
+Topology: add, remove, primary swap, identical IDs, DPI change, resolution change, sleep/resume (simulated
+by event injection), duplicate events debounced.
+
+## Technical risks
+- Monitor ID collisions (R-07). Shell origin shifts (O-MON-3). Hybrid switch accidentally writing icons (guard by tests).
+
+## Definition of done
+- Tests green; I4 recorded; MULTI_MONITOR_DESIGN updated with measured values; DECISIONS updated for Q-04.
+
+## Recovery / rollback
+- Viewport records are advisory. Corrupt → reset to primary default; no effect on icons.
+- Mode switch is reversible (switch back restores records kept in memory and in the layout file).
+
+## Component dependencies
+ViewportModeController → MonitorTopologyManager, MonitorViewportManager, ViewportCamera. Controllers do
+not touch shell adapters.
+
+## Dependencies on subsequent milestones
+M04 uses the viewport-aware placement (which monitor's area a region belongs to). M05 consumes
+`AmbientScene` from viewport records.

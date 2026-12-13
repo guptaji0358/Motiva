@@ -1,0 +1,13 @@
+# Compatibility matrix
+
+Only observed rows may be filled. Empty rows mean "not run".
+
+| Windows build | DPI scale | Monitors | Explorer restart | Items | SelectAndPositionItems read | Set+verify | Persist restart | Off-screen | Date | Evidence |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 10.0.26300 (Windows 11 Home, dev machine) | unknown (E-05) | 1 known (E-06: second monitor unknown) | not run | PASS (24 items, T02) | PASS (positions read, T02) | not run (T05, needs approval) | not run | not run | 2026-12-12 | research/logs/poc-2026-12-12-T01-T03.log |
+
+Notes:
+- Dev machine build from the environment (`Windows 11 Home Single Language 10.0.26300`).
+- Add rows only with a link to a log file in `research/logs/`.
+
+| 10.0.26300 (M01 writes, same machine) | 100% (DPI 96) | 1 (E-06 not run) | 2 restarts | 24 items | PASS | T05 FAIL (snapped to grid) | FAIL (moved on restart) | FAIL (302,0 after restart) | 2026-12-12 | research/logs/poc-2026-12-12-T05..T08 |

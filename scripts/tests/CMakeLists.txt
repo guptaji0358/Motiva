@@ -140,3 +140,58 @@ endif()
 qt_add_executable(OcclusionTests OcclusionTests.cpp ../src/OcclusionMonitor.cpp ../include/OcclusionMonitor.h)
 target_include_directories(OcclusionTests PRIVATE ../include)
 target_link_libraries(OcclusionTests PRIVATE Qt6::Core Qt6::Test dwmapi User32 Gdi32)
+
+# Living Workspace (M02-T01): pure coordinate engine (workspace <-> shell px). No Win32.
+qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)
+target_link_libraries(WorkspaceCoordinateTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T02): in-memory model and state manager. Pure C++, no Win32.
+qt_add_executable(WorkspaceModelTests WorkspaceModelTests.cpp
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/WorkspaceStateManager.cpp ../include/workspace/WorkspaceStateManager.h)
+target_include_directories(WorkspaceModelTests PRIVATE ../include)
+target_link_libraries(WorkspaceModelTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T03): atomic JSON layout persistence with checksum and schema checks.
+qt_add_executable(WorkspacePersistenceTests WorkspacePersistenceTests.cpp
+    ../src/workspace/LayoutPersistence.cpp ../include/workspace/LayoutPersistence.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspacePersistenceTests PRIVATE ../include)
+target_link_libraries(WorkspacePersistenceTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T04): recovery manager (quarantine, last-known-good, backup rotation, fallback).
+qt_add_executable(WorkspaceRecoveryTests WorkspaceRecoveryTests.cpp
+    ../src/workspace/WorkspaceRecoveryManager.cpp ../include/workspace/WorkspaceRecoveryManager.h
+    ../src/workspace/LayoutPersistence.cpp ../include/workspace/LayoutPersistence.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceRecoveryTests PRIVATE ../include)
+target_link_libraries(WorkspaceRecoveryTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T05): identity keys (normalized parsing name + type) and rename candidates. Pure, no Win32.
+qt_add_executable(WorkspaceIdentityTests WorkspaceIdentityTests.cpp
+    ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
+target_include_directories(WorkspaceIdentityTests PRIVATE ../include)
+target_link_libraries(WorkspaceIdentityTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T06): pure reconciler (saved layout vs shell snapshot -> plan). No Win32.
+qt_add_executable(WorkspaceReconcileTests WorkspaceReconcileTests.cpp
+    ../src/workspace/ShellStateReconciler.cpp ../include/workspace/ShellStateReconciler.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceReconcileTests PRIVATE ../include)
+target_link_libraries(WorkspaceReconcileTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M02-T07): shell port contract, position controller (verify, visible-only,
+# abort threshold), explorer lifecycle monitor. Fake port only; no Win32.
+qt_add_executable(WorkspaceShellAdapterTests WorkspaceShellAdapterTests.cpp
+    ../src/workspace/NativeIconPositionController.cpp ../include/workspace/NativeIconPositionController.h
+    ../src/workspace/ExplorerLifecycleMonitor.cpp ../include/workspace/ExplorerLifecycleMonitor.h
+    ../include/workspace/ShellPort.h ../include/workspace/ShellStateReconciler.h
+    ../src/workspace/ShellStateReconciler.cpp ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceShellAdapterTests PRIVATE ../include)
+target_link_libraries(WorkspaceShellAdapterTests PRIVATE Qt6::Core Qt6::Test)
