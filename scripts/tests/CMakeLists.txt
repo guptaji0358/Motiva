@@ -263,6 +263,20 @@ qt_add_executable(WorkspaceAmbientOverlayTests WorkspaceAmbientOverlayTests.cpp
 target_include_directories(WorkspaceAmbientOverlayTests PRIVATE ../include)
 target_link_libraries(WorkspaceAmbientOverlayTests PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
 
+# Living Workspace (M05-T04): coordinator that routes per-monitor AmbientScene output to the sink
+# bound to the same stable monitor ID. Fake sinks only: pure, no Qt GUI, no Win32, no wallpaper code.
+qt_add_executable(WorkspaceVisualCoordinatorTests WorkspaceVisualCoordinatorTests.cpp
+    ../src/workspace/ambient/WorkspaceVisualCoordinator.cpp ../include/workspace/ambient/WorkspaceVisualCoordinator.h
+    ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+    ../include/workspace/ambient/IAmbientSceneSink.h ../include/workspace/ambient/NullAmbientSceneSink.h
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceVisualCoordinatorTests PRIVATE ../include)
+target_link_libraries(WorkspaceVisualCoordinatorTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M03-T04): viewport mode controller (independent / connected / hybrid).
 # Zero icon writes on every mode switch (fake IconWriter), in-memory snapshot restore. No Win32.
 qt_add_executable(WorkspaceModeTests WorkspaceModeTests.cpp

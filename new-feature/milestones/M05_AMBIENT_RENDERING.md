@@ -85,7 +85,31 @@ the existing wallpaper windows, without changing icon rendering, hit-testing, or
     the desktop), `NativeBridgeTests` (opt-in Rust build, not built here). Live wallpaper, DComp timing, and visual
     check of the overlay on a real desktop: NOT RUN, requires T05 approval.
   - Status: unit tests and build verified; desktop behaviour not verified. Not pushed.
-- [ ] **T04 Coordinator wiring.** Connect per-monitor scene to matching `WallpaperWindow`.
+- [x] **T04 Coordinator wiring (partly met: no production binding yet).** Routes per-monitor scenes to the sink bound to the same stable monitor ID.
+  - Files: `scripts/include/workspace/ambient/WorkspaceVisualCoordinator.h`, `scripts/src/workspace/ambient/WorkspaceVisualCoordinator.cpp`
+    (pure: `bindSink`, `unbindSink`, `deliver` returning `{delivered, unmatched, removed}`; monitors without a sink are skipped;
+    a monitor that leaves the scene list gets one `removeScene`), `scripts/tests/WorkspaceVisualCoordinatorTests.cpp`
+    (target `WorkspaceVisualCoordinatorTests`, registered in `scripts/tests/CMakeLists.txt`), and minimal sink wiring in
+    `scripts/include/WallpaperWindow.h` and `scripts/src/WallpaperWindow.cpp`: `WallpaperWindow` implements `IAmbientSceneSink`,
+    accepts only scenes whose `monitorId` equals `setAmbientMonitorId()`, and forwards via a queued call to
+    `D3DWallpaperRenderer::setAmbientOverlay`. A scene that arrives before renderer initialize() is re-sent after it.
+  - Default-off: with no monitor ID set (default) every scene is ignored; with no scene delivered nothing is sent to the renderer.
+    `WallpaperManager`, Binary Rain, video drawing and the play/pause policy are untouched.
+  - NOT wired in production (open): no code sets a window's monitor ID or creates a `WorkspaceVisualCoordinator`, because the app
+    has no stable monitor-ID source (`MonitorTopologyManager` is not fed from `WallpaperManager`). Binding is for T05 with approval.
+  - OPEN, not decided, not fixed: the overlay stays hidden while a video is showing (T03 limitation, D-019). The user decides this.
+  - Verified (Qt 6.12.1 / mingw1510, Release, scratch build outside the repo, offscreen, QT_QPA_PLATFORM=offscreen):
+    - Full app target `Motiva` builds: 73/73 steps, exit 0 (includes the WallpaperWindow change).
+    - `WorkspaceVisualCoordinatorTests` 16 passed, 0 failed (14 test functions + initTestCase + cleanupTestCase).
+    - Ambient suites: `WorkspaceAmbientTests` 9, `WorkspaceAmbientSinkTests` 9, `WorkspaceAmbientOverlayTests` 12, all pass.
+    - Other standalone suites, same build: BinaryRain 26, WebMediaName 29, DesktopScaling 11, VdDesktop 14, VideoPlayerRain 26,
+      BackupHash 12, PlaylistShuffle 17 (all pass). All `Workspace*` suites, 24 executables: 402 passed, 0 failed, 5 skipped
+      (WorkspaceConflict). The 402 includes the 16 coordinator tests and the 33 ambient tests.
+    - Exact totals of this run: 537 passed, 0 failed, 5 skipped (135 standalone + 402 Workspace*).
+  - NOT RUN, with reasons: `VdWindowTests` (real desktop and OpenGL windows), `OcclusionTests` (shows test windows on the desktop),
+    `NativeBridgeTests` (opt-in Rust build), `PerfIntelligenceTests` (not re-run here; failed in T03 on `dev_private_key.pem`),
+    live wallpaper and visual check of the overlay on the desktop (T05, needs approval).
+  - Status: unit tests and build verified; desktop behaviour not verified. Not pushed.
 - [ ] **T05 Regression (R1 + manual).** Set wallpaper video, Binary Rain untouched check, attach/detach,
   Explorer restart. Record.
 - [ ] **T06 Hit-test check.** Manual: icon click, selection rectangle, right-click menu, drag works
