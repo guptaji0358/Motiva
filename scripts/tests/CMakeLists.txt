@@ -185,6 +185,16 @@ qt_add_executable(WorkspaceGroupMoveTests WorkspaceGroupMoveTests.cpp
 target_include_directories(WorkspaceGroupMoveTests PRIVATE ../include)
 target_link_libraries(WorkspaceGroupMoveTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M04-T06): pure conflict resolution rules (ORGANIZATION section 6 table, rows 1,
+# 2, 3, 5 implemented; row 4 and three rows missing from the table are skipped). Unit tests only. No Win32.
+qt_add_executable(WorkspaceConflictTests WorkspaceConflictTests.cpp
+    ../src/workspace/organization/ConflictResolver.cpp ../include/workspace/organization/ConflictResolver.h
+    ../src/workspace/organization/IconSpatialLayoutEngine.cpp ../include/workspace/organization/IconSpatialLayoutEngine.h
+    ../src/workspace/organization/SnapEngine.cpp ../include/workspace/organization/SnapEngine.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceConflictTests PRIVATE ../include)
+target_link_libraries(WorkspaceConflictTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T01): pure coordinate engine (workspace <-> shell px). No Win32.
 qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)

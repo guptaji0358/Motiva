@@ -54,7 +54,23 @@ controller.
   - Batch type: the repo has no `PositionBatch` type. The batch is `std::vector<ReconcileWrite>`, the type `NativeIconPositionController::apply` takes, and results are `std::vector<WriteResult>`. The write path is the `IPositionWriter` interface; tests use a fake. `NativeIconPositionController` is not yet adapted to `IPositionWriter` (not wired, no production call site).
   - Rule: targets = anchor target + member offset (workspace units), converted by `CoordinateEngine::toShell`. Each member gets exactly one outcome: Placed (Ok or GridSnapped), Failed (out of bounds, not clamped; no key; no writer result; other WriteOutcome), or Missing (unknown to the workspace). `partial()` is true when any member is not Placed. Unknown group: no write. Revert re-sends the pre-move shell positions of every member that was sent.
   - Status: unit tests only. Not in the main build (test-only, like T01 to T04).
-- [ ] **T06 Conflict resolution rules.** Implement DATA/ORGANIZATION §6 table. Tests per row.
+- [x] **T06 Conflict resolution rules.** Implement DATA/ORGANIZATION §6 table. Tests per row.
+  - **Result (verified 2026-12-14):** `WorkspaceConflictTests` 18 passed, 0 failed, 5 skipped, 0 blacklisted (Qt 6.12.1, mingw1510 GCC 15.1.0, Release; QTest text log via `-o <file>,txt`, exit code 0). Build clean, no warnings. Unit tests only, not in the main build.
+  - Files: `scripts/include/workspace/organization/ConflictResolver.h`, `scripts/src/workspace/organization/ConflictResolver.cpp`, `scripts/tests/WorkspaceConflictTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
+  - Table rows (ORGANIZATION_ENGINE.md §6, data rows counted from the top):
+    - Row 1, same cell: implemented when exactly one claim is verified. The verified item keeps the cell; the other goes to the nearest free cell via `IconSpatialLayoutEngine::place` (64 steps), or `Unplaceable`. Tests: 3 data rows (`row1_sameCell`) and `row1_noFreeCellIsUnplaceable`.
+    - Row 2, outside visible: clamp to the visible rectangle (`Clamped`), inside stays `Unchanged`, invalid bounds give `Undecided` (guard, not a table rule). Tests: 5 data rows and `row2_invalidVisibleBoundsIsUndecided`.
+    - Row 3, deleted from shell: `MarkedMissing`, never pruned. Tests: 2 data rows.
+    - Row 4, renamed: **not implemented**. Test skipped (`row4_renamedItem`).
+    - Row 5, duplicate key: keep first, report later indices for the caller to log. Tests: 4 data rows.
+  - Rows missing from the table (not implemented, tests skipped): item on a region boundary; group member outside bounds (T05 already marks it `Failed`, but there is no table row); placement overlapping a region (§3 says warn, no §6 row).
+  - Open questions (T06):
+    - O-T06-1: Row 1 when both or neither claim is verified. The table does not say who wins. Test `row1_bothOrNeitherVerifiedIsUndecided` skipped. Resolver returns `Undecided` and writes nothing.
+    - O-T06-2: Row 4 rename. "Auto-match only when unambiguous; otherwise ask" needs a settled match signal (DATA_MODEL §Identity has a candidate rule, and O-ID-2 is open) and a pure form for "ask". Test `row4_renamedItem` skipped.
+    - O-T06-3: Item placed on a region boundary. No row. Test `missing_itemOnRegionBoundary` skipped.
+    - O-T06-4: Group member outside bounds. No row (T05 reports it as `Failed`). Test `missing_groupMemberOutsideBounds` skipped.
+    - O-T06-5: Placement overlapping a region. §3 says warn, §6 has no row. Test `missing_placementOverlapsRegion` skipped.
+  - Status: unit tests only. Not in the main build (test-only, like T01 to T05).
 - [ ] **T07 IconInteractionBridge.** Converts reconciler-observed positions into `placed` updates; never
   writes. Tests with snapshots.
 - [ ] **T08 Live tests (I2).** Free move, region create, group move of 3 test shortcuts, conflict case.
