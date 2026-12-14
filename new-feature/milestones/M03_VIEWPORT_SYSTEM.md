@@ -68,8 +68,13 @@ shared native icon layout** as the constraint from MULTI_MONITOR_DESIGN §3.
   - Interface: `AmbientSceneSink` (abstract; `setViewport(monitorId, ViewRect)`, `removeViewport(monitorId)`) is the M05 stub. `IndependentViewportController` feeds only through it. `syncAll()` sends what changed since the last call and removes disconnected or unknown monitors. `recordChanged(monitorId)` updates only that monitor's entry. Outside Independent mode nothing is fed, and existing entries are removed.
   - Tests: feeds connected monitors only; sink gets the record's visible rect; unchanged records not resent; one record change touches only that monitor; unplugged monitor is removed and not fed; replug resumes feeding; Connected/Hybrid feed nothing and clear the sink; every mode switch makes zero `IconWriter` calls (fake).
   - Not done here: `AmbientScene` itself is not implemented (M05). No Qt glue. Not in the main build (test-only, like T01 to T05). `WallpaperManager` untouched.
-- [ ] **T07 Live topology test (I4).** Unplug/replug, resolution change, DPI change, primary change.
+- [~] **T07 Live topology test (I4).** Unplug/replug, resolution change, DPI change, primary change.
   Record outcomes; `NOT RUN` where hardware missing.
+  - **Result (2026-12-14, read-only run; no system change made):** the topology was read only. Scenarios: unplug/replug NOT RUN; resolution change NOT RUN; DPI change NOT RUN; primary change NOT RUN. No scenario is PASS or FAIL.
+  - **Monitor list seen (1 monitor):** `\\.\DISPLAY1`, primary = yes, handle 0x10001, physical 1920x1080 at 60 Hz, logical (DPI-scaled) rect 1536x864 at origin (0,0), scale 125% (`GetDeviceCaps` LOGPIXELSX = 120 under per-monitor DPI awareness; system DPI 120). Note: a DPI-unaware query reported 96 DPI / 100% for the same monitor, because Windows virtualises the coordinates for unaware processes. Measurements must use per-monitor awareness.
+  - **Why NOT RUN:** the machine has one monitor, so unplug/replug and primary swap need a second display that is not present. Resolution and DPI changes alter system display settings, which need the user's explicit approval; none was made. Unit tests (T02 `WorkspaceTopologyTests`) cover the diff logic, but they do not prove the live `QGuiApplication::screens()` signals; that Qt glue is still not wired.
+  - **Measured value still open:** the 500 ms debounce has not been measured on hardware (needs the wired Qt glue and a real event; not done here).
+  - **To close T07:** user approval plus a second monitor (or a sign-off to change resolution/DPI on this display), then run the four scenarios and record PASS/FAIL with the monitor list before and after each change.
 
 ## Expected results / acceptance
 - U-tests green. Mode switch test asserts zero shell write calls.
