@@ -43,7 +43,11 @@ controller.
   - Files: `scripts/include/workspace/organization/SpatialRegionManager.h`, `scripts/src/workspace/organization/SpatialRegionManager.cpp`, `scripts/tests/WorkspaceRegionTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
   - Rule (half-open): a region covers x in [minX, maxX), y in [minY, maxY); width and height must be > 0. Overlap = open interiors intersect, so touching edges do not overlap. Create, move and resize succeed and return the overlapping ids as a warning. Limit: `kMaxRegions` = 200; the 201st create returns `LimitReached` and stores nothing. Unknown id on move, resize or remove returns `UnknownId` and changes nothing. Ids start at 1 and are never reused.
   - Status: unit tests only. Not in the main build (test-only, like T01 and T02).
-- [ ] **T04 SmartGroupManager.** Membership (one group per item), anchor + offsets, partial state. Tests.
+- [x] **T04 SmartGroupManager.** Membership (one group per item), anchor + offsets, partial state. Tests.
+  - **Result (verified 2026-12-14):** `WorkspaceGroupTests` 20 passed, 0 failed, 0 skipped (18 test functions plus initTestCase and cleanupTestCase; Qt 6.12.1, mingw1510 GCC 15.1.0, Release). QTest text log via `-o <file>,txt`, exit code 0. Build clean, no warnings with -Wall -Wextra.
+  - Files: `scripts/include/workspace/organization/SmartGroupManager.h`, `scripts/src/workspace/organization/SmartGroupManager.cpp`, `scripts/tests/WorkspaceGroupTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
+  - Rule: one group per item (`ItemAlreadyGrouped` on a second add, nothing changes). Item id type is `ItemId` from `WorkspaceModel.h`; id 0 is `InvalidItem`. Anchor is a member with offset (0, 0); the first member becomes anchor. `setAnchor` and removing the anchor re-base offsets so members keep their absolute positions. `deleteGroup` releases all members. `resolve(group, anchorPosition, isKnown)` returns every member; unknown ones are `present = false` and listed in `missing` (partial state, never dropped). Positions are not clamped. Unknown group or member ids return `UnknownGroup` / `UnknownMember` and change nothing.
+  - Status: unit tests only. Not in the main build (test-only, like T01 to T03).
 - [ ] **T05 Group move command.** Builds one `PositionBatch`; partial-failure marking. Test with fake controller.
 - [ ] **T06 Conflict resolution rules.** Implement DATA/ORGANIZATION §6 table. Tests per row.
 - [ ] **T07 IconInteractionBridge.** Converts reconciler-observed positions into `placed` updates; never

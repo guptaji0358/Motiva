@@ -165,6 +165,14 @@ qt_add_executable(WorkspaceRegionTests WorkspaceRegionTests.cpp
 target_include_directories(WorkspaceRegionTests PRIVATE ../include)
 target_link_libraries(WorkspaceRegionTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M04-T04): pure smart groups (one group per item, anchor + offsets, partial state
+# reported as missing, delete releases members, unknown-id errors). Unit tests only. No Win32.
+qt_add_executable(WorkspaceGroupTests WorkspaceGroupTests.cpp
+    ../src/workspace/organization/SmartGroupManager.cpp ../include/workspace/organization/SmartGroupManager.h
+    ../include/workspace/WorkspaceModel.h ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceGroupTests PRIVATE ../include)
+target_link_libraries(WorkspaceGroupTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T01): pure coordinate engine (workspace <-> shell px). No Win32.
 qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)
