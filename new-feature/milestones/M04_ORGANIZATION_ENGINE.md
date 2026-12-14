@@ -79,8 +79,17 @@ controller.
   - Rules: reference = last observed shell position per key; first sighting compares with the model's own position. `placed` only when the position changed and the converted workspace position differs from the model. Model items only; unknown keys reported once per sighting or change. Empty key, unknown position, and duplicate keys are counted and skipped.
   - Tests: moved item gives one update (`movedKnownItemOneUpdate`); unchanged gives none (`unchangedItemNoUpdate`); unknown reported, not added (`unknownItemReportedNotAdded`); zero write calls via a counting `IShellPort` fake (`bridgeNeverCallsWriteInterface`). Also: move back to model position, missing item kept, clamp, skip counts, reset.
   - Caveat: the bridge takes snapshots, not a port, so the zero-writes test proves the snapshot feed path makes no writes; the bridge has no write dependency at all by construction.
-- [ ] **T08 Live tests (I2).** Free move, region create, group move of 3 test shortcuts, conflict case.
+- [x] **T08 Live tests (I2).** Free move, region create, group move of 3 test shortcuts, conflict case.
   Test shortcuts only; user approval.
+  - **Result (run 2026-12-14, Windows 11, desktop folder `C:\Users\lenovo\OneDrive\Desktop`):**
+    - Scenario 1, free move: **PASS.** `MotivaT08-test-A` moved from (17,734) to (1537,490) via `LVM_SETITEMPOSITION`; re-read confirmed.
+    - Scenario 2, region create over test-shortcut area: **NOT RUN.** `SpatialRegionManager` is test-only and has no desktop side effect or production call site, so there is nothing to observe on the desktop. Region data was not exercised live.
+    - Scenario 3, group move of 3: **PASS.** `B`, `C`, `D` moved as a block to x=1537 (y 124, 246, 368); re-read confirmed all three.
+    - Scenario 4, conflict (two test shortcuts on one cell): **PASS as observation only, not a T06 verification.** `D` was sent onto `B`'s cell (1537,124). Explorer did not keep both claims: `D` ended at (1537,246) and `C` was shifted from 246 to 368. No item was lost and no cell was shared at the end. Explorer's own rule differs from the T06 row 1 rule; this run does not verify T06.
+  - **Explorer side effects:** the moves above were the only changes made by this run. No other item moved.
+  - **Baseline (24 items, read-only, before any change):** This PC 17,2; Recycle Bin 17,124; Network 17,246; Control Panel 17,368; Wondershare Filmora 16 17,490; Blender 5.3 17,612; Demo.mp4 17,856; Dashboard.resora 397,856; dashboard 682,2; images.jpg 682,734; Python course 777,2; AI-Learning 872,2; chatbot 967,2; Collage 1062,2; WORK 1157,2; Unwanted 1252,2; ROADMAP.txt 1632,856; ANIME.xlsx 1727,2; SILENT_AUCTION.cpp 1727,368; verification.txt 1727,856; 100-Daysofcode.xlsx 1822,2; cheat_code_prompts.docx 1822,246; spec.md 1822,368; COLLAGE_REQIREMENTS.txt 1822,856.
+  - **Cleanup:** the four files `MotivaT08-test-A/B/C/D.lnk` were deleted by exact name; `Test-Path` was false for each. After the delete, the desktop ListView kept four stale entries for those files (Explorer had not dropped them). A shell update notification did not clear them. A standard desktop refresh command (FCIDM_REFRESH) cleared them.
+  - **Final list:** matches the baseline exactly (no differences in names or positions). No `MotivaT08` entries remain. Nothing was pushed.
 
 ## Expected results / acceptance
 - All pure tests green. Group move with one failing member yields `partial` and no silent loss (test).
