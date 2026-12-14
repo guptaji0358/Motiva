@@ -34,8 +34,12 @@ shared native icon layout** as the constraint from MULTI_MONITOR_DESIGN §3.
   - Files: `scripts/include/workspace/viewport/ViewportCamera.h`, `scripts/src/workspace/viewport/ViewportCamera.cpp`, `scripts/tests/WorkspaceViewportTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
   - Started ahead of the M02 gate on the user's explicit instruction (2026-12-14). M02-T05 and T07 still open.
   - Not in the main build: `CMakeLists.txt` `MOTIVA_ENABLE_WORKSPACE` list not yet extended (T01 is test-only).
-- [ ] **T02 MonitorTopologyManager.** Wraps `QGuiApplication::screens()`; `TopologyDiff`; debounce 500 ms
+- [x] **T02 MonitorTopologyManager.** Wraps `QGuiApplication::screens()`; `TopologyDiff`; debounce 500 ms
   (measure, adjust). Tests with injected screen lists.
+  - **Result (verified 2026-12-14):** `WorkspaceTopologyTests` 14 test functions passed, 0 failed, 0 skipped (plus initTestCase/cleanupTestCase pass) (Qt 6.12.1, mingw1510 GCC 15.1.0, Release). Run via `QTEST` XML log; exit code 0.
+  - Files: `scripts/include/workspace/viewport/MonitorTopologyManager.h`, `scripts/src/workspace/viewport/MonitorTopologyManager.cpp`, `scripts/tests/WorkspaceTopologyTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
+  - Pure: `notify(snapshot, nowMs)` holds a pending snapshot, `poll(nowMs)` commits after 500 ms quiet, `flush()` commits now. Duplicate IDs collapse (first wins). Diff covers added, removed, changed (origin, resolution, DPI) and primary swap.
+  - Not done here: the Qt glue that feeds `QGuiApplication::screens()` into `notify` is not wired (no `QtGui` in the tested unit); the 500 ms value is not measured on hardware (T07 scope).
 - [ ] **T03 MonitorViewportManager.** Per-monitor viewport record; independent state survives topology
   changes; persistence fields in DATA_MODEL.
 - [ ] **T04 ViewportModeController.** Mode switch with no icon writes (asserted by a fake controller in tests).

@@ -153,6 +153,12 @@ qt_add_executable(WorkspaceViewportTests WorkspaceViewportTests.cpp
 target_include_directories(WorkspaceViewportTests PRIVATE ../include)
 target_link_libraries(WorkspaceViewportTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M03-T02): pure monitor topology manager, diff and 500 ms debounce. No Win32.
+qt_add_executable(WorkspaceTopologyTests WorkspaceTopologyTests.cpp
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h)
+target_include_directories(WorkspaceTopologyTests PRIVATE ../include)
+target_link_libraries(WorkspaceTopologyTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T02): in-memory model and state manager. Pure C++, no Win32.
 qt_add_executable(WorkspaceModelTests WorkspaceModelTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h
