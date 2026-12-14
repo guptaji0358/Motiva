@@ -223,6 +223,18 @@ qt_add_executable(WorkspaceViewportRecordsTests WorkspaceViewportRecordsTests.cp
 target_include_directories(WorkspaceViewportRecordsTests PRIVATE ../include)
 target_link_libraries(WorkspaceViewportRecordsTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M05-T01): pure ambient scene engine (per-monitor visible rect, clipped region
+# outlines in monitor-local pixels, labels). Data only: no drawing, no Qt GUI, no Win32.
+qt_add_executable(WorkspaceAmbientTests WorkspaceAmbientTests.cpp
+    ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceAmbientTests PRIVATE ../include)
+target_link_libraries(WorkspaceAmbientTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M03-T04): viewport mode controller (independent / connected / hybrid).
 # Zero icon writes on every mode switch (fake IconWriter), in-memory snapshot restore. No Win32.
 qt_add_executable(WorkspaceModeTests WorkspaceModeTests.cpp
