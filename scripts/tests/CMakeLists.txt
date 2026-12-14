@@ -173,6 +173,18 @@ qt_add_executable(WorkspaceGroupTests WorkspaceGroupTests.cpp
 target_include_directories(WorkspaceGroupTests PRIVATE ../include)
 target_link_libraries(WorkspaceGroupTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M04-T05): group move command. One batch per group, per-member outcomes,
+# partial marking (never silent loss), revert from pre-move positions. Fake controller only. No Win32.
+qt_add_executable(WorkspaceGroupMoveTests WorkspaceGroupMoveTests.cpp
+    ../src/workspace/organization/GroupMoveCommand.cpp ../include/workspace/organization/GroupMoveCommand.h
+    ../src/workspace/organization/SmartGroupManager.cpp ../include/workspace/organization/SmartGroupManager.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../include/workspace/NativeIconPositionController.h ../include/workspace/ShellStateReconciler.h
+    ../include/workspace/ShellPort.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceGroupMoveTests PRIVATE ../include)
+target_link_libraries(WorkspaceGroupMoveTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T01): pure coordinate engine (workspace <-> shell px). No Win32.
 qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)
