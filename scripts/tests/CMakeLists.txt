@@ -141,6 +141,13 @@ qt_add_executable(OcclusionTests OcclusionTests.cpp ../src/OcclusionMonitor.cpp 
 target_include_directories(OcclusionTests PRIVATE ../include)
 target_link_libraries(OcclusionTests PRIVATE Qt6::Core Qt6::Test dwmapi User32 Gdi32)
 
+# Living Workspace (M04-T01): pure snap engine (grid rounding, inclusive tolerance, neighbour alignment). No Win32.
+qt_add_executable(WorkspaceSnapTests WorkspaceSnapTests.cpp
+    ../src/workspace/organization/SnapEngine.cpp ../include/workspace/organization/SnapEngine.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceSnapTests PRIVATE ../include)
+target_link_libraries(WorkspaceSnapTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T01): pure coordinate engine (workspace <-> shell px). No Win32.
 qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)

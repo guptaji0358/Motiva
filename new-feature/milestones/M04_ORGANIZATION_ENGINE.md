@@ -27,7 +27,11 @@ controller.
 - Edit: CMake lists only.
 
 ## Exact tasks
-- [ ] **T01 SnapEngine (pure).** Grid rounding, tolerance boundaries, neighbour alignment. Tests.
+- [x] **T01 SnapEngine (pure).** Grid rounding, tolerance boundaries, neighbour alignment. Tests.
+  - **Result (verified 2026-12-14):** `WorkspaceSnapTests` 37 passed, 0 failed, 0 skipped (Qt 6.12.1, mingw1510 GCC 15.1.0, Release). Text log via `-txt`, exit code 0.
+  - Files: `scripts/include/workspace/organization/SnapEngine.h`, `scripts/src/workspace/organization/SnapEngine.cpp`, `scripts/tests/WorkspaceSnapTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
+  - Rule (inclusive): a difference equal to the tolerance snaps; tolerance + 1 does not. Negative tolerance acts as 0. Grid rounds to nearest multiple, ties toward +infinity; step <= 0 disables grid. Neighbour lines per axis: low edge, centre, high edge of each neighbour; nearest line within tolerance wins.
+  - Status: unit tests only. Not in the main build (test-only, like T01 to T03 of M03).
 - [ ] **T02 IconSpatialLayoutEngine (pure).** Deterministic targets; spiral search max 64 steps; clamp to
   visible rectangle. Tests.
 - [ ] **T03 SpatialRegionManager.** CRUD, overlap warning, limit 200. Tests.
