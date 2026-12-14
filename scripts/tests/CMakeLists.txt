@@ -235,6 +235,20 @@ qt_add_executable(WorkspaceAmbientTests WorkspaceAmbientTests.cpp
 target_include_directories(WorkspaceAmbientTests PRIVATE ../include)
 target_link_libraries(WorkspaceAmbientTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M05-T02): ambient sink interface and null sink. A pipeline wired to the null
+# sink must match a pipeline with no sink (engine output and other-component calls). Counting fake
+# sink for comparison. Pure: no drawing, no Qt GUI, no Win32, no wallpaper code.
+qt_add_executable(WorkspaceAmbientSinkTests WorkspaceAmbientSinkTests.cpp
+    ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+    ../include/workspace/ambient/IAmbientSceneSink.h ../include/workspace/ambient/NullAmbientSceneSink.h
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceAmbientSinkTests PRIVATE ../include)
+target_link_libraries(WorkspaceAmbientSinkTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M03-T04): viewport mode controller (independent / connected / hybrid).
 # Zero icon writes on every mode switch (fake IconWriter), in-memory snapshot restore. No Win32.
 qt_add_executable(WorkspaceModeTests WorkspaceModeTests.cpp
