@@ -190,6 +190,18 @@ qt_add_executable(WorkspaceConnectedTests WorkspaceConnectedTests.cpp
 target_include_directories(WorkspaceConnectedTests PRIVATE ../include)
 target_link_libraries(WorkspaceConnectedTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M03-T06): independent mode. Per-monitor records feed only the AmbientScene
+# sink (fake here); zero icon writes; disconnected monitors stop being fed. No Win32.
+qt_add_executable(WorkspaceIndependentTests WorkspaceIndependentTests.cpp
+    ../src/workspace/viewport/IndependentViewportController.cpp ../include/workspace/viewport/IndependentViewportController.h
+    ../src/workspace/viewport/ViewportModeController.cpp ../include/workspace/viewport/ViewportModeController.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceIndependentTests PRIVATE ../include)
+target_link_libraries(WorkspaceIndependentTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T02): in-memory model and state manager. Pure C++, no Win32.
 qt_add_executable(WorkspaceModelTests WorkspaceModelTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h

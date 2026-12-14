@@ -52,6 +52,9 @@ public:
     // are marked disconnected but keep their record.
     void sync(const std::vector<ScreenInfo>& screens);
 
+    // Every record ID in ascending order (connected or not). Used by M03-T06 to feed the sink.
+    std::vector<std::string> monitorIds() const;
+
     bool hasRecord(const std::string& monitorId) const;
     bool isConnected(const std::string& monitorId) const;
     std::size_t recordCount() const { return records_.size(); }

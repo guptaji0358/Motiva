@@ -183,6 +183,16 @@ void MonitorViewportManager::sync(const std::vector<ScreenInfo>& screens)
     }
 }
 
+std::vector<std::string> MonitorViewportManager::monitorIds() const
+{
+    std::vector<std::string> ids;
+    ids.reserve(records_.size());
+    for (const auto& entry : records_) {
+        ids.push_back(entry.first);
+    }
+    return ids;
+}
+
 bool MonitorViewportManager::hasRecord(const std::string& monitorId) const
 {
     return records_.find(monitorId) != records_.end();
