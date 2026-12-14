@@ -159,6 +159,16 @@ qt_add_executable(WorkspaceTopologyTests WorkspaceTopologyTests.cpp
 target_include_directories(WorkspaceTopologyTests PRIVATE ../include)
 target_link_libraries(WorkspaceTopologyTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M03-T03): per-monitor viewport records (ViewportCamera per monitor ID),
+# survive unplug/replug, re-clamp on resolution change, text serialization, corrupt reset. No Win32.
+qt_add_executable(WorkspaceViewportRecordsTests WorkspaceViewportRecordsTests.cpp
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceViewportRecordsTests PRIVATE ../include)
+target_link_libraries(WorkspaceViewportRecordsTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T02): in-memory model and state manager. Pure C++, no Win32.
 qt_add_executable(WorkspaceModelTests WorkspaceModelTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h

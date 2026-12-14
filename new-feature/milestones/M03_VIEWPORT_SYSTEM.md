@@ -40,8 +40,14 @@ shared native icon layout** as the constraint from MULTI_MONITOR_DESIGN §3.
   - Files: `scripts/include/workspace/viewport/MonitorTopologyManager.h`, `scripts/src/workspace/viewport/MonitorTopologyManager.cpp`, `scripts/tests/WorkspaceTopologyTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
   - Pure: `notify(snapshot, nowMs)` holds a pending snapshot, `poll(nowMs)` commits after 500 ms quiet, `flush()` commits now. Duplicate IDs collapse (first wins). Diff covers added, removed, changed (origin, resolution, DPI) and primary swap.
   - Not done here: the Qt glue that feeds `QGuiApplication::screens()` into `notify` is not wired (no `QtGui` in the tested unit); the 500 ms value is not measured on hardware (T07 scope).
-- [ ] **T03 MonitorViewportManager.** Per-monitor viewport record; independent state survives topology
+- [x] **T03 MonitorViewportManager.** Per-monitor viewport record; independent state survives topology
   changes; persistence fields in DATA_MODEL.
+  - **Result (verified 2026-12-14):** `WorkspaceViewportRecordsTests` 12 passed, 0 failed, 0 skipped (10 test functions plus initTestCase/cleanupTestCase) (Qt 6.12.1, mingw1510 GCC 15.1.0, Release). Text log via `-txt`, exit code 0. One fixture was corrected during the run (a test surface wider than the bounds pinned the centre, which is correct clamp behaviour); no source change was needed.
+  - Files: `scripts/include/workspace/viewport/MonitorViewportManager.h`, `scripts/src/workspace/viewport/MonitorViewportManager.cpp`, `scripts/tests/WorkspaceViewportRecordsTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
+  - Behaviour: one `MonitorViewportRecord` (a `ViewportCamera` plus `connected`) per stable monitor ID. `sync(screens)` adds default records for new IDs, sets the surface on known IDs (re-clamping the centre only if it falls outside the bounds; zoom kept), and marks absent IDs disconnected without deleting them.
+  - Persistence fields (DATA_MODEL, text format): header line `motiva-viewport-records 1`, then one line per monitor: `record monitorId=<esc> centerX=<n> centerY=<n> zoom=<n> surfaceWidth=<n> surfaceHeight=<n>`. IDs escape `%`, space, `=`, CR and LF. Numbers use 17 significant digits. Surface 0 means never set.
+  - Recovery: a malformed record line (missing, duplicate or unknown field, non-finite or non-positive zoom, negative size, bad escape) resets that monitor to the default viewport (centred on bounds, zoom 1.0). A bad header resets every connected monitor. The recovery returns a `RestoreReport` with the counts.
+  - Not done here: no Qt glue or file I/O (the caller owns the layout file); no icon or shell code. The `MonitorViewportManager` is not in the main build yet.
 - [ ] **T04 ViewportModeController.** Mode switch with no icon writes (asserted by a fake controller in tests).
 - [ ] **T05 Connected mode math.** Shared rectangle across monitors; monitor-local offset conversion.
 - [ ] **T06 Independent mode (ambient-only).** Viewport records drive only `AmbientScene` input (M05 interface
