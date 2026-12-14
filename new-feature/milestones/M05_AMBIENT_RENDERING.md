@@ -112,6 +112,30 @@ the existing wallpaper windows, without changing icon rendering, hit-testing, or
   - Status: unit tests and build verified; desktop behaviour not verified. Not pushed.
 - [ ] **T05 Regression (R1 + manual).** Set wallpaper video, Binary Rain untouched check, attach/detach,
   Explorer restart. Record.
+  - **Run 2026-12-14 (partial, stopped early). Overall: NOT COMPLETE.**
+  - Build: worktree `out/build/Motiva.exe` built OK (Qt 6.12.1 / mingw1510, Release, target `Motiva`, 73/73,
+    SHA256 `7BB47839...`). Not deployed; no `windeployqt` output in `out/build`.
+  - Baseline (read-only): Windows wallpaper `HKCU:\Control Panel\Desktop` = `...\Walpapers\anime_wallpaper_ai_reconstructed_4k.png`,
+    WallpaperStyle 10. Motiva running from main repo `out\deployment\resources\bin\Motiva.exe` (PID 7304,
+    SHA256 `B79D7AC8...`), still-image "Anime" playlist rotating every 60 s, `playbackMode= 0`.
+    Desktop icons: 24 recorded (scratch `baseline-icons.json`, LVM read-only dump).
+  - Step 1 Baseline: PASS.
+  - Step 2 Video playback / play-pause policy: NOT RUN. Reason: no video set; the run stopped after step 1 (see below).
+  - Step 3 Binary Rain path: NOT RUN. Reason: same as step 2; Binary Rain tests covered by unit suites only.
+  - Step 4 Attach / detach / re-attach: NOT RUN. Reason: no GUI-driven detach was attempted.
+  - Step 5 Explorer restart: NOT RUN. Reason: stopped before the restart.
+  - Step 6 Overlay: NOT RUN. Reason: no code path in the app sets a monitor ID or creates the coordinator (T04 open item).
+  - Attempted swap to the worktree build: stopped PID 7304 and launched `out/build/Motiva.exe`. It exited at once
+    (no Qt DLLs beside it, no `windeployqt` output). **Restored** the original build by launching
+    `out\deployment\Motiva.exe` (root launcher, child `resources\bin\Motiva.exe`, SHA256 `B79D7AC8...` unchanged).
+    Log: attach 125 ms, "Wallpaper Active - file.png", playbackMode 0.
+    Restart outage (kill to relaunch) about 3 min of the original app: 22:41:54 to 22:44:04.
+  - Step 7 Restore: PASS for the app. The original build runs again. Icon list after the run: 24/24 identical
+    positions to baseline (scratch `after-icons.json`), no icons moved. Windows wallpaper registry value unchanged
+    (never edited).
+  - Remaining for a full T05: deploy the worktree build with `windeployqt` (needs `third_party/rclone/rclone.exe`
+    per `development-workflow.md`), then steps 2-6 under user supervision. Video-under-overlay behaviour is untouched;
+    still the user's decision (D-019).
 - [ ] **T06 Hit-test check.** Manual: icon click, selection rectangle, right-click menu, drag works
   identically with ambient layer on vs. off. Record as PASS/FAIL with notes.
 
