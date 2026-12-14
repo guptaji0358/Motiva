@@ -71,8 +71,14 @@ controller.
     - O-T06-4: Group member outside bounds. No row (T05 reports it as `Failed`). Test `missing_groupMemberOutsideBounds` skipped.
     - O-T06-5: Placement overlapping a region. §3 says warn, §6 has no row. Test `missing_placementOverlapsRegion` skipped.
   - Status: unit tests only. Not in the main build (test-only, like T01 to T05).
-- [ ] **T07 IconInteractionBridge.** Converts reconciler-observed positions into `placed` updates; never
+- [x] **T07 IconInteractionBridge.** Converts reconciler-observed positions into `placed` updates; never
   writes. Tests with snapshots.
+  - **Result (verified 2026-12-14):** `WorkspaceInteractionTests` 11 passed, 0 failed, 0 skipped, 0 blacklisted, 8 ms (Qt 6.12.1, mingw1510 GCC 15.1.0, Release; QTest text log via `-o <file>,txt`, exit code 0). Counts 11 = 9 test functions + initTestCase + cleanupTestCase. Build clean, no warnings. **Unit tests only, not in the main build.**
+  - Files: `scripts/include/workspace/organization/IconInteractionBridge.h`, `scripts/src/workspace/organization/IconInteractionBridge.cpp`, `scripts/tests/WorkspaceInteractionTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
+  - Input: `ShellItemSnapshot` from `ShellStateReconciler.h` (reused, not new). Output: `PlacedUpdate` (id + clamped workspace position) and `UnknownObservation` (reported, never added).
+  - Rules: reference = last observed shell position per key; first sighting compares with the model's own position. `placed` only when the position changed and the converted workspace position differs from the model. Model items only; unknown keys reported once per sighting or change. Empty key, unknown position, and duplicate keys are counted and skipped.
+  - Tests: moved item gives one update (`movedKnownItemOneUpdate`); unchanged gives none (`unchangedItemNoUpdate`); unknown reported, not added (`unknownItemReportedNotAdded`); zero write calls via a counting `IShellPort` fake (`bridgeNeverCallsWriteInterface`). Also: move back to model position, missing item kept, clamp, skip counts, reset.
+  - Caveat: the bridge takes snapshots, not a port, so the zero-writes test proves the snapshot feed path makes no writes; the bridge has no write dependency at all by construction.
 - [ ] **T08 Live tests (I2).** Free move, region create, group move of 3 test shortcuts, conflict case.
   Test shortcuts only; user approval.
 

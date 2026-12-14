@@ -305,3 +305,13 @@ qt_add_executable(WorkspaceShellAdapterTests WorkspaceShellAdapterTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceShellAdapterTests PRIVATE ../include)
 target_link_libraries(WorkspaceShellAdapterTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M04-T07): pure icon interaction bridge (snapshots -> placed updates). Never writes.
+qt_add_executable(WorkspaceInteractionTests WorkspaceInteractionTests.cpp
+    ../src/workspace/organization/IconInteractionBridge.cpp ../include/workspace/organization/IconInteractionBridge.h
+    ../src/workspace/ShellStateReconciler.cpp ../include/workspace/ShellStateReconciler.h
+    ../include/workspace/ShellPort.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceInteractionTests PRIVATE ../include)
+target_link_libraries(WorkspaceInteractionTests PRIVATE Qt6::Core Qt6::Test)
