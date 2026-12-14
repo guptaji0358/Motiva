@@ -169,6 +169,17 @@ qt_add_executable(WorkspaceViewportRecordsTests WorkspaceViewportRecordsTests.cp
 target_include_directories(WorkspaceViewportRecordsTests PRIVATE ../include)
 target_link_libraries(WorkspaceViewportRecordsTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M03-T04): viewport mode controller (independent / connected / hybrid).
+# Zero icon writes on every mode switch (fake IconWriter), in-memory snapshot restore. No Win32.
+qt_add_executable(WorkspaceModeTests WorkspaceModeTests.cpp
+    ../src/workspace/viewport/ViewportModeController.cpp ../include/workspace/viewport/ViewportModeController.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceModeTests PRIVATE ../include)
+target_link_libraries(WorkspaceModeTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T02): in-memory model and state manager. Pure C++, no Win32.
 qt_add_executable(WorkspaceModelTests WorkspaceModelTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h
