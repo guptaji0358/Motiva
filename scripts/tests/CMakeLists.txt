@@ -180,6 +180,16 @@ qt_add_executable(WorkspaceModeTests WorkspaceModeTests.cpp
 target_include_directories(WorkspaceModeTests PRIVATE ../include)
 target_link_libraries(WorkspaceModeTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M03-T05): connected-mode maths. One shared rectangle across monitors,
+# shared <-> monitor-local conversion, gap and outside rejection. Pure C++, no Win32.
+qt_add_executable(WorkspaceConnectedTests WorkspaceConnectedTests.cpp
+    ../src/workspace/viewport/ConnectedLayout.cpp ../include/workspace/viewport/ConnectedLayout.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceConnectedTests PRIVATE ../include)
+target_link_libraries(WorkspaceConnectedTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T02): in-memory model and state manager. Pure C++, no Win32.
 qt_add_executable(WorkspaceModelTests WorkspaceModelTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h
