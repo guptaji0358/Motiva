@@ -141,15 +141,17 @@ the existing wallpaper windows, without changing icon rendering, hit-testing, or
       library, not done without a clear flow choice.
     - Step 3 Binary Rain: NOT RUN. Reason: not reached; covered by unit suites only.
     - Step 4 attach/detach/re-attach: NOT RUN. Reason: detach needs the GUI; not done.
-    - Step 5 Explorer restart: **FAIL (unverified reattach).** `explorer.exe` killed 22:48:03.50, new explorer
-      started 22:48:04; `TaskbarCreated` received 22:48:07.32 (3.8 s). No `onExplorerRestarted` or reattach line
-      followed in the log up to 22:49:12 (poll ended). Screenshot could not show the wallpaper (app windows on top).
+    - Step 5 Explorer restart: **NOT RUN (precondition not met).** `explorer.exe` killed 22:48:03.50, new explorer
+      started 22:48:04; `TaskbarCreated` received 22:48:07.32 (3.8 s). The worktree launch never attached: startup
+      re-applies the wallpaper only on a new Windows session with `wasWallpaperActive` (`MainWindow.cpp:525-536`),
+      and the log said "new Windows session since last run: false". With no attach, `onExplorerRestarted()`
+      (`WallpaperManager.cpp:623`) returns silently, so there was no reattach to measure. Test needs an explicit
+      attach through the app's apply flow before the restart. Reattach time not measured.
       Also logged: `RecoveryState` atomic replace failed `GetLastError=5`, previous session `frames not advancing`.
-      Reattach time not measured (no reattach line).
     - Step 6 overlay: NOT RUN. Reason: no code path sets a monitor ID or creates the coordinator (T04 open item).
     - Step 7 restore: PASS. Original build restored from `out\deployment\Motiva.exe` (PID 10936,
       `resources\bin\Motiva.exe`). Icons 24/24 identical to baseline after the run.
-  - Overall T05: NOT COMPLETE. Explorer reattach FAILED to verify; live steps 2-4 and 6 NOT RUN.
+  - Overall T05: NOT COMPLETE. Step 5 NOT RUN (precondition: wallpaper must be attached first); steps 2-4 and 6 NOT RUN.
     Video-under-overlay behaviour is untouched; still the user's decision (D-019).
 - [ ] **T06 Hit-test check.** Manual: icon click, selection rectangle, right-click menu, drag works
   identically with ambient layer on vs. off. Record as PASS/FAIL with notes.
