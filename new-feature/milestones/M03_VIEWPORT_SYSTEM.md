@@ -29,7 +29,11 @@ shared native icon layout** as the constraint from MULTI_MONITOR_DESIGN §3.
   change); document the diff.
 
 ## Exact tasks
-- [ ] **T01 ViewportCamera (pure).** Pan/zoom clamp, aspect, bounds. Tests.
+- [x] **T01 ViewportCamera (pure).** Pan/zoom clamp, aspect, bounds. Tests.
+  - **Result (verified 2026-12-14):** `WorkspaceViewportTests` 17 passed, 0 failed, 0 skipped (Qt 6.12.1, mingw1510 GCC 15.1.0, Release).
+  - Files: `scripts/include/workspace/viewport/ViewportCamera.h`, `scripts/src/workspace/viewport/ViewportCamera.cpp`, `scripts/tests/WorkspaceViewportTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
+  - Started ahead of the M02 gate on the user's explicit instruction (2026-12-14). M02-T05 and T07 still open.
+  - Not in the main build: `CMakeLists.txt` `MOTIVA_ENABLE_WORKSPACE` list not yet extended (T01 is test-only).
 - [ ] **T02 MonitorTopologyManager.** Wraps `QGuiApplication::screens()`; `TopologyDiff`; debounce 500 ms
   (measure, adjust). Tests with injected screen lists.
 - [ ] **T03 MonitorViewportManager.** Per-monitor viewport record; independent state survives topology
