@@ -14,6 +14,10 @@
 #include <dcomp.h>
 #include "WallpaperWindow.h" // ScalingMode
 
+namespace motiva::workspace::ambient {
+struct AmbientScene;
+}
+
 // Owns the entire D3D11 + DirectComposition presentation pipeline for one
 // monitor's wallpaper surface, bound to a single HWND.
 //
@@ -127,6 +131,16 @@ public slots:
     // being committed post-reparent rather than only pre-reparent.
     void recommitAfterReparent();
 
+    // M05-T03 ambient overlay hook (additive, default-off). Render-thread only: call it through a
+    // queued invocation, never directly from the GUI thread.
+    //   - nullptr with no overlay set: no-op. Behaviour is identical to before this hook existed.
+    //   - non-null: the scene is rasterized once into a surface-sized still image (see
+    //     AmbientOverlayCanvas.h). If no video frame has been presented yet, that image is presented
+    //     now through presentFrame(); otherwise it is only stored (a video frame covers the surface).
+    //   - nullptr after a scene was set: the overlay is dropped; whatever is on screen stays.
+    // The overlay is never drawn over video frames in this version (see DECISIONS, M05-T03).
+    void setAmbientOverlay(std::shared_ptr<const motiva::workspace::ambient::AmbientScene> scene);
+
 signals:
     void rebindFinished(bool ok);
 
@@ -164,6 +178,7 @@ private:
     void drawAndPresentNow(float mix);
     void onFadeTick();
     void endFade();
+    void rebuildAmbientFrame(); // M05-T03: re-rasterizes m_ambientScene at the current surface size
 
     HWND m_hwnd;
     ScalingMode m_scalingMode = ScalingMode::Fill;
@@ -209,4 +224,10 @@ private:
     ID3D11Texture2D* m_sourceTexture = nullptr;
     ID3D11ShaderResourceView* m_sourceSrv = nullptr;
     QSize m_sourceTextureSize;
+
+    // M05-T03 ambient overlay state (render thread only). Empty unless setAmbientOverlay() was given
+    // a scene, so with no overlay none of these are touched by the presentation path.
+    std::shared_ptr<const motiva::workspace::ambient::AmbientScene> m_ambientScene;
+    std::shared_ptr<const QImage> m_ambientFrame; // rasterized overlay for m_ambientScene
+    bool m_videoFrameSeen = false;                // a non-overlay frame was presented
 };
