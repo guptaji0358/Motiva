@@ -148,6 +148,15 @@ qt_add_executable(WorkspaceSnapTests WorkspaceSnapTests.cpp
 target_include_directories(WorkspaceSnapTests PRIVATE ../include)
 target_link_libraries(WorkspaceSnapTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M04-T02): pure icon spatial layout engine (spiral search max 64 steps,
+# clamp to visible bounds, snapping via SnapEngine). Deterministic. No Win32.
+qt_add_executable(WorkspaceLayoutEngineTests WorkspaceLayoutEngineTests.cpp
+    ../src/workspace/organization/IconSpatialLayoutEngine.cpp ../include/workspace/organization/IconSpatialLayoutEngine.h
+    ../src/workspace/organization/SnapEngine.cpp ../include/workspace/organization/SnapEngine.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceLayoutEngineTests PRIVATE ../include)
+target_link_libraries(WorkspaceLayoutEngineTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T01): pure coordinate engine (workspace <-> shell px). No Win32.
 qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)

@@ -32,8 +32,12 @@ controller.
   - Files: `scripts/include/workspace/organization/SnapEngine.h`, `scripts/src/workspace/organization/SnapEngine.cpp`, `scripts/tests/WorkspaceSnapTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
   - Rule (inclusive): a difference equal to the tolerance snaps; tolerance + 1 does not. Negative tolerance acts as 0. Grid rounds to nearest multiple, ties toward +infinity; step <= 0 disables grid. Neighbour lines per axis: low edge, centre, high edge of each neighbour; nearest line within tolerance wins.
   - Status: unit tests only. Not in the main build (test-only, like T01 to T03 of M03).
-- [ ] **T02 IconSpatialLayoutEngine (pure).** Deterministic targets; spiral search max 64 steps; clamp to
+- [x] **T02 IconSpatialLayoutEngine (pure).** Deterministic targets; spiral search max 64 steps; clamp to
   visible rectangle. Tests.
+  - **Result (verified 2026-12-14):** `WorkspaceLayoutEngineTests` 20 passed, 0 failed, 0 skipped (Qt 6.12.1, mingw1510 GCC 15.1.0, Release). Text log via `-txt`, exit code 0. Build clean, no warnings.
+  - Files: `scripts/include/workspace/organization/IconSpatialLayoutEngine.h`, `scripts/src/workspace/organization/IconSpatialLayoutEngine.cpp`, `scripts/tests/WorkspaceLayoutEngineTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
+  - Rule: start cell = `SnapEngine::snap` (grid, then neighbour alignment against occupied points as 1x1 neighbours), clamped to visible bounds. Spiral steps 1..64 (right, down, left, up; leg lengths 1,1,2,2,3,3...), cell = gridStep (or 1). Free = no occupied point equal. Not found within 64 steps returns `found = false`, `steps = 64`, clamped start cell.
+  - Status: unit tests only. Not in the main build (test-only, like T01).
 - [ ] **T03 SpatialRegionManager.** CRUD, overlap warning, limit 200. Tests.
 - [ ] **T04 SmartGroupManager.** Membership (one group per item), anchor + offsets, partial state. Tests.
 - [ ] **T05 Group move command.** Builds one `PositionBatch`; partial-failure marking. Test with fake controller.
