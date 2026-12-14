@@ -133,9 +133,24 @@ the existing wallpaper windows, without changing icon rendering, hit-testing, or
   - Step 7 Restore: PASS for the app. The original build runs again. Icon list after the run: 24/24 identical
     positions to baseline (scratch `after-icons.json`), no icons moved. Windows wallpaper registry value unchanged
     (never edited).
-  - Remaining for a full T05: deploy the worktree build with `windeployqt` (needs `third_party/rclone/rclone.exe`
-    per `development-workflow.md`), then steps 2-6 under user supervision. Video-under-overlay behaviour is untouched;
-    still the user's decision (D-019).
+  - **Second attempt (2026-12-14, user said "Deploy and retry").** `rclone.exe` copied from the main repo
+    (git-ignored, not committed). `cmake --build out/build --target deploy` OK (exit 0) into `out/deployment`
+    of this worktree. Original stopped (PID 15252/7304 chain), worktree build started as PID 9888 from
+    `out\deployment\Motiva.exe`. Startup log OK: video-free still playlist restored, `mainWindowReady` 3333 ms.
+    - Step 2 video playback / play-pause: NOT RUN. Reason: no video set; setting one changes the user's
+      library, not done without a clear flow choice.
+    - Step 3 Binary Rain: NOT RUN. Reason: not reached; covered by unit suites only.
+    - Step 4 attach/detach/re-attach: NOT RUN. Reason: detach needs the GUI; not done.
+    - Step 5 Explorer restart: **FAIL (unverified reattach).** `explorer.exe` killed 22:48:03.50, new explorer
+      started 22:48:04; `TaskbarCreated` received 22:48:07.32 (3.8 s). No `onExplorerRestarted` or reattach line
+      followed in the log up to 22:49:12 (poll ended). Screenshot could not show the wallpaper (app windows on top).
+      Also logged: `RecoveryState` atomic replace failed `GetLastError=5`, previous session `frames not advancing`.
+      Reattach time not measured (no reattach line).
+    - Step 6 overlay: NOT RUN. Reason: no code path sets a monitor ID or creates the coordinator (T04 open item).
+    - Step 7 restore: PASS. Original build restored from `out\deployment\Motiva.exe` (PID 10936,
+      `resources\bin\Motiva.exe`). Icons 24/24 identical to baseline after the run.
+  - Overall T05: NOT COMPLETE. Explorer reattach FAILED to verify; live steps 2-4 and 6 NOT RUN.
+    Video-under-overlay behaviour is untouched; still the user's decision (D-019).
 - [ ] **T06 Hit-test check.** Manual: icon click, selection rectangle, right-click menu, drag works
   identically with ambient layer on vs. off. Record as PASS/FAIL with notes.
 
