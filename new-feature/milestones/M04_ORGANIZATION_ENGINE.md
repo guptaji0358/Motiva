@@ -38,7 +38,11 @@ controller.
   - Files: `scripts/include/workspace/organization/IconSpatialLayoutEngine.h`, `scripts/src/workspace/organization/IconSpatialLayoutEngine.cpp`, `scripts/tests/WorkspaceLayoutEngineTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
   - Rule: start cell = `SnapEngine::snap` (grid, then neighbour alignment against occupied points as 1x1 neighbours), clamped to visible bounds. Spiral steps 1..64 (right, down, left, up; leg lengths 1,1,2,2,3,3...), cell = gridStep (or 1). Free = no occupied point equal. Not found within 64 steps returns `found = false`, `steps = 64`, clamped start cell.
   - Status: unit tests only. Not in the main build (test-only, like T01).
-- [ ] **T03 SpatialRegionManager.** CRUD, overlap warning, limit 200. Tests.
+- [x] **T03 SpatialRegionManager.** CRUD, overlap warning, limit 200. Tests.
+  - **Result (verified 2026-12-14):** `WorkspaceRegionTests` 32 passed, 0 failed, 0 skipped (Qt 6.12.1, mingw1510 GCC 15.1.0, Release). QTest text log via `-txt`, exit code 0. Build clean, no warnings.
+  - Files: `scripts/include/workspace/organization/SpatialRegionManager.h`, `scripts/src/workspace/organization/SpatialRegionManager.cpp`, `scripts/tests/WorkspaceRegionTests.cpp`; registered in `scripts/tests/CMakeLists.txt`.
+  - Rule (half-open): a region covers x in [minX, maxX), y in [minY, maxY); width and height must be > 0. Overlap = open interiors intersect, so touching edges do not overlap. Create, move and resize succeed and return the overlapping ids as a warning. Limit: `kMaxRegions` = 200; the 201st create returns `LimitReached` and stores nothing. Unknown id on move, resize or remove returns `UnknownId` and changes nothing. Ids start at 1 and are never reused.
+  - Status: unit tests only. Not in the main build (test-only, like T01 and T02).
 - [ ] **T04 SmartGroupManager.** Membership (one group per item), anchor + offsets, partial state. Tests.
 - [ ] **T05 Group move command.** Builds one `PositionBatch`; partial-failure marking. Test with fake controller.
 - [ ] **T06 Conflict resolution rules.** Implement DATA/ORGANIZATION §6 table. Tests per row.

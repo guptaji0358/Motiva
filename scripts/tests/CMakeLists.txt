@@ -157,6 +157,14 @@ qt_add_executable(WorkspaceLayoutEngineTests WorkspaceLayoutEngineTests.cpp
 target_include_directories(WorkspaceLayoutEngineTests PRIVATE ../include)
 target_link_libraries(WorkspaceLayoutEngineTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M04-T03): pure region CRUD, half-open overlap warning (touching edges are not
+# overlap), 200-region limit, unknown-id errors. No Win32.
+qt_add_executable(WorkspaceRegionTests WorkspaceRegionTests.cpp
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceRegionTests PRIVATE ../include)
+target_link_libraries(WorkspaceRegionTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T01): pure coordinate engine (workspace <-> shell px). No Win32.
 qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)
