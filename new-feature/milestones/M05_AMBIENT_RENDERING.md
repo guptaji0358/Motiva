@@ -43,7 +43,19 @@ the existing wallpaper windows, without changing icon rendering, hit-testing, or
     (the 9 = 7 test functions + initTestCase + cleanupTestCase).
   - Status: **unit tests only, not in the main build.** No drawing, no Qt GUI, no Win32, no changes to
     `WallpaperManager` or `D3DWallpaperRenderer`. Not pushed.
-- [ ] **T02 Sink interface and null sink.** Tests that null sink = current behaviour.
+- [x] **T02 Sink interface and null sink.** Tests that null sink = current behaviour.
+  - Files: `scripts/include/workspace/ambient/IAmbientSceneSink.h` (`setScene(AmbientScene)`, `removeScene(monitorId)`),
+    `scripts/include/workspace/ambient/NullAmbientSceneSink.h` (header-only, no-op, `final`; no `.cpp` needed),
+    `scripts/tests/WorkspaceAmbientSinkTests.cpp` (registered in `scripts/tests/CMakeLists.txt` as target `WorkspaceAmbientSinkTests`).
+  - Tests: null sink accepts every call and leaves the scene unchanged; counting fake counts calls exactly; a fixed
+    4-tick sequence (two monitors, pan/zoom, unplug and replug of one monitor) run through a pipeline with a null sink and
+    with no sink gives identical engine output and identical ordered calls to the other component. The counting fake sees
+    7 `setScene` calls and 1 `removeScene` (for the unplugged monitor) on that sequence.
+  - Verified: Qt 6.12.1 MinGW kit (GCC 15.1.0), this target only, run with QTest. Result:
+    `Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted` (7 test functions + initTestCase + cleanupTestCase).
+    `WorkspaceAmbientTests` (T01) rebuilt and still `Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted`.
+  - Status: **unit tests only, not in the main build.** No Qt GUI, no Win32, no shell writes. `WallpaperManager`,
+    `D3DWallpaperRenderer` and `WallpaperWindow` are untouched (T03/T04 still need approval). Not pushed.
 - [ ] **T03 Renderer hook.** Draw scene in the DComp path or as a CPU-composed frame (decide with
   measurements; record in DECISIONS). No new dependency.
 - [ ] **T04 Coordinator wiring.** Connect per-monitor scene to matching `WallpaperWindow`.
