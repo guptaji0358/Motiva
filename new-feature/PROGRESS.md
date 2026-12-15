@@ -46,7 +46,7 @@ Each task has a status line in its milestone file. This table summarises them.
 | M02 | 7 | 0 | M01 gate G1 |
 | M03 | 7 | 0 | M02 |
 | M04 | 8 | 0 | M02 |
-| M05 | 6 | 0 | M03, M04 |
+| M05 | 6 | 4 on unmerged branches (T01-T04, unit tests); T05 partial, T06 not run | G3 and G4 not met; T05/T06 need approval (D-018) |
 | M06 | 7 | 0 | M01–M05 |
 
 ## Open decisions waiting on the user
@@ -117,3 +117,22 @@ Each task has a status line in its milestone file. This table summarises them.
 ## M02 DPI run at 150 % (2026-12-13)
 - Flagged build at 150 % scale: `ShellWorker started (read-only)` logged, no crash. Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 DPI run at 150 %".
 - Still NOT RUN: 100 % scale and second-monitor checks.
+
+## M05 state reconciliation (2026-12-15)
+- Earlier rows above ("M05 not started") were true only for this branch. M05 work exists on **unmerged** branches; nothing is on `main`:
+  - T01 AmbientSceneEngine: `708e205` (Claude/m05-t01-ambient-engine-d2b6ec), pure, not in the main build.
+  - T02 sink + null sink: `5908cac` (Claude/m05-t02-sink-3703b2), pure.
+  - T03 renderer hook: `d6ef7f4` (Claude/m05-t03-renderer-hook-7e3c47), CPU still frame, default-off, D-019. Not drawn under video.
+  - T04 coordinator: `3c02928` (Claude/m05-t04-coordinator-356a13), pure coordinator plus default-off `WallpaperWindow` sink. No production binding (no monitor-ID source).
+  - T05 live runs: `ffe2c41`, `7eac793`, `765c506` (Claude/m05-t05-live-regression-fb1d6f). **Incomplete**: baseline, restore and icon check PASS; steps 2-4 and 6 NOT RUN; step 5 (Explorer restart) NOT RUN because no attach happened.
+- Re-verified here (2026-12-15, scratch build, offscreen, not live): T01 9/9, T02 9/9, T04 16/16, T03 overlay 12/12. Log: `research/logs/m05-unit-reverify-2026-12-15.txt`. The T01 test links M03/M04 sources (`MonitorViewportManager`, `SpatialRegionManager`), so the "pure, after M02" premise does not hold as built.
+- Gates, evidence-based (superseded by "Gate decisions by user" below): **G3 not met** (Q-04 / D-012 still "proposed"; M03-T07 I4 partial: resolution and DPI PASS, unplug and primary NOT RUN). **G4 not met** (I2 on `Claude/m04-t08-live-i2-97c12e`: free move PASS, group move PASS, region NOT RUN, conflict observed only). G4 fallback is "limit to free placement".
+- M05 T05 and T06 are **blocked**: real-desktop tests need explicit approval (D-018); the overlay is still hidden under video (D-019, user decision); T04 has no production monitor-ID binding.
+- Next unblocked M05 step: none that is safe without approval. Merging the M05 branches into this line needs the user's decision.
+- No real-desktop writes or reads in this session.
+
+## Gate decisions by user (2026-12-15)
+- **G3 closed (user answer):** Q-04 answered yes. Independent viewports = shared icon layout plus an independent ambient background per monitor (D-012). I4 is recorded as partial with reasons (unplug and primary NOT RUN), which satisfies G3's "run or recorded NOT RUN" condition.
+- **G4 closed on fallback (user answer):** accepted "free placement only". Regions and group move stay test-only; the region live test (I2 scenario 2) remains NOT RUN and is not approved.
+- M05 T05 and T06 remain blocked by D-018 (real-desktop tests need explicit approval per run) and by D-019 (overlay under video). Not approved yet.
+- Next M05 step: merging the M05 branches into this line, which the user has not yet decided.

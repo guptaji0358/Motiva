@@ -1,6 +1,6 @@
 # M05 — Ambient visual rendering
 
-**Status:** not started. Blocked by M03 (viewport records) and M04 (region data). The pure scene
+**Status (2026-12-15):** T01-T04 implemented on unmerged branches (unit tests only); T05 partial; T06 not run. Gates G3 and G4 not met. Blocked: T05/T06 need approval (D-018). See PROGRESS.md "M05 state reconciliation". Original note: blocked by M03 and M04. The pure scene
 engine may start after M02.
 
 ## Objective
