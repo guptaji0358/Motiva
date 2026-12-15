@@ -1,10 +1,14 @@
 #include "D3DWallpaperRenderer.h"
 #include "DesktopScaling.h"
 #include "StartupDiagnostics.h"
+#include "workspace/ambient/AmbientOverlayCanvas.h"
+#include "workspace/ambient/AmbientSceneEngine.h"
 #include <QDebug>
 #include <QTimer>
 #include <d3dcompiler.h>
 #include <vector>
+
+namespace ambient = motiva::workspace::ambient; // M05-T03 overlay hook
 
 namespace {
 
@@ -353,6 +357,9 @@ void D3DWallpaperRenderer::resize(int width, int height) {
     m_height = height;
     m_clip.clear(); // stale for the new size; the monitor reports again
     m_fullRedraw = true;
+    if (m_ambientScene) {
+        rebuildAmbientFrame(); // overlay canvas is surface-sized; no-op without an overlay
+    }
 
     releaseSizeDependentResources();
 
@@ -446,9 +453,46 @@ bool D3DWallpaperRenderer::isTaggedStill(const QImage& image) {
     return image.text(QLatin1String(kStillTagKey)) == QLatin1String("1");
 }
 
+void D3DWallpaperRenderer::setAmbientOverlay(std::shared_ptr<const ambient::AmbientScene> scene) {
+    if (!scene) {
+        // Default-off: with no overlay set this only resets empty pointers. After an overlay was set,
+        // dropping it leaves the on-screen image as it is (no repaint to the video or black).
+        m_ambientScene.reset();
+        m_ambientFrame.reset();
+        return;
+    }
+    m_ambientScene = std::move(scene);
+    rebuildAmbientFrame();
+    // Present it on its own only when no video frame has been shown. Before the first frame this is
+    // skipped; the caller re-sends the scene after initialize().
+    if (!m_videoFrameSeen && m_initialized && m_ambientFrame) {
+        presentFrame(m_ambientFrame);
+    }
+}
+
+void D3DWallpaperRenderer::rebuildAmbientFrame() {
+    if (!m_ambientScene) {
+        return;
+    }
+    QImage canvas = ambient::buildAmbientCanvas(*m_ambientScene, m_width, m_height);
+    if (canvas.isNull()) {
+        m_ambientFrame.reset();
+        return;
+    }
+    tagAsStill(canvas); // a changed overlay crossfades like a still image instead of cutting
+    auto fresh = std::make_shared<const QImage>(std::move(canvas));
+    if (m_lastFrame && m_lastFrame == m_ambientFrame) {
+        m_lastFrame = fresh; // the overlay is what is on screen: keep presentLastFrame() pointing at it
+    }
+    m_ambientFrame = std::move(fresh);
+}
+
 void D3DWallpaperRenderer::presentFrame(std::shared_ptr<const QImage> frame) {
     if (!m_initialized || !frame || frame->isNull()) {
         return;
+    }
+    if (frame != m_ambientFrame) {
+        m_videoFrameSeen = true;
     }
     StartupDiagnostics::instance().mark("firstFrameSubmitted");
     // The very first frame is always presented, occluded or not.

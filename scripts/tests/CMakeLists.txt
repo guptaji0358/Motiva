@@ -249,6 +249,20 @@ qt_add_executable(WorkspaceAmbientSinkTests WorkspaceAmbientSinkTests.cpp
 target_include_directories(WorkspaceAmbientSinkTests PRIVATE ../include)
 target_link_libraries(WorkspaceAmbientSinkTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M05-T03): ambient overlay geometry (pure), CPU canvas rasterization used by the
+# renderer hook (QtGui only, no D3D/Win32), and a CPU timing of the canvas build. The renderer hook
+# itself is in D3DWallpaperRenderer and is NOT covered here (needs a live DComp surface).
+qt_add_executable(WorkspaceAmbientOverlayTests WorkspaceAmbientOverlayTests.cpp
+    ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+    ../include/workspace/ambient/AmbientOverlayGeometry.h ../include/workspace/ambient/AmbientOverlayCanvas.h
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceAmbientOverlayTests PRIVATE ../include)
+target_link_libraries(WorkspaceAmbientOverlayTests PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
+
 # Living Workspace (M03-T04): viewport mode controller (independent / connected / hybrid).
 # Zero icon writes on every mode switch (fake IconWriter), in-memory snapshot restore. No Win32.
 qt_add_executable(WorkspaceModeTests WorkspaceModeTests.cpp

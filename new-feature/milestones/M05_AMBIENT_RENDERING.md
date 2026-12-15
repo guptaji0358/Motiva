@@ -56,8 +56,35 @@ the existing wallpaper windows, without changing icon rendering, hit-testing, or
     `WorkspaceAmbientTests` (T01) rebuilt and still `Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted`.
   - Status: **unit tests only, not in the main build.** No Qt GUI, no Win32, no shell writes. `WallpaperManager`,
     `D3DWallpaperRenderer` and `WallpaperWindow` are untouched (T03/T04 still need approval). Not pushed.
-- [ ] **T03 Renderer hook.** Draw scene in the DComp path or as a CPU-composed frame (decide with
-  measurements; record in DECISIONS). No new dependency.
+- [x] **T03 Renderer hook (partly met: no drawing under video).** CPU-composed still frame chosen, DComp path
+  not measured (decision D-019 in DECISIONS). No new dependency. Additive and default-off.
+  - Files: `scripts/include/workspace/ambient/AmbientOverlayGeometry.h` (pure: `overlayIsDrawable`,
+    `clipToSurface`), `scripts/include/workspace/ambient/AmbientOverlayCanvas.h` (QtGui only:
+    `buildAmbientCanvas`, Format_RGB32 background, region outlines, labels), `scripts/include/D3DWallpaperRenderer.h`
+    and `scripts/src/D3DWallpaperRenderer.cpp` (`setAmbientOverlay(shared_ptr<const AmbientScene>)`, render-thread only,
+    `rebuildAmbientFrame()`, hook in `presentFrame()` and `resize()`), `scripts/tests/WorkspaceAmbientOverlayTests.cpp`
+    (target `WorkspaceAmbientOverlayTests`, registered in `scripts/tests/CMakeLists.txt`).
+  - Not touched: `WallpaperManager.h/.cpp` (no forwarding: `WallpaperWindow` owns the renderer and is not in the
+    allowed file list, so the forwarding path belongs to T04), Binary Rain files, `WallpaperWindow`, coordinator.
+  - Default-off: `setAmbientOverlay(nullptr)` with no overlay set only resets two empty pointers; no present, no
+    resize work, no playback change. Attach, Explorer restart and play/pause code paths are unchanged.
+  - Behaviour with a scene: the overlay is presented as a still only while no video frame has been shown
+    (`m_videoFrameSeen`). Once video is shown, the overlay is stored but NOT drawn (limitation, see D-019).
+  - Tests (Qt 6.12.1 mingw1510, Release, offscreen): `WorkspaceAmbientOverlayTests` 12 passed, 0 failed (geometry,
+    null/size guards, background, outline strokes, edge clipping, determinism; plus the timing measurement, see D-019:
+    1920x1080 median 2255 us, 3840x2160 median 7527 us). Full app build `Motiva` 73/73, exit 0, no warnings from
+    `D3DWallpaperRenderer.cpp`.
+  - Regression run, standalone test targets in `scripts/tests` (offscreen, same kit): BinaryRain 26, WebMediaName 29,
+    DesktopScaling 11, VdDesktop 14, VideoPlayerRain 26, BackupHash 12, PlaylistShuffle 17 (all pass); Workspace*
+    suites 386 passed, 0 failed, 5 skipped (WorkspaceConflict; includes the M05 ambient suites 9 + 9 + 12). Exact
+    totals of the runs above: 522 passed, 0 failed from these, 5 skipped, plus PerfIntelligenceTests 1 passed / 1 failed.
+  - `PerfIntelligenceTests`: 1 passed, 1 FAILED in `initTestCase`. Cause: `scripts/tools/mock-perf/make_profiles.py`
+    cannot read `dev_private_key.pem` in this worktree (environment file, not touched by this change). The 88 cases
+    behind it did not run.
+  - NOT RUN, with reasons: `VdWindowTests` (real desktop and OpenGL windows), `OcclusionTests` (shows test windows on
+    the desktop), `NativeBridgeTests` (opt-in Rust build, not built here). Live wallpaper, DComp timing, and visual
+    check of the overlay on a real desktop: NOT RUN, requires T05 approval.
+  - Status: unit tests and build verified; desktop behaviour not verified. Not pushed.
 - [ ] **T04 Coordinator wiring.** Connect per-monitor scene to matching `WallpaperWindow`.
 - [ ] **T05 Regression (R1 + manual).** Set wallpaper video, Binary Rain untouched check, attach/detach,
   Explorer restart. Record.
