@@ -22,6 +22,10 @@
 #ifdef MOTIVA_ENABLE_RUST
 #include "NativeBridge.h"
 #endif
+#ifdef MOTIVA_ENABLE_WORKSPACE
+#include "workspace/ShellWorker.h"
+#include <memory>
+#endif
 
 namespace {
 
@@ -223,6 +227,26 @@ int main(int argc, char* argv[]) {
     }
 #endif
 
+#ifdef MOTIVA_ENABLE_WORKSPACE
+    // Living Workspace (M02) shell worker: created only when the user has opted in
+    // via "workspace/enabled" (default off). Read-only: it is started and stopped
+    // here, and no shell call is made from this file. Position writes are not wired (D-018).
+    std::unique_ptr<motiva::workspace::ShellWorker> shellWorker;
+    {
+        SettingsManager workspaceSettings;
+        if (workspaceSettings.workspaceEnabled()) {
+            auto worker = std::make_unique<motiva::workspace::ShellWorker>();
+            if (worker->startAndWait()) {
+                qInfo() << "[Workspace] ShellWorker started (read-only)";
+                shellWorker = std::move(worker);
+            } else {
+                qWarning() << "[Workspace] ShellWorker could not initialise COM; workspace disabled for this run";
+            }
+        }
+    }
+#endif
+
+    int exitCode = 0;
     try {
         MainWindow window(startMinimized, explorerSelectedFile, explorerPlaylistId, explorerPlaylistFile);
         if (!startMinimized) {
@@ -231,10 +255,19 @@ int main(int argc, char* argv[]) {
         // Everything heavy (media restore, playlist startup, wallpaper
         // re-apply) runs after the complete window is on screen.
         window.beginDeferredStartup();
-        return app.exec();
+        exitCode = app.exec();
     } catch (const std::exception& e) {
         qCritical() << "[Lifecycle] Fatal exception during startup:" << e.what();
         QMessageBox::critical(nullptr, "Motiva", QStringLiteral("Motiva could not start:\n%1").arg(QString::fromUtf8(e.what())));
-        return 1;
+        exitCode = 1;
     }
+
+#ifdef MOTIVA_ENABLE_WORKSPACE
+    // Stop and join the STA thread after the event loop has ended.
+    if (shellWorker) {
+        shellWorker->stopAndJoin();
+        shellWorker.reset();
+    }
+#endif
+    return exitCode;
 }

@@ -197,6 +197,28 @@ set_target_properties(Motiva PROPERTIES
     WIN32_EXECUTABLE TRUE
 )
 
+# Living Workspace (M02): compiled in only when requested. Runtime use is further
+# gated by the "workspace/enabled" setting, which defaults to off, so a default build
+# makes no shell call. The pure engine has no Win32; only the adapters use COM.
+option(MOTIVA_ENABLE_WORKSPACE "Compile the Living Workspace engine and shell adapters" OFF)
+if(MOTIVA_ENABLE_WORKSPACE)
+    target_sources(Motiva PRIVATE
+        scripts/src/workspace/CoordinateEngine.cpp scripts/include/workspace/CoordinateEngine.h
+        scripts/include/workspace/Types.h
+        scripts/src/workspace/WorkspaceModel.cpp scripts/include/workspace/WorkspaceModel.h
+        scripts/src/workspace/WorkspaceStateManager.cpp scripts/include/workspace/WorkspaceStateManager.h
+        scripts/src/workspace/LayoutPersistence.cpp scripts/include/workspace/LayoutPersistence.h
+        scripts/src/workspace/WorkspaceRecoveryManager.cpp scripts/include/workspace/WorkspaceRecoveryManager.h
+        scripts/src/workspace/IdentityResolver.cpp scripts/include/workspace/IdentityResolver.h
+        scripts/src/workspace/ShellStateReconciler.cpp scripts/include/workspace/ShellStateReconciler.h
+        scripts/include/workspace/ShellPort.h
+        scripts/src/workspace/NativeIconPositionController.cpp scripts/include/workspace/NativeIconPositionController.h
+        scripts/src/workspace/ExplorerLifecycleMonitor.cpp scripts/include/workspace/ExplorerLifecycleMonitor.h
+        scripts/src/workspace/NativeDesktopPort.cpp scripts/include/workspace/NativeDesktopPort.h
+        scripts/src/workspace/ShellWorker.cpp scripts/include/workspace/ShellWorker.h)
+    target_compile_definitions(Motiva PRIVATE MOTIVA_ENABLE_WORKSPACE)
+endif()
+
 # Per-monitor DPI awareness declared via manifest so physical-pixel window
 # placement on multiple monitors with different scale factors is correct.
 if(MSVC)

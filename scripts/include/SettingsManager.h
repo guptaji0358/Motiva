@@ -74,6 +74,11 @@ public:
     bool backupEnabled() const;
     void setBackupEnabled(bool enabled);
 
+    // Living Workspace (M02-T07): gate for every shell read/write of the workspace
+    // engine. OFF by default; when off, no shell call is made (key "workspace/enabled").
+    bool workspaceEnabled() const;
+    void setWorkspaceEnabled(bool enabled);
+
     // --- Notifications (see NotificationManager) ---
     // In-app toasts and Windows desktop notifications are independent
     // channels; the five category switches below apply to both. Defaults:

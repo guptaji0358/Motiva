@@ -40,12 +40,12 @@ reconciler that compares desired layout with shell snapshots — without yet man
   Tests: round trip, negative origin, 150 % scale, rounding, bounds clamp (positions outside bounds are clamped, never passed through).
 - [x] **T02 Workspace model + state manager.** DONE (committed 8c367a1 on detached HEAD, worktree `friendly-herschel-53d2d7`), WorkspaceModelTests 19/19 PASS. Add/remove/move item, region placeholder. Change signals.
 - [x] **T03 Layout persistence.** Save/load JSON, checksum, schema version, atomic replace. DONE (committed 3f9e794), WorkspacePersistenceTests 23/23 PASS.
-  Tests: fault-injection list (TEST §4) — audit not yet done.
+  Tests: fault-injection list (TEST §4) — audit done 2026-12-13, see "M02-T07 finish".
 - [x] **T04 Recovery manager.** Quarantine, last-known-good, backup rotation (10), migration hook. DONE (committed 0c485c1), WorkspaceRecoveryTests 12/12 PASS.
-- [ ] **T05 Identity resolver.** Normalized key, rename candidates. Tests: unicode, commas, quotes, dupes.
-- [x] **T06 Reconciler (pure).** DONE (commit 5b3520c on branch `Claude/m02-t06-reconciler`), WorkspaceReconcileTests 15/15 PASS. `reconcile()` producing `ReconcilePlan`. Tests: all rows of the
+- [x] **T05 Identity resolver.** Normalized key, rename candidates. Tests: unicode, commas, quotes, dupes. DONE (commit 0173ddb on `Claude/m02-continue-e8fa13`), WorkspaceIdentityTests 25/25 PASS.
+- [x] **T06 Reconciler (pure).** DONE (commit 5b3520c, now 72b8119 on `Claude/m02-continue-e8fa13`), WorkspaceReconcileTests 15/15 PASS. `reconcile()` producing `ReconcilePlan`. Tests: all rows of the
   PERSISTENCE §3 table.
-- [~] **T07 Shell adapters in production form.** Provider on STA thread; controller with verify; PARTIAL 2026-12-12 (commit 40801b3, branch `Claude/m02-t07-shell-adapters`): port, controller, lifecycle monitor, native adapter compiled; WorkspaceShellAdapterTests 18/18 PASS. NOT DONE: I1 read-only run on the real desktop, SettingsManager `workspace/enabled` wiring, app CMake wiring, STA worker thread.
+- [x] **T07 Shell adapters in production form.** Provider on STA thread; controller with verify. Code: fbcd67e on `Claude/m02-continue-e8fa13` (adapters from 40801b3). WorkspaceShellAdapterTests 18/18 PASS. Finish (2026-12-13, branch `Claude/m02-t07-finish-wiring` from 4598160): `workspace/enabled` (default off) gates a `ShellWorker` started in `scripts/main/main.cpp` under `#ifdef MOTIVA_ENABLE_WORKSPACE`; stopped with `stopAndJoin()` after `app.exec()`. Read-only: no `snapshot()` or write call is made from main.cpp. Verified: Motiva builds with the option ON and OFF; seven suites 124/124 PASS (see section below). NOT RUN: ShellWorker started on the real desktop (no read-only run with the flag enabled); DPI/second monitor.
   lifecycle monitor on `TaskbarCreated`. Gated behind `workspace/enabled`. Test: I1 read-only run recorded.
   Writes only visible positions (`SelectAndPositionItems`, `SVSI_POSITIONITEM`). Verify must accept grid-snapped results and report them (M01 T05).
   Explorer restart is a reconcile trigger; positions are not assumed retained (M01 T06/T07).
@@ -134,3 +134,55 @@ Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms
 
 - Covered: round trip (100 %, 150 %), negative origin, 150 % scale, half-away-from-zero rounding, clamp in both directions, configurable bounds, int saturation, invalid-config sanitising.
 - Not covered yet: T02+ (model, persistence), DPI other than 150 %, real desktop (not touched).
+
+## M02 consolidation and T07 finish (2026-12-12)
+- Consolidated T01-T07 onto `Claude/m02-continue-e8fa13` (cut from bb72693 = tip of `feat/occlusion-shuffle-native`): cherry-picks 43cd24b, 5dfa625, d76721a, ad74211, 0173ddb, 72b8119, fbcd67e. One conflict (scripts/tests/CMakeLists.txt, T04 vs T05 target blocks), resolved by keeping both blocks. Other branches untouched.
+- Tests (Qt 6.12.1 mingw_64, GCC 15.1.0, Debug, Ninja, built in scratch dir): WorkspaceCoordinateTests 12/12, WorkspaceModelTests 19/19, WorkspacePersistenceTests 23/23, WorkspaceRecoveryTests 12/12, WorkspaceIdentityTests 25/25, WorkspaceReconcileTests 15/15, WorkspaceShellAdapterTests 18/18. Total 124 passed, 0 failed, 0 skipped.
+- Note: test executables are WIN32 GUI binaries, so stdout is empty; use `-o <file>,txt`.
+- T07 code: SettingsManager `workspace/enabled` (default false). CMake option `MOTIVA_ENABLE_WORKSPACE` (default OFF) adds the workspace sources and defines MOTIVA_ENABLE_WORKSPACE. `ShellWorker` (scripts/src/workspace/ShellWorker.cpp) is a QThread that calls CoInitializeEx(COINIT_APARTMENTTHREADED) before creating NativeDesktopPort; snapshot() is marshalled onto it. Read-only. No writes.
+- Verification: `-Wall -Wextra` syntax check clean for ShellWorker.cpp, NativeDesktopPort.cpp, NativeIconPositionController.cpp, ExplorerLifecycleMonitor.cpp; SettingsManager.cpp syntax clean. Full Motiva link NOT RUN. ShellWorker runtime NOT RUN (would be a desktop read; not started without a call site).
+- M02 spec has no T08 or T09 task definitions. Nothing was recorded for them. The DPI and second-monitor check (T09 in M01 numbering) remains NOT RUN, per PROGRESS.md.
+- Real-desktop writes: none in this session (D-018).
+
+## M02-T07 finish: runtime wiring and build check (2026-12-13)
+- Branch `Claude/m02-t07-finish-wiring` cut from 4598160 (`Claude/m02-continue-e8fa13`). The worktree's prior branch had no M02 code.
+- Wiring: `scripts/main/main.cpp` creates a `motiva::workspace::ShellWorker` only when `SettingsManager::workspaceEnabled()` is true, inside `#ifdef MOTIVA_ENABLE_WORKSPACE`. Default builds have no reference to it. Worker is stopped with `stopAndJoin()` after `app.exec()` returns. No `snapshot()`, `writePosition` or other shell call is made from main.cpp.
+- Build (Qt 6.12.1 mingw_64, GCC 15.1.0, Ninja, Release, scratch dir `C:/Users/lenovo/AppData/Local/Temp/claude/m02build`, outside the repo):
+  - ON: `cmake -S . -B <scratch>/on -G Ninja -DCMAKE_PREFIX_PATH=C:/Qt/6.12.1/mingw_64 -DCMAKE_CXX_COMPILER=C:/Qt/Tools/mingw1510_64/bin/g++.exe -DCMAKE_BUILD_TYPE=Release -DMOTIVA_ENABLE_WORKSPACE=ON`, then `cmake --build . --target Motiva`. Result: exit 0, `[84/84] Linking CXX executable Motiva.exe`.
+  - OFF: same with `-DMOTIVA_ENABLE_WORKSPACE=OFF`. Result: exit 0, `[73/73] Linking CXX executable Motiva.exe`.
+  - Warnings from existing code (e.g. QtConcurrent `run` template) were printed; no errors. CMake warned that `third_party/rclone/rclone.exe` is missing (pre-existing, not a build failure).
+- Suites: standalone project `scripts/tests` configured in scratch dir (`-DCMAKE_PREFIX_PATH=C:/Qt/6.12.1/mingw_64`), built, then run with `-o <file>,txt` and `PATH` including `C:/Qt/6.12.1/mingw_64/bin` (without it the executables exit 127, missing DLLs).
+  - WorkspaceCoordinateTests 12 passed, WorkspaceModelTests 19, WorkspacePersistenceTests 23, WorkspaceRecoveryTests 12, WorkspaceIdentityTests 25, WorkspaceReconcileTests 15, WorkspaceShellAdapterTests 18. Total 124 passed, 0 failed, 0 skipped.
+- Desktop: NOT RUN. The flagged worker has not been started on a real desktop. No read-only run and no write (D-018).
+- Not verified: runtime behaviour of the wired worker on a machine with `workspace/enabled=true`; ON build is not a link-time test of the feature.
+- M02 spec has no T08 or T09 task definitions. None were invented or recorded as done.
+
+## M02 incomplete-items closure (2026-12-13)
+- Fault-injection gaps listed as deferred to T07 are now covered by `WorkspaceShellAdapterTests`: shell not ready (`notReadyAbortsBatch`), E_ACCESSDENIED (`accessDeniedCountsAsFailure`), verify mismatch (`mismatchWithoutGridIsVerifyMismatch`, `unknownReadBackIsVerifyMismatch`), batch abort threshold (`threeFailuresAbortRestOfBatch`).
+- Disk-full (previously partial): added `WorkspacePersistenceTests::unwritableTempReportsWriteErrorAndKeepsTarget`, which blocks the temp path with a directory and expects `TempWriteError` with the target unchanged. This is a real write-error path, not an injected fault. A genuine full-disk condition is still not simulated.
+- Totals after this change: WorkspacePersistenceTests 24/24, all seven suites 125 passed, 0 failed.
+- Still NOT RUN: real-desktop run with the flag on; DPI and second-monitor checks. No T08/T09 definitions exist in the spec.
+
+## M02-T07 flagged desktop run (2026-12-13)
+- Build: commit 9dc59b6 exported to scratch (outside repo), CMake Ninja, Qt 6.12.1 MinGW, GCC 15.1.0, `MOTIVA_ENABLE_WORKSPACE=ON`: `[84/84] Linking Motiva.exe`.
+- Setup: closed the running Motiva (user approved); set `HKCU\Software\Motiva\Motiva\workspace\enabled` = `true` (was absent, default off); removed after the run, confirmed absent.
+- Run: two launches, each about 40 s, no crash, process alive while observed. Scratch app closed; original Motiva not restarted.
+- Result: worker start NOT CONFIRMED. `%TEMP%\Motiva.log` and captured stdout/stderr contain no `[Workspace]` or `ShellWorker` line (qInfo may not reach the file log). Code path requires `workspaceEnabled()` true, which reads the same registry key.
+- Side effect seen in log: normal startup `RefreshDesktopBackground` re-applied Explorer's wallpaper. No worker write was made.
+- Still NOT RUN: DPI and second-monitor checks (one monitor, 125 % scale, 1920x1080 native); real full-disk simulation.
+
+## M02 full-disk test (2026-12-13)
+- Method: elevated script `fulldisk-test.ps1` (scratch, outside repo) created an 8 MB NTFS virtual disk, mounted it as Z:, filled it with `fulldisk_harness.exe` (real write failure, no injected fault), ran `saveLayoutFile` on a 20,000-item snapshot, freed space, saved again, then detached and deleted the virtual disk. Real drives were not filled.
+- Run 1: FAIL in the harness setup, not the save code. Leftover space (about 20 KB) fit a 200-item save, which returned Ok. Harness changed to a larger snapshot.
+- Run 2 (final): `save_on_full=TempWriteError`, `target_unchanged=1`, `save_after_free=Ok`, `RESULT=PASS`, harness exit 0.
+- Scope: `LayoutPersistence` write-error path on a real full volume. Not a full-app test under a full disk.
+- Still NOT RUN: DPI and second-monitor checks.
+
+## M02 DPI run at 150 % (2026-12-13)
+- Display scale set by the user to 150 % (Windows Settings). Verified read-only: LOGPIXELSX 144 (150 %), single monitor, logical 1280x720 from 1920x1080 native.
+- Flagged build (commit 9dc59b6, `MOTIVA_ENABLE_WORKSPACE=ON`) ran once, about 40 s, temporary `workspace/enabled=true`, then removed. Log line: `[Workspace] ShellWorker started (read-only)`. No crash. Scratch app closed.
+- Note: the 125 % run (earlier) did not log that line; the cause is not established.
+- Scope: one scale, one monitor. Still NOT RUN: 100 % scale, second monitor. Scale not yet restored to 125 %.
+
+## M02 final regression run (2026-12-13)
+- Commit 40abd3e, scratch build of `scripts/tests` (Qt 6.12.1 MinGW, GCC 15.1.0, Release). Seven workspace suites: 125 passed, 0 failed, 0 skipped (Coordinate 12, Model 19, Persistence 24, Recovery 12, Identity 25, Reconcile 15, ShellAdapter 18).

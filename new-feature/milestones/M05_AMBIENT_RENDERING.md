@@ -29,7 +29,20 @@ the existing wallpaper windows, without changing icon rendering, hit-testing, or
   `WallpaperWindow` (sink wiring only).
 
 ## Exact tasks
-- [ ] **T01 AmbientSceneEngine (pure).** Scene from viewport + regions + monitor geometry. Tests.
+- [x] **T01 AmbientSceneEngine (pure).** Scene from viewport + regions + monitor geometry. Tests.
+  - Files: `scripts/include/workspace/ambient/AmbientSceneEngine.h`, `scripts/src/workspace/ambient/AmbientSceneEngine.cpp`,
+    `scripts/tests/WorkspaceAmbientTests.cpp` (registered in `scripts/tests/CMakeLists.txt` as target `WorkspaceAmbientTests`).
+  - Output per monitor: `AmbientScene` with the visible rect in workspace units, and each intersecting region as
+    `{id, label, outline}`. Outline is in monitor-local pixels: `(wx - view.x) * zoom`, edges rounded with `std::lround`,
+    clipped to the view. Regions touching the view only at an edge are absent. A monitor with no viewport record gives an
+    empty scene (`hasViewport == false`), not an error. Labels are copied unchanged.
+  - Verified: Qt 6.12.1 MinGW kit build of `WorkspaceAmbientTests` only, run with QTest. Result: 7 test functions
+    (regionFullyInsideViewIsNotClipped, regionPartlyVisibleIsClippedToView, regionClippedOnFarEdgeKeepsOnlyVisiblePart,
+    regionOutsideAllViewsIsAbsent, monitorWithoutRecordGivesEmptyScene, buildScenesCoversEveryMonitorOnce,
+    labelPassesThroughUnchanged). QTest totals: `Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted`
+    (the 9 = 7 test functions + initTestCase + cleanupTestCase).
+  - Status: **unit tests only, not in the main build.** No drawing, no Qt GUI, no Win32, no changes to
+    `WallpaperManager` or `D3DWallpaperRenderer`. Not pushed.
 - [ ] **T02 Sink interface and null sink.** Tests that null sink = current behaviour.
 - [ ] **T03 Renderer hook.** Draw scene in the DComp path or as a CPU-composed frame (decide with
   measurements; record in DECISIONS). No new dependency.

@@ -89,3 +89,31 @@ Each task has a status line in its milestone file. This table summarises them.
 - T07 shell adapters: PARTIAL, 40801b3 on `Claude/m02-t07-shell-adapters`, 18/18 PASS. I1 read-only run done (zero writes, log research/logs/i1-readonly-2026-12-12.log). Flag wiring not done.
 - T06 reconciler: 5b3520c on `Claude/m02-t06-reconciler`, 15/15 PASS.
 - Still open: T05 in progress in another session (`modest-haibt-67c7a4`).
+
+## M02 consolidation and T07 (2026-12-12)
+- T01-T07 consolidated on `Claude/m02-continue-e8fa13`. Workspace suites: 124 passed, 0 failed (7 suites). Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 consolidation and T07 finish".
+- T07 done (2026-12-13): `workspace/enabled` (default off) gates a read-only `ShellWorker` started from `main.cpp` under `MOTIVA_ENABLE_WORKSPACE`, stopped on exit. Motiva builds with the option ON (84 steps) and OFF (73 steps), Qt 6.12.1 / GCC 15.1.0. Suites 124/124 PASS. Desktop run with the flag on: NOT RUN.
+- T08/T09: no M02 task definitions exist in the milestone spec. Nothing recorded as done. DPI and second monitor: NOT RUN.
+- No real-desktop writes (D-018).
+
+## M02-T07 finish (2026-12-13)
+- Branch `Claude/m02-t07-finish-wiring` (from 4598160). Startup wiring, build check and seven suites verified; details in `milestones/M02_SPATIAL_ENGINE.md`, section "M02-T07 finish".
+- Builds: workspace ON and OFF both link `Motiva.exe`. Suites: 124 passed, 0 failed.
+- T08/T09: still no M02 task definitions in the spec; none recorded. DPI and second monitor: NOT RUN.
+- No real-desktop writes or reads in this session (D-018).
+
+## M02 incomplete-items closure (2026-12-13)
+- Deferred fault-injection cases closed by existing shell adapter tests. Disk-full partial closed with a real temp-write-error test. Seven suites: 125 passed, 0 failed. Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 incomplete-items closure".
+- Still NOT RUN: flagged worker on the real desktop; DPI and second-monitor checks.
+
+## M02-T07 flagged desktop run (2026-12-13)
+- Flagged build (ON, 84 steps) ran twice on the real desktop, about 40 s each, with `workspace/enabled` set temporarily and then removed. No crash. Worker start NOT CONFIRMED (no `[Workspace]` line in logs). Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02-T07 flagged desktop run".
+- Still NOT RUN: DPI and second-monitor checks; real full-disk simulation.
+
+## M02 full-disk test (2026-12-13)
+- Real full-disk run on an 8 MB virtual NTFS volume: `saveLayoutFile` returned TempWriteError, target unchanged, save after freeing space Ok. PASS. Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 full-disk test".
+- Still NOT RUN: DPI and second-monitor checks.
+
+## M02 DPI run at 150 % (2026-12-13)
+- Flagged build at 150 % scale: `ShellWorker started (read-only)` logged, no crash. Details: `milestones/M02_SPATIAL_ENGINE.md`, section "M02 DPI run at 150 %".
+- Still NOT RUN: 100 % scale and second-monitor checks.

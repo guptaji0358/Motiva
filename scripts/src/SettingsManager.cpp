@@ -151,6 +151,13 @@ void SettingsManager::setBackupEnabled(bool enabled) {
     m_settings.setValue("backup/enabled", enabled);
 }
 
+bool SettingsManager::workspaceEnabled() const {
+    return m_settings.value("workspace/enabled", false).toBool();
+}
+void SettingsManager::setWorkspaceEnabled(bool enabled) {
+    m_settings.setValue("workspace/enabled", enabled);
+}
+
 bool SettingsManager::wasWallpaperActive() const {
     return m_settings.value("app/wasWallpaperActive", false).toBool();
 }
