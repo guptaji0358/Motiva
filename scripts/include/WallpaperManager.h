@@ -15,6 +15,12 @@
 #include "WindowsDesktopWallpaper.h"
 #include "RecoveryState.h"
 #include "OcclusionMonitor.h"
+#ifdef MOTIVA_ENABLE_WORKSPACE
+#include "workspace/viewport/MonitorTopologyManager.h"
+#include "workspace/viewport/MonitorViewportManager.h"
+#include "workspace/organization/SpatialRegionManager.h"
+#include "workspace/ambient/WorkspaceVisualCoordinator.h"
+#endif
 
 enum class MonitorSelection {
     All,
@@ -196,6 +202,15 @@ private:
     // Opt-in video telemetry lifecycle (in-memory tokens only); see VideoApplyTelemetry.h.
     VideoApplyTelemetry m_videoTelemetry;
     std::vector<std::unique_ptr<WallpaperWindow>> m_windows;
+#ifdef MOTIVA_ENABLE_WORKSPACE
+    // M05-T04 ambient wiring. Built in rebuildWindows(); only wireAmbientLayer() creates the
+    // coordinator, and only when workspace/ambientEnabled is set. Reset in teardownWindows().
+    std::vector<std::pair<motiva::workspace::viewport::ScreenInfo, WallpaperWindow*>> m_ambientTargets;
+    std::unique_ptr<motiva::workspace::viewport::MonitorViewportManager> m_ambientViewports;
+    std::unique_ptr<motiva::workspace::organization::SpatialRegionManager> m_ambientRegions;
+    std::unique_ptr<motiva::workspace::ambient::WorkspaceVisualCoordinator> m_ambientCoordinator;
+    void wireAmbientLayer();
+#endif
     UINT m_taskbarCreatedMessage = 0;
     // Registry-change watch on HKCU\Control Panel\Desktop - see constructor.
     HKEY m_desktopKey = nullptr;

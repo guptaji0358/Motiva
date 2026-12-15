@@ -1,0 +1,13 @@
+********* Start testing of WorkspaceAmbientSinkTests *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 15.1.0), windows 11
+PASS   : WorkspaceAmbientSinkTests::initTestCase()
+PASS   : WorkspaceAmbientSinkTests::nullSinkAcceptsEveryCall()
+PASS   : WorkspaceAmbientSinkTests::nullSinkDoesNotChangeTheScene()
+PASS   : WorkspaceAmbientSinkTests::countingFakeCountsCalls()
+PASS   : WorkspaceAmbientSinkTests::nullSinkGivesSameEngineOutputAsNoSink()
+PASS   : WorkspaceAmbientSinkTests::nullSinkGivesSameCallsToOtherComponentsAsNoSink()
+PASS   : WorkspaceAmbientSinkTests::sequenceContainsAnUnplugRemoval()
+PASS   : WorkspaceAmbientSinkTests::countingFakeSeesExpectedCallsForSequence()
+PASS   : WorkspaceAmbientSinkTests::cleanupTestCase()
+Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 5ms
+********* Finished testing of WorkspaceAmbientSinkTests *********
