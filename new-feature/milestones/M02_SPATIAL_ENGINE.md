@@ -1,6 +1,6 @@
 # M02 — Global spatial workspace engine
 
-**Status:** unblocked 2026-12-12 (G1 closed, D-011 bounded workspace). Implementation not started. First task: T01.
+**Status (2026-12-16):** T01-T07 done. 100 % scale and second-monitor checks NOT RUN. See PROGRESS.md.
 
 ## Objective
 Build the workspace model, pure coordinate mathematics, layout persistence with recovery, and a

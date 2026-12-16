@@ -1,6 +1,6 @@
 # M06 — Reliability, compatibility and release
 
-**Status:** not started. Blocked by M01–M05.
+**Status:** not started. Waiting on M05 (T05, T06) to be done or descoped.
 
 ## Objective
 Prove the feature survives the failure list in the brief, measure performance, document compatibility,

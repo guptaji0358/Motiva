@@ -1,6 +1,6 @@
 # M04 — Organization engine
 
-**Status:** not started. Blocked by M02; viewport-aware placement also needs M03.
+**Status (2026-12-16):** T01-T07 done; T08 partial (region live test NOT RUN, conflict observed only). G4 closed on fallback 2026-12-15: free placement only.
 
 ## Objective
 Free positioning, visual region model, smart groups with atomic-as-possible group moves, optional

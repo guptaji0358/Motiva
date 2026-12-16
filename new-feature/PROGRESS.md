@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-16.
 
 ## Overall status
 
@@ -8,8 +8,8 @@ Last updated: 2026-12-12.
 |---|---|---|
 | Architecture planning and documentation | **done** (this pass) | Files in `new-feature/` |
 | M01 Native icon PoC | **done** (2026-12-12). Gate G1 closed: bounded workspace (D-011). T09 outstanding. | research/EXPERIMENT_LOG.md, research/logs/ |
-| M02 – M06 | not started | — |
-| Any production code for this feature | **none** | `git status` shows no change under `scripts/` for this feature |
+| M02 – M06 | M02–M04 done with some live checks NOT RUN; M05 partial (T01–T04); M06 not started | Task status table below, milestone files |
+| Any production code for this feature | **present, default-off or not wired** | M02–M05 commits are on `origin/main` |
 
 Rule: a task is `done` only with recorded evidence (command output or user confirmation). Documentation
 is not implementation.
@@ -33,8 +33,8 @@ is not implementation.
 
 ## Next unblocked task
 
-**M02-T01 — Value types and coordinate engine (pure).** See `milestones/M02_SPATIAL_ENGINE.md`.
-M02 is unblocked by G1 (D-011). Do not start implementation until the M02 milestone and ROADMAP are consistent (done 2026-12-12). Writes to the real desktop still require approval (D-018).
+**M05-T05 — live regression** (needs user approval for the real-desktop run, D-018), then M05-T06. M06 follows M05.
+Writes to the real desktop still require approval (D-018).
 
 ## Task status (M01–M06)
 
@@ -42,18 +42,17 @@ Each task has a status line in its milestone file. This table summarises them.
 
 | Milestone | Tasks | Done | Blocked |
 |---|---|---|---|
-| M01 | 10 | 0 | 0 |
-| M02 | 7 | 0 | M01 gate G1 |
-| M03 | 7 | 0 | M02 |
-| M04 | 8 | 0 | M02 |
-| M05 | 6 | 4 on unmerged branches (T01-T04, unit tests); T05 partial, T06 not run | G3 and G4 not met; T05/T06 need approval (D-018) |
-| M06 | 7 | 0 | M01–M05 |
+| M01 | 10 | Closed on fallback (T01, T02, T03, T08 PASS; T05–T07 FAIL; T09 NOT RUN) | — |
+| M02 | 7 | 7 (100 % scale and second-monitor checks NOT RUN) | — |
+| M03 | 7 | 6, T07 partial (unplug and primary change NOT RUN) | — |
+| M04 | 8 | 7, T08 partial (region NOT RUN, conflict observed only); G4 closed on fallback | — |
+| M05 | 6 | 4 (T01-T04, unit tests, on `origin/main`); T05 partial, T06 not run | T05/T06 need approval (D-018); overlay under video open (D-019) |
+| M06 | 7 | 0 | M05 |
 
 ## Open decisions waiting on the user
 
-- Q-04 independent viewport meaning (D-012)
-- Q-05 bounded workspace as fallback (D-011)
-- Permission to run M01 experiments on the real desktop (D-018)
+- Overlay under video (D-019)
+- Approval for the M05-T05 and T06 real-desktop runs (D-018)
 
 ## M01 result and Gate G1 recommendation (2026-12-12)
 - T01 PASS, T02 PASS (24 items), T03 PASS (auto-arrange OFF, align-to-grid ON), T08 PASS (own items removed).
@@ -136,3 +135,7 @@ Each task has a status line in its milestone file. This table summarises them.
 - **G4 closed on fallback (user answer):** accepted "free placement only". Regions and group move stay test-only; the region live test (I2 scenario 2) remains NOT RUN and is not approved.
 - M05 T05 and T06 remain blocked by D-018 (real-desktop tests need explicit approval per run) and by D-019 (overlay under video). Not approved yet.
 - Next M05 step: merging the M05 branches into this line, which the user has not yet decided.
+
+## Merge status correction (2026-12-16)
+- The M05 commits (`708e205`, `5908cac`, `d6ef7f4`, `3c02928`, `765c506`) are ancestors of `origin/main` (checked with `git merge-base --is-ancestor`). "Unmerged" and "merging not yet decided" in the dated sections above are historical.
+- Status correction only. No tests were run.

@@ -1,7 +1,6 @@
 # M05 — Ambient visual rendering
 
-**Status (2026-12-15):** T01-T04 implemented on unmerged branches (unit tests only); T05 partial; T06 not run. Gates G3 and G4 not met. Blocked: T05/T06 need approval (D-018). See PROGRESS.md "M05 state reconciliation". Original note: blocked by M03 and M04. The pure scene
-engine may start after M02.
+**Status (2026-12-16):** T01-T04 implemented (unit tests only), commits on `origin/main`; T05 partial; T06 not run. G3 closed, G4 closed on fallback (2026-12-15). T05/T06 need approval (D-018); overlay under video open (D-019).
 
 ## Objective
 Draw the workspace ambient layer (backgrounds, region outlines, labels) behind the native icons using
