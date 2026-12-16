@@ -24,7 +24,9 @@ InteractionResult IconInteractionBridge::observe(const std::vector<ShellItemSnap
 
     // Index the model by key once per call. Items with an empty key cannot be matched.
     std::map<std::string, const WorkspaceItem*> byKey;
-    for (const WorkspaceItem& item : m_model.items()) {
+    // items() returns by value: the vector must outlive byKey, which points into it.
+    const std::vector<WorkspaceItem> modelItems = m_model.items();
+    for (const WorkspaceItem& item : modelItems) {
         if (!item.key.empty() && byKey.count(item.key) == 0) {
             byKey.emplace(item.key, &item);
         }
