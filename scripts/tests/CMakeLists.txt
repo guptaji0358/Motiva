@@ -335,6 +335,13 @@ qt_add_executable(WorkspaceRecoveryTests WorkspaceRecoveryTests.cpp
 target_include_directories(WorkspaceRecoveryTests PRIVATE ../include)
 target_link_libraries(WorkspaceRecoveryTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M06-T05): upgrade drill, older-schema file through the migration hook.
+qt_add_executable(WorkspaceUpgradeDrillTests WorkspaceUpgradeDrillTests.cpp
+    ../src/workspace/WorkspaceRecoveryManager.cpp ../src/workspace/LayoutPersistence.cpp
+    ../src/workspace/WorkspaceModel.cpp ../src/workspace/CoordinateEngine.cpp)
+target_include_directories(WorkspaceUpgradeDrillTests PRIVATE ../include)
+target_link_libraries(WorkspaceUpgradeDrillTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T05): identity keys (normalized parsing name + type) and rename candidates. Pure, no Win32.
 qt_add_executable(WorkspaceIdentityTests WorkspaceIdentityTests.cpp
     ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
