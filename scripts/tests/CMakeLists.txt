@@ -386,3 +386,12 @@ qt_add_executable(WorkspaceSoakTool soak/WorkspaceSoakTool.cpp ${WS_SOAK_CORE}
     ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
 target_include_directories(WorkspaceSoakTool PRIVATE ../include .)
 target_link_libraries(WorkspaceSoakTool PRIVATE Qt6::Core ole32 oleaut32 shell32 shlwapi uuid)
+
+# Living Workspace (M06-T02): corruption drill (truncation, bit flips, wrong schema, file locks, read-only folder). Temp dirs only.
+qt_add_executable(WorkspaceCorruptionTests WorkspaceCorruptionTests.cpp
+    ../src/workspace/WorkspaceRecoveryManager.cpp ../include/workspace/WorkspaceRecoveryManager.h
+    ../src/workspace/LayoutPersistence.cpp ../include/workspace/LayoutPersistence.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceCorruptionTests PRIVATE ../include)
+target_link_libraries(WorkspaceCorruptionTests PRIVATE Qt6::Core Qt6::Test)
