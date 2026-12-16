@@ -85,6 +85,9 @@ LIAS runs. LIAS `deploy-local` does not copy `motiva_native.dll`.
 
 `BackupHashTests` (`Sha256` and `LocalBackupProvider`): 12 passed, run alone 2026-11-27, not in the totals.
 
+Workspace scale benchmark (M06-T03, not a test suite): `pwsh scripts/tests/scale-bench/run.ps1`, standalone CMake project;
+results and caveats in `new-feature/research/m06-t03-scale.md` (run 2026-12-16).
+
 Not covered: Settings UI, preview UI, desktop attach, real CPU/GPU cost. Browser extension:
 `node --test scripts/extension/tests`. Qt kit is `C:\Qt\6.12.0\mingw_64` (`D:\Apps\Qt6` is gone).
 
