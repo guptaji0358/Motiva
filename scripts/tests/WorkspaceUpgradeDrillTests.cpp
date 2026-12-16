@@ -297,7 +297,6 @@ void WorkspaceUpgradeDrillTests::originalBytesSurviveMigrateThenSave()
     const RecoveryLoadResult r = m_mgr->load();
     QVERIFY(anyFileHolds(m_dir->path(), m_old));
     QCOMPARE(static_cast<int>(m_mgr->save(r.snapshot)), static_cast<int>(SaveStatus::Ok));
-    QEXPECT_FAIL("", "GAP: first save after a migration destroys the only copy of the old file", Abort);
     QVERIFY(anyFileHolds(m_dir->path(), m_old));
 }
 
@@ -318,7 +317,6 @@ void WorkspaceUpgradeDrillTests::saveOfInvalidMigrationResultKeepsCurrentFile()
     LayoutSnapshot invalid;
     invalid.items = {LayoutItem{"same", WorkspacePoint{1, 1}}, LayoutItem{"same", WorkspacePoint{2, 2}}};
     QVERIFY(m_mgr->save(invalid) != SaveStatus::Ok);
-    QEXPECT_FAIL("", "GAP: save() verifies only after the swap, so a CommitError has already replaced current", Abort);
     QCOMPARE(readAll(m_mgr->currentPath()), m_old);
 }
 
