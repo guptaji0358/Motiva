@@ -1,0 +1,20 @@
+********* Start testing of WorkspaceVisualCoordinatorTests *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 15.1.0), windows 11
+PASS   : WorkspaceVisualCoordinatorTests::initTestCase()
+PASS   : WorkspaceVisualCoordinatorTests::noSinkBoundMakesNoCalls()
+PASS   : WorkspaceVisualCoordinatorTests::nullSinkBoundMatchesNoSink()
+PASS   : WorkspaceVisualCoordinatorTests::routesEachSceneToItsMonitor()
+PASS   : WorkspaceVisualCoordinatorTests::routingIgnoresListOrder()
+PASS   : WorkspaceVisualCoordinatorTests::unmatchedMonitorIsSkipped()
+PASS   : WorkspaceVisualCoordinatorTests::unboundSinkGetsNoFurtherCalls()
+PASS   : WorkspaceVisualCoordinatorTests::matchingIsExactAndCaseSensitive()
+PASS   : WorkspaceVisualCoordinatorTests::rebindingReplacesSink()
+PASS   : WorkspaceVisualCoordinatorTests::nullSinkBindingIsUnbinding()
+PASS   : WorkspaceVisualCoordinatorTests::monitorLeavingListGetsRemoveSceneOnce()
+PASS   : WorkspaceVisualCoordinatorTests::removeSceneNotSentForUnboundMonitor()
+PASS   : WorkspaceVisualCoordinatorTests::duplicateSceneInOnePassDeliveredOnce()
+PASS   : WorkspaceVisualCoordinatorTests::repeatedPassesReplaceNotDuplicate()
+PASS   : WorkspaceVisualCoordinatorTests::emptyPassRemovesEveryPreviouslyDeliveredMonitor()
+PASS   : WorkspaceVisualCoordinatorTests::cleanupTestCase()
+Totals: 16 passed, 0 failed, 0 skipped, 0 blacklisted, 8ms
+********* Finished testing of WorkspaceVisualCoordinatorTests *********

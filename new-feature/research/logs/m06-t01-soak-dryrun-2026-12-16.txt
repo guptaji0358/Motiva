@@ -1,0 +1,75 @@
+# M06-T01 WorkspaceSoakTests, 2026-12-16, Qt 6.12.1 mingw1510 Release, QT_QPA_PLATFORM=offscreen
+********* Start testing of WorkspaceSoakTests *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 15.1.0), windows 11
+PASS   : WorkspaceSoakTests::initTestCase()
+PASS   : WorkspaceSoakTests::cleanRun100x50()
+PASS   : WorkspaceSoakTests::driftIsRecovered()
+PASS   : WorkspaceSoakTests::driftWithGridSnapIsRecovered()
+PASS   : WorkspaceSoakTests::notReadyOnceIsRecorded()
+PASS   : WorkspaceSoakTests::notReadyRepeatedlyAborts()
+PASS   : WorkspaceSoakTests::restartFailuresAbort()
+PASS   : WorkspaceSoakTests::lostTestItemAbortsAndIsReported()
+PASS   : WorkspaceSoakTests::foreignMoveAbortsAndIsRestored()
+PASS   : WorkspaceSoakTests::recoveryFailingAborts()
+PASS   : WorkspaceSoakTests::stopFileAbortsAndStillCleansUp()
+PASS   : WorkspaceSoakTests::autoArrangeAbortsBeforeAnything()
+PASS   : WorkspaceSoakTests::tooFewCellsAbortsBeforeAnything()
+PASS   : WorkspaceSoakTests::partialCreateStillCleansUp()
+PASS   : WorkspaceSoakTests::cleanupRemovesOnlyOwnItems()
+PASS   : WorkspaceSoakTests::layoutAvoidsUserItemsAndStaysVisible()
+PASS   : WorkspaceSoakTests::neverWritesUnknownKeys()
+PASS   : WorkspaceSoakTests::reportJsonHasCounts()
+PASS   : WorkspaceSoakTests::cleanupTestCase()
+Totals: 19 passed, 0 failed, 0 skipped, 0 blacklisted, 9ms
+********* Finished testing of WorkspaceSoakTests *********
+
+# WorkspaceSoakTool: dry-run scenarios (in-memory desktop, nothing touched) and live-guard refusals
+# (the live/restore lines were run WITHOUT MOTIVA_SOAK_LIVE set: they must refuse before any shell call)
+=== WorkspaceSoakTool --dry-run
+{"preflightOk": true, "abortReason": "", "zeroDataLoss": true, "baselineItems": 10, "testItemsCreated": 50, "layoutApplied": 50, "cyclesRun": 100, "cyclesClean": 100, "cyclesRecovered": 0, "cyclesNotRecovered": 0, "cyclesNotReady": 0, "cyclesRestartFailed": 0, "testItemsLost": 0, "restore": {"attempted": true, "restored": 0, "alreadyInPlace": 10, "failed": 0, "gone": 0}, "testItemsRemoved": 50, "cleanupFailures": []}
+DRY-RUN (in-memory desktop, nothing touched)
+fake restarts=100 writes=50 deletes=50 leftoverTestItems=0
+exit=0
+=== WorkspaceSoakTool --dry-run --inject drift@3,drift@40,notready@17,grid
+{"preflightOk": true, "abortReason": "", "zeroDataLoss": true, "baselineItems": 10, "testItemsCreated": 50, "layoutApplied": 50, "cyclesRun": 100, "cyclesClean": 97, "cyclesRecovered": 2, "cyclesNotRecovered": 0, "cyclesNotReady": 1, "cyclesRestartFailed": 0, "testItemsLost": 0, "restore": {"attempted": true, "restored": 0, "alreadyInPlace": 10, "failed": 0, "gone": 0}, "testItemsRemoved": 50, "cleanupFailures": []}
+DRY-RUN (in-memory desktop, nothing touched)
+fake restarts=100 writes=150 deletes=50 leftoverTestItems=0
+exit=0
+=== WorkspaceSoakTool --dry-run --inject notready@5,notready@6,notready@7
+{"preflightOk": true, "abortReason": "shell not ready 3 times in a row", "zeroDataLoss": true, "baselineItems": 10, "testItemsCreated": 50, "layoutApplied": 50, "cyclesRun": 7, "cyclesClean": 4, "cyclesRecovered": 0, "cyclesNotRecovered": 0, "cyclesNotReady": 3, "cyclesRestartFailed": 0, "testItemsLost": 0, "restore": {"attempted": true, "restored": 0, "alreadyInPlace": 10, "failed": 0, "gone": 0}, "testItemsRemoved": 50, "cleanupFailures": []}
+DRY-RUN (in-memory desktop, nothing touched)
+fake restarts=7 writes=50 deletes=50 leftoverTestItems=0
+exit=1
+=== WorkspaceSoakTool --dry-run --inject foreign@12
+{"preflightOk": true, "abortReason": "non-test items moved: 1", "zeroDataLoss": true, "baselineItems": 10, "testItemsCreated": 50, "layoutApplied": 50, "cyclesRun": 12, "cyclesClean": 12, "cyclesRecovered": 0, "cyclesNotRecovered": 0, "cyclesNotReady": 0, "cyclesRestartFailed": 0, "testItemsLost": 0, "restore": {"attempted": true, "restored": 1, "alreadyInPlace": 9, "failed": 0, "gone": 0}, "testItemsRemoved": 50, "cleanupFailures": []}
+DRY-RUN (in-memory desktop, nothing touched)
+fake restarts=12 writes=51 deletes=50 leftoverTestItems=0
+exit=1
+=== WorkspaceSoakTool --dry-run --inject lose@30
+{"preflightOk": true, "abortReason": "test item lost: 1", "zeroDataLoss": false, "baselineItems": 10, "testItemsCreated": 50, "layoutApplied": 50, "cyclesRun": 30, "cyclesClean": 29, "cyclesRecovered": 0, "cyclesNotRecovered": 1, "cyclesNotReady": 0, "cyclesRestartFailed": 0, "testItemsLost": 1, "restore": {"attempted": true, "restored": 0, "alreadyInPlace": 10, "failed": 0, "gone": 0}, "testItemsRemoved": 49, "cleanupFailures": ["soak-test-0: not found"]}
+DRY-RUN (in-memory desktop, nothing touched)
+fake restarts=30 writes=50 deletes=49 leftoverTestItems=0
+exit=1
+=== WorkspaceSoakTool --dry-run --inject stop@21
+{"preflightOk": true, "abortReason": "stop file present", "zeroDataLoss": true, "baselineItems": 10, "testItemsCreated": 50, "layoutApplied": 50, "cyclesRun": 20, "cyclesClean": 20, "cyclesRecovered": 0, "cyclesNotRecovered": 0, "cyclesNotReady": 0, "cyclesRestartFailed": 0, "testItemsLost": 0, "restore": {"attempted": true, "restored": 0, "alreadyInPlace": 10, "failed": 0, "gone": 0}, "testItemsRemoved": 50, "cleanupFailures": []}
+DRY-RUN (in-memory desktop, nothing touched)
+fake restarts=20 writes=50 deletes=50 leftoverTestItems=0
+exit=1
+=== WorkspaceSoakTool --dry-run --inject autoarrange
+{"preflightOk": false, "abortReason": "preflight: auto-arrange is on (D-008: never changed by the harness)", "zeroDataLoss": true, "baselineItems": 0, "testItemsCreated": 0, "layoutApplied": 0, "cyclesRun": 0, "cyclesClean": 0, "cyclesRecovered": 0, "cyclesNotRecovered": 0, "cyclesNotReady": 0, "cyclesRestartFailed": 0, "testItemsLost": 0, "restore": {"attempted": false, "restored": 0, "alreadyInPlace": 0, "failed": 0, "gone": 0}, "testItemsRemoved": 0, "cleanupFailures": []}
+DRY-RUN (in-memory desktop, nothing touched)
+fake restarts=0 writes=0 deletes=0 leftoverTestItems=0
+exit=1
+=== WorkspaceSoakTool --live
+refused: live mode needs --run-dir, --approval and MOTIVA_SOAK_LIVE=I_HAVE_APPROVAL (D-018)
+exit=2
+=== WorkspaceSoakTool --live --run-dir C:/Users/lenovo/AppData/Local/Temp/claude/s/151550545250/scratchpad/never --approval test
+refused: live mode needs --run-dir, --approval and MOTIVA_SOAK_LIVE=I_HAVE_APPROVAL (D-018)
+exit=2
+=== WorkspaceSoakTool --restore-only --run-dir C:/Users/lenovo/AppData/Local/Temp/claude/s/151550545250/scratchpad/never --approval test
+refused: live mode needs --run-dir, --approval and MOTIVA_SOAK_LIVE=I_HAVE_APPROVAL (D-018)
+exit=2
+=== WorkspaceSoakTool --live --dry-run
+refused: --dry-run with a live mode
+exit=2
+run-dir created by refused calls: 0 files (dir absent)

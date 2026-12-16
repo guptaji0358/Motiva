@@ -158,6 +158,13 @@ void SettingsManager::setWorkspaceEnabled(bool enabled) {
     m_settings.setValue("workspace/enabled", enabled);
 }
 
+bool SettingsManager::workspaceAmbientEnabled() const {
+    return m_settings.value("workspace/ambientEnabled", false).toBool();
+}
+void SettingsManager::setWorkspaceAmbientEnabled(bool enabled) {
+    m_settings.setValue("workspace/ambientEnabled", enabled);
+}
+
 bool SettingsManager::wasWallpaperActive() const {
     return m_settings.value("app/wasWallpaperActive", false).toBool();
 }

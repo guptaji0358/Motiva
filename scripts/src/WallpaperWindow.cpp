@@ -133,6 +133,14 @@ void WallpaperWindow::setMonitorRect(const QRect& rect) {
         } else {
             QMetaObject::invokeMethod(m_renderer, "setScalingMode", Qt::QueuedConnection,
                                        Q_ARG(ScalingMode, m_scalingMode));
+            // M05-T04: the renderer ignores overlays before initialize(), so re-send a scene that
+            // arrived earlier. Nothing is sent when no scene was delivered (default).
+            if (m_ambientScene) {
+                auto scene = m_ambientScene;
+                QMetaObject::invokeMethod(m_renderer, [r = m_renderer, scene] {
+                    r->setAmbientOverlay(scene);
+                }, Qt::QueuedConnection);
+            }
         }
     } else if (sizeChanged) {
         QMetaObject::invokeMethod(m_renderer, "resize", Qt::QueuedConnection,
@@ -212,6 +220,38 @@ void WallpaperWindow::notifyAttachedToDesktop() {
 void WallpaperWindow::presentLastFrame() {
     if (m_renderer) {
         QMetaObject::invokeMethod(m_renderer, "presentLastFrame", Qt::QueuedConnection);
+    }
+}
+
+void WallpaperWindow::setAmbientMonitorId(std::string monitorId) {
+    m_ambientMonitorId = std::move(monitorId);
+}
+
+void WallpaperWindow::setScene(const motiva::workspace::ambient::AmbientScene& scene) {
+    if (m_ambientMonitorId.empty() || scene.monitorId != m_ambientMonitorId) {
+        return;
+    }
+    m_ambientScene = std::make_shared<const motiva::workspace::ambient::AmbientScene>(scene);
+    if (m_renderer) {
+        auto shared = m_ambientScene;
+        QMetaObject::invokeMethod(m_renderer, [r = m_renderer, shared] {
+            r->setAmbientOverlay(shared);
+        }, Qt::QueuedConnection);
+    }
+}
+
+void WallpaperWindow::removeScene(const std::string& monitorId) {
+    if (m_ambientMonitorId.empty() || monitorId != m_ambientMonitorId) {
+        return;
+    }
+    if (!m_ambientScene) {
+        return; // nothing was ever delivered: no renderer call, identical to today
+    }
+    m_ambientScene.reset();
+    if (m_renderer) {
+        QMetaObject::invokeMethod(m_renderer, [r = m_renderer] {
+            r->setAmbientOverlay(nullptr);
+        }, Qt::QueuedConnection);
     }
 }
 

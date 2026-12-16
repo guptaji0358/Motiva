@@ -1,0 +1,78 @@
+M05 unit re-verification, 2026-12-15 (not live; no desktop touched)
+Source: branch Claude/m05-t05-live-regression-fb1d6f scripts/ tree (git archive into scratchpad). Scratch build outside repo.
+Toolchain: Qt 6.12.1 mingw_64 libs, g++ 16.2 (ucrt64), -std=c++17, QT_QPA_PLATFORM=offscreen, all scripts/src/workspace/*.cpp linked with Win32 libs.
+
+##### WorkspaceAmbientTests (T01)
+********* Start testing of WorkspaceAmbientTests *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 15.1.0), windows 11
+PASS   : WorkspaceAmbientTests::initTestCase()
+PASS   : WorkspaceAmbientTests::regionFullyInsideViewIsNotClipped()
+PASS   : WorkspaceAmbientTests::regionPartlyVisibleIsClippedToView()
+PASS   : WorkspaceAmbientTests::regionClippedOnFarEdgeKeepsOnlyVisiblePart()
+PASS   : WorkspaceAmbientTests::regionOutsideAllViewsIsAbsent()
+PASS   : WorkspaceAmbientTests::monitorWithoutRecordGivesEmptyScene()
+PASS   : WorkspaceAmbientTests::buildScenesCoversEveryMonitorOnce()
+PASS   : WorkspaceAmbientTests::labelPassesThroughUnchanged()
+PASS   : WorkspaceAmbientTests::cleanupTestCase()
+Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 4ms
+********* Finished testing of WorkspaceAmbientTests *********
+
+##### WorkspaceAmbientSinkTests
+********* Start testing of WorkspaceAmbientSinkTests *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 15.1.0), windows 11
+PASS   : WorkspaceAmbientSinkTests::initTestCase()
+PASS   : WorkspaceAmbientSinkTests::nullSinkAcceptsEveryCall()
+PASS   : WorkspaceAmbientSinkTests::nullSinkDoesNotChangeTheScene()
+PASS   : WorkspaceAmbientSinkTests::countingFakeCountsCalls()
+PASS   : WorkspaceAmbientSinkTests::nullSinkGivesSameEngineOutputAsNoSink()
+PASS   : WorkspaceAmbientSinkTests::nullSinkGivesSameCallsToOtherComponentsAsNoSink()
+PASS   : WorkspaceAmbientSinkTests::sequenceContainsAnUnplugRemoval()
+PASS   : WorkspaceAmbientSinkTests::countingFakeSeesExpectedCallsForSequence()
+PASS   : WorkspaceAmbientSinkTests::cleanupTestCase()
+Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 7ms
+********* Finished testing of WorkspaceAmbientSinkTests *********
+
+##### WorkspaceVisualCoordinatorTests
+********* Start testing of WorkspaceVisualCoordinatorTests *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 15.1.0), windows 11
+PASS   : WorkspaceVisualCoordinatorTests::initTestCase()
+PASS   : WorkspaceVisualCoordinatorTests::noSinkBoundMakesNoCalls()
+PASS   : WorkspaceVisualCoordinatorTests::nullSinkBoundMatchesNoSink()
+PASS   : WorkspaceVisualCoordinatorTests::routesEachSceneToItsMonitor()
+PASS   : WorkspaceVisualCoordinatorTests::routingIgnoresListOrder()
+PASS   : WorkspaceVisualCoordinatorTests::unmatchedMonitorIsSkipped()
+PASS   : WorkspaceVisualCoordinatorTests::unboundSinkGetsNoFurtherCalls()
+PASS   : WorkspaceVisualCoordinatorTests::matchingIsExactAndCaseSensitive()
+PASS   : WorkspaceVisualCoordinatorTests::rebindingReplacesSink()
+PASS   : WorkspaceVisualCoordinatorTests::nullSinkBindingIsUnbinding()
+PASS   : WorkspaceVisualCoordinatorTests::monitorLeavingListGetsRemoveSceneOnce()
+PASS   : WorkspaceVisualCoordinatorTests::removeSceneNotSentForUnboundMonitor()
+PASS   : WorkspaceVisualCoordinatorTests::duplicateSceneInOnePassDeliveredOnce()
+PASS   : WorkspaceVisualCoordinatorTests::repeatedPassesReplaceNotDuplicate()
+PASS   : WorkspaceVisualCoordinatorTests::emptyPassRemovesEveryPreviouslyDeliveredMonitor()
+PASS   : WorkspaceVisualCoordinatorTests::cleanupTestCase()
+Totals: 16 passed, 0 failed, 0 skipped, 0 blacklisted, 4ms
+********* Finished testing of WorkspaceVisualCoordinatorTests *********
+
+##### WorkspaceAmbientOverlayTests
+********* Start testing of WorkspaceAmbientOverlayTests *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 15.1.0), windows 11
+PASS   : WorkspaceAmbientOverlayTests::initTestCase()
+PASS   : WorkspaceAmbientOverlayTests::drawableNeedsViewportAndSize()
+PASS   : WorkspaceAmbientOverlayTests::clipKeepsInsideRectUnchanged()
+PASS   : WorkspaceAmbientOverlayTests::clipTrimsOverhang()
+PASS   : WorkspaceAmbientOverlayTests::clipOfOutsideOrEmptyIsEmpty()
+PASS   : WorkspaceAmbientOverlayTests::canvasIsNullWhenNotDrawable()
+PASS   : WorkspaceAmbientOverlayTests::canvasHasSurfaceSizeAndOpaqueBackground()
+PASS   : WorkspaceAmbientOverlayTests::canvasStrokesOutlineAndLeavesInteriorAlone()
+PASS   : WorkspaceAmbientOverlayTests::canvasClipsRegionAtSurfaceEdge()
+QWARN  : WorkspaceAmbientOverlayTests::canvasIsDeterministic() QFontDatabase: Cannot find font directory C:/Users/lenovo/AppData/Local/Temp/claude/s/475626435040/scratchpad/m05/build/lib/fonts.
+Note that Qt no longer ships fonts. Deploy some (from https://dejavu-fonts.github.io/ for example) or switch to fontconfig.
+PASS   : WorkspaceAmbientOverlayTests::canvasIsDeterministic()
+QINFO  : WorkspaceAmbientOverlayTests::measureCanvasBuildCpu() [M05-T03 measure] canvas 1920x1080, 50 regions with labels: median 2500 us, min 2370 us, max 2804 us (15 runs)
+QINFO  : WorkspaceAmbientOverlayTests::measureCanvasBuildCpu() [M05-T03 measure] canvas 3840x2160, 50 regions with labels: median 8645 us, min 7195 us, max 10266 us (15 runs)
+PASS   : WorkspaceAmbientOverlayTests::measureCanvasBuildCpu()
+PASS   : WorkspaceAmbientOverlayTests::cleanupTestCase()
+Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 205ms
+********* Finished testing of WorkspaceAmbientOverlayTests *********
+

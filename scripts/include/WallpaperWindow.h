@@ -5,8 +5,11 @@
 #include <QObject>
 #include <QRect>
 #include <QThread>
+#include <memory>
+#include <string>
 #include <windows.h>
 #include "VideoPlayer.h"
+#include "workspace/ambient/IAmbientSceneSink.h"
 
 enum class ScalingMode {
     Fill,     // KeepAspectRatioByExpanding (crop)
@@ -32,13 +35,21 @@ class D3DWallpaperRenderer;
 // simply forwards VideoPlayer::frameReady to the renderer's presentFrame
 // slot - Qt marshals that call onto the renderer's thread automatically
 // since sender and receiver live on different threads.
-class WallpaperWindow : public QObject {
+class WallpaperWindow : public QObject, public motiva::workspace::ambient::IAmbientSceneSink {
     Q_OBJECT
 public:
     explicit WallpaperWindow(VideoPlayer* player, QObject* parent = nullptr);
     ~WallpaperWindow() override;
 
     HWND handle() const { return m_hwnd; }
+
+    // M05-T04 ambient sink wiring (GUI thread only). The window accepts only scenes whose
+    // monitorId equals the ID set here. With no ID set (the default) every scene is ignored, so
+    // nothing changes unless a coordinator is bound to this window. Scenes reach the renderer's
+    // setAmbientOverlay() through a queued call; the video path is not touched.
+    void setAmbientMonitorId(std::string monitorId);
+    void setScene(const motiva::workspace::ambient::AmbientScene& scene) override;
+    void removeScene(const std::string& monitorId) override;
 
     void setScalingMode(ScalingMode mode);
     // rect is in the virtual-desktop's physical-pixel coordinate space.
@@ -124,4 +135,8 @@ private:
     bool m_rendererReady = false;
     bool m_occluded = false;
     QVector<QRect> m_clip;
+
+    // M05-T04: ambient sink state (GUI thread). Empty ID = accept nothing.
+    std::string m_ambientMonitorId;
+    std::shared_ptr<const motiva::workspace::ambient::AmbientScene> m_ambientScene;
 };

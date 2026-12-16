@@ -65,3 +65,25 @@ Reason: never reposition content the user did not ask Motiva to manage.
 
 ## D-018 · accepted · Experiments that touch the real desktop need explicit user approval
 Reason: brief §10 and reliability rules; a broken desktop is a user-visible failure.
+
+## D-019 · accepted · Ambient overlay is a CPU-composed still frame, not a second DComp visual (M05-T03)
+Reason: the renderer hook must be additive and default-off, and it must reuse the one presentation path
+that already handles uploads, Present, crossfade, attach verification and `presentLastFrame()`. A DComp
+overlay would need a second swap chain or visual plus a shader change in the live wallpaper path. The
+overlay is therefore rasterized once per scene change (`workspace/ambient/AmbientOverlayCanvas.h`,
+Format_RGB32, surface-sized) and presented through `presentFrame()` as a tagged still when no video frame
+has been shown. It is never rebuilt per video frame.
+Measured (CPU only, this machine, Qt 6.12.1 mingw1510, Release, `WorkspaceAmbientOverlayTests`
+`measureCanvasBuildCpu`, 50 regions with labels, median of 15 runs):
+- 1920x1080: median 2255 us (min 2143, max 2841)
+- 3840x2160: median 7527 us (min 6826, max 8356)
+Not measured: the DComp alternative. It needs a live D3D11/DComp target on a real desktop, which is not
+approved for this task (T05). The choice rests on the structural argument above plus this CPU cost. Revisit
+it if the overlay has to sit under video frames.
+Limitation (open): the overlay is NOT drawn under video frames in this version. With a video frame shown,
+the overlay is stored and not visible. Milestone wording "drawn before any existing video frame" is therefore
+only partly met. Compositing under video needs a decision at T04/T05 approval.
+Consequences: a scene change that happens while video is not showing crossfades (650 ms, existing still
+path) and is not repeated per frame. Panning a scene many times per second would cause many crossfades. T04
+must rate-limit scene pushes. Labels use the default QFont (font choice still open in M05).
+Evidence: new-feature/milestones/M05_AMBIENT_RENDERING.md (M05 T03); scripts/tests/WorkspaceAmbientOverlayTests.cpp.

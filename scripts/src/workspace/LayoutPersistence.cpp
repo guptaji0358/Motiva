@@ -96,6 +96,10 @@ const char* toString(SaveStatus s)
     case SaveStatus::TempWriteError: return "TempWriteError";
     case SaveStatus::CommitError: return "CommitError";
     case SaveStatus::InjectedFault: return "InjectedFault";
+    case SaveStatus::InvalidSnapshot: return "InvalidSnapshot";
+    case SaveStatus::TargetSchemaTooNew: return "TargetSchemaTooNew";
+    case SaveStatus::QuarantineError: return "QuarantineError";
+    case SaveStatus::RecoveryPointError: return "RecoveryPointError";
     }
     return "Unknown";
 }
@@ -192,6 +196,13 @@ LoadStatus parseLayout(const QByteArray& bytes, LayoutSnapshot& out)
 
 SaveStatus saveLayoutFile(const QString& path, const LayoutSnapshot& snapshot, SaveFault fault)
 {
+    // Validate with the reader itself, before anything on disk is touched.
+    const QByteArray bytes = serializeLayout(snapshot);
+    LayoutSnapshot reread;
+    if (parseLayout(bytes, reread) != LoadStatus::Ok) {
+        return SaveStatus::InvalidSnapshot;
+    }
+
     const QFileInfo info(path);
     const QDir dir = info.absoluteDir();
     if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
@@ -201,7 +212,6 @@ SaveStatus saveLayoutFile(const QString& path, const LayoutSnapshot& snapshot, S
         return SaveStatus::TargetReadOnly;
     }
 
-    const QByteArray bytes = serializeLayout(snapshot);
     const QString temp = path + QStringLiteral(".tmp");
 
     {

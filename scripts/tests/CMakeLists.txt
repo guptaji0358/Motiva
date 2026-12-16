@@ -141,10 +141,174 @@ qt_add_executable(OcclusionTests OcclusionTests.cpp ../src/OcclusionMonitor.cpp 
 target_include_directories(OcclusionTests PRIVATE ../include)
 target_link_libraries(OcclusionTests PRIVATE Qt6::Core Qt6::Test dwmapi User32 Gdi32)
 
+# Living Workspace (M04-T01): pure snap engine (grid rounding, inclusive tolerance, neighbour alignment). No Win32.
+qt_add_executable(WorkspaceSnapTests WorkspaceSnapTests.cpp
+    ../src/workspace/organization/SnapEngine.cpp ../include/workspace/organization/SnapEngine.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceSnapTests PRIVATE ../include)
+target_link_libraries(WorkspaceSnapTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M04-T02): pure icon spatial layout engine (spiral search max 64 steps,
+# clamp to visible bounds, snapping via SnapEngine). Deterministic. No Win32.
+qt_add_executable(WorkspaceLayoutEngineTests WorkspaceLayoutEngineTests.cpp
+    ../src/workspace/organization/IconSpatialLayoutEngine.cpp ../include/workspace/organization/IconSpatialLayoutEngine.h
+    ../src/workspace/organization/SnapEngine.cpp ../include/workspace/organization/SnapEngine.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceLayoutEngineTests PRIVATE ../include)
+target_link_libraries(WorkspaceLayoutEngineTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M04-T03): pure region CRUD, half-open overlap warning (touching edges are not
+# overlap), 200-region limit, unknown-id errors. No Win32.
+qt_add_executable(WorkspaceRegionTests WorkspaceRegionTests.cpp
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceRegionTests PRIVATE ../include)
+target_link_libraries(WorkspaceRegionTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M04-T04): pure smart groups (one group per item, anchor + offsets, partial state
+# reported as missing, delete releases members, unknown-id errors). Unit tests only. No Win32.
+qt_add_executable(WorkspaceGroupTests WorkspaceGroupTests.cpp
+    ../src/workspace/organization/SmartGroupManager.cpp ../include/workspace/organization/SmartGroupManager.h
+    ../include/workspace/WorkspaceModel.h ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceGroupTests PRIVATE ../include)
+target_link_libraries(WorkspaceGroupTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M04-T05): group move command. One batch per group, per-member outcomes,
+# partial marking (never silent loss), revert from pre-move positions. Fake controller only. No Win32.
+qt_add_executable(WorkspaceGroupMoveTests WorkspaceGroupMoveTests.cpp
+    ../src/workspace/organization/GroupMoveCommand.cpp ../include/workspace/organization/GroupMoveCommand.h
+    ../src/workspace/organization/SmartGroupManager.cpp ../include/workspace/organization/SmartGroupManager.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../include/workspace/NativeIconPositionController.h ../include/workspace/ShellStateReconciler.h
+    ../include/workspace/ShellPort.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceGroupMoveTests PRIVATE ../include)
+target_link_libraries(WorkspaceGroupMoveTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M04-T06): pure conflict resolution rules (ORGANIZATION section 6 table, rows 1,
+# 2, 3, 5 implemented; row 4 and three rows missing from the table are skipped). Unit tests only. No Win32.
+qt_add_executable(WorkspaceConflictTests WorkspaceConflictTests.cpp
+    ../src/workspace/organization/ConflictResolver.cpp ../include/workspace/organization/ConflictResolver.h
+    ../src/workspace/organization/IconSpatialLayoutEngine.cpp ../include/workspace/organization/IconSpatialLayoutEngine.h
+    ../src/workspace/organization/SnapEngine.cpp ../include/workspace/organization/SnapEngine.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceConflictTests PRIVATE ../include)
+target_link_libraries(WorkspaceConflictTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T01): pure coordinate engine (workspace <-> shell px). No Win32.
 qt_add_executable(WorkspaceCoordinateTests WorkspaceCoordinateTests.cpp ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceCoordinateTests PRIVATE ../include)
 target_link_libraries(WorkspaceCoordinateTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M03-T01): pure viewport camera (pan, zoom, clamp, aspect, bounds). No Win32.
+qt_add_executable(WorkspaceViewportTests WorkspaceViewportTests.cpp
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceViewportTests PRIVATE ../include)
+target_link_libraries(WorkspaceViewportTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M03-T02): pure monitor topology manager, diff and 500 ms debounce. No Win32.
+qt_add_executable(WorkspaceTopologyTests WorkspaceTopologyTests.cpp
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h)
+target_include_directories(WorkspaceTopologyTests PRIVATE ../include)
+target_link_libraries(WorkspaceTopologyTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M03-T03): per-monitor viewport records (ViewportCamera per monitor ID),
+# survive unplug/replug, re-clamp on resolution change, text serialization, corrupt reset. No Win32.
+qt_add_executable(WorkspaceViewportRecordsTests WorkspaceViewportRecordsTests.cpp
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceViewportRecordsTests PRIVATE ../include)
+target_link_libraries(WorkspaceViewportRecordsTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M05-T01): pure ambient scene engine (per-monitor visible rect, clipped region
+# outlines in monitor-local pixels, labels). Data only: no drawing, no Qt GUI, no Win32.
+qt_add_executable(WorkspaceAmbientTests WorkspaceAmbientTests.cpp
+    ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceAmbientTests PRIVATE ../include)
+target_link_libraries(WorkspaceAmbientTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M05-T02): ambient sink interface and null sink. A pipeline wired to the null
+# sink must match a pipeline with no sink (engine output and other-component calls). Counting fake
+# sink for comparison. Pure: no drawing, no Qt GUI, no Win32, no wallpaper code.
+qt_add_executable(WorkspaceAmbientSinkTests WorkspaceAmbientSinkTests.cpp
+    ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+    ../include/workspace/ambient/IAmbientSceneSink.h ../include/workspace/ambient/NullAmbientSceneSink.h
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceAmbientSinkTests PRIVATE ../include)
+target_link_libraries(WorkspaceAmbientSinkTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M05-T03): ambient overlay geometry (pure), CPU canvas rasterization used by the
+# renderer hook (QtGui only, no D3D/Win32), and a CPU timing of the canvas build. The renderer hook
+# itself is in D3DWallpaperRenderer and is NOT covered here (needs a live DComp surface).
+qt_add_executable(WorkspaceAmbientOverlayTests WorkspaceAmbientOverlayTests.cpp
+    ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+    ../include/workspace/ambient/AmbientOverlayGeometry.h ../include/workspace/ambient/AmbientOverlayCanvas.h
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceAmbientOverlayTests PRIVATE ../include)
+target_link_libraries(WorkspaceAmbientOverlayTests PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
+
+# Living Workspace (M05-T04): coordinator that routes per-monitor AmbientScene output to the sink
+# bound to the same stable monitor ID. Fake sinks only: pure, no Qt GUI, no Win32, no wallpaper code.
+qt_add_executable(WorkspaceVisualCoordinatorTests WorkspaceVisualCoordinatorTests.cpp
+    ../src/workspace/ambient/WorkspaceVisualCoordinator.cpp ../include/workspace/ambient/WorkspaceVisualCoordinator.h
+    ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+    ../include/workspace/ambient/IAmbientSceneSink.h ../include/workspace/ambient/NullAmbientSceneSink.h
+    ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceVisualCoordinatorTests PRIVATE ../include)
+target_link_libraries(WorkspaceVisualCoordinatorTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M03-T04): viewport mode controller (independent / connected / hybrid).
+# Zero icon writes on every mode switch (fake IconWriter), in-memory snapshot restore. No Win32.
+qt_add_executable(WorkspaceModeTests WorkspaceModeTests.cpp
+    ../src/workspace/viewport/ViewportModeController.cpp ../include/workspace/viewport/ViewportModeController.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceModeTests PRIVATE ../include)
+target_link_libraries(WorkspaceModeTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M03-T05): connected-mode maths. One shared rectangle across monitors,
+# shared <-> monitor-local conversion, gap and outside rejection. Pure C++, no Win32.
+qt_add_executable(WorkspaceConnectedTests WorkspaceConnectedTests.cpp
+    ../src/workspace/viewport/ConnectedLayout.cpp ../include/workspace/viewport/ConnectedLayout.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceConnectedTests PRIVATE ../include)
+target_link_libraries(WorkspaceConnectedTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M03-T06): independent mode. Per-monitor records feed only the AmbientScene
+# sink (fake here); zero icon writes; disconnected monitors stop being fed. No Win32.
+qt_add_executable(WorkspaceIndependentTests WorkspaceIndependentTests.cpp
+    ../src/workspace/viewport/IndependentViewportController.cpp ../include/workspace/viewport/IndependentViewportController.h
+    ../src/workspace/viewport/ViewportModeController.cpp ../include/workspace/viewport/ViewportModeController.h
+    ../src/workspace/viewport/MonitorViewportManager.cpp ../include/workspace/viewport/MonitorViewportManager.h
+    ../src/workspace/viewport/ViewportCamera.cpp ../include/workspace/viewport/ViewportCamera.h
+    ../src/workspace/viewport/MonitorTopologyManager.cpp ../include/workspace/viewport/MonitorTopologyManager.h
+    ../include/workspace/Types.h)
+target_include_directories(WorkspaceIndependentTests PRIVATE ../include)
+target_link_libraries(WorkspaceIndependentTests PRIVATE Qt6::Core Qt6::Test)
 
 # Living Workspace (M02-T02): in-memory model and state manager. Pure C++, no Win32.
 qt_add_executable(WorkspaceModelTests WorkspaceModelTests.cpp
@@ -171,6 +335,13 @@ qt_add_executable(WorkspaceRecoveryTests WorkspaceRecoveryTests.cpp
 target_include_directories(WorkspaceRecoveryTests PRIVATE ../include)
 target_link_libraries(WorkspaceRecoveryTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M06-T05): upgrade drill, older-schema file through the migration hook.
+qt_add_executable(WorkspaceUpgradeDrillTests WorkspaceUpgradeDrillTests.cpp
+    ../src/workspace/WorkspaceRecoveryManager.cpp ../src/workspace/LayoutPersistence.cpp
+    ../src/workspace/WorkspaceModel.cpp ../src/workspace/CoordinateEngine.cpp)
+target_include_directories(WorkspaceUpgradeDrillTests PRIVATE ../include)
+target_link_libraries(WorkspaceUpgradeDrillTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T05): identity keys (normalized parsing name + type) and rename candidates. Pure, no Win32.
 qt_add_executable(WorkspaceIdentityTests WorkspaceIdentityTests.cpp
     ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
@@ -195,3 +366,39 @@ qt_add_executable(WorkspaceShellAdapterTests WorkspaceShellAdapterTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceShellAdapterTests PRIVATE ../include)
 target_link_libraries(WorkspaceShellAdapterTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M04-T07): pure icon interaction bridge (snapshots -> placed updates). Never writes.
+qt_add_executable(WorkspaceInteractionTests WorkspaceInteractionTests.cpp
+    ../src/workspace/organization/IconInteractionBridge.cpp ../include/workspace/organization/IconInteractionBridge.h
+    ../src/workspace/ShellStateReconciler.cpp ../include/workspace/ShellStateReconciler.h
+    ../include/workspace/ShellPort.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceInteractionTests PRIVATE ../include)
+target_link_libraries(WorkspaceInteractionTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M06-T01): Explorer restart soak harness. Unit tests use the in-memory desktop
+# (soak/SoakFakes.h) only. WorkspaceSoakTool runs a dry-run by default; its --live mode touches the
+# real desktop and needs explicit user approval per run (D-018).
+set(WS_SOAK_CORE soak/ExplorerRestartSoak.cpp soak/ExplorerRestartSoak.h soak/SoakFakes.h
+    ../src/workspace/NativeIconPositionController.cpp ../include/workspace/NativeIconPositionController.h
+    ../include/workspace/ShellPort.h ../include/workspace/ShellStateReconciler.h ../include/workspace/Types.h)
+qt_add_executable(WorkspaceSoakTests WorkspaceSoakTests.cpp ${WS_SOAK_CORE})
+target_include_directories(WorkspaceSoakTests PRIVATE ../include .)
+target_link_libraries(WorkspaceSoakTests PRIVATE Qt6::Core Qt6::Test)
+
+qt_add_executable(WorkspaceSoakTool soak/WorkspaceSoakTool.cpp ${WS_SOAK_CORE}
+    soak/NativeSoakEnvironment.cpp soak/NativeSoakEnvironment.h
+    ../src/workspace/NativeDesktopPort.cpp ../include/workspace/NativeDesktopPort.h
+    ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
+target_include_directories(WorkspaceSoakTool PRIVATE ../include .)
+target_link_libraries(WorkspaceSoakTool PRIVATE Qt6::Core ole32 oleaut32 shell32 shlwapi uuid)
+
+# Living Workspace (M06-T02): corruption drill (truncation, bit flips, wrong schema, file locks, read-only folder). Temp dirs only.
+qt_add_executable(WorkspaceCorruptionTests WorkspaceCorruptionTests.cpp
+    ../src/workspace/WorkspaceRecoveryManager.cpp ../include/workspace/WorkspaceRecoveryManager.h
+    ../src/workspace/LayoutPersistence.cpp ../include/workspace/LayoutPersistence.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceCorruptionTests PRIVATE ../include)
+target_link_libraries(WorkspaceCorruptionTests PRIVATE Qt6::Core Qt6::Test)

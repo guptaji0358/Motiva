@@ -6,9 +6,11 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QStringList>
 
 #include <algorithm>
+#include <optional>
 
 namespace motiva::workspace {
 
@@ -18,6 +20,36 @@ const QString kCurrentName = QStringLiteral("workspace-layout.json");
 const QString kLastKnownGoodName = QStringLiteral("last-known-good.json");
 const QString kBackupsDirName = QStringLiteral("backups");
 const QString kQuarantineDirName = QStringLiteral("quarantine");
+
+struct BackupOrder {
+    QString stamp;
+    int sequence = 0; // 0 for "layout-<stamp>.json", n for "layout-<stamp>-<n>.json"
+};
+
+BackupOrder backupOrderOf(const QString& fileName)
+{
+    static const QRegularExpression re(
+        QStringLiteral("^layout-(\\d{8}-\\d{6}-\\d{3})(?:-(\\d+))?\\.json$"));
+    const QRegularExpressionMatch m = re.match(fileName);
+    if (!m.hasMatch()) {
+        return {}; // not a name we produce: sorts as oldest
+    }
+    return {m.captured(1), m.captured(2).toInt()};
+}
+
+// nullopt when the file is absent or cannot be read completely.
+std::optional<QByteArray> readWhole(const QString& path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        return std::nullopt;
+    }
+    QByteArray bytes = f.readAll();
+    if (f.error() != QFileDevice::NoError) {
+        return std::nullopt;
+    }
+    return bytes;
+}
 
 // Copies `from` to `to`, replacing `to` only after the copy is complete.
 bool copyReplacing(const QString& from, const QString& to)
@@ -85,9 +117,41 @@ void WorkspaceRecoveryManager::setMigration(int fromVersion, MigrationFn fn)
 
 SaveStatus WorkspaceRecoveryManager::save(const LayoutSnapshot& snapshot, SaveFault fault)
 {
+    // Checked first: a snapshot that cannot be loaded back must not cause any write at all,
+    // including the quarantine copies below.
+    LayoutSnapshot reread;
+    if (parseLayout(serializeLayout(snapshot), reread) != LoadStatus::Ok) {
+        return SaveStatus::InvalidSnapshot;
+    }
     if (!QDir().mkpath(m_root)) {
         return SaveStatus::CreateDirError;
     }
+
+    LayoutSnapshot existing;
+    bool mayPromote = true;
+    if (QFileInfo::exists(currentPath())) {
+        const std::optional<QByteArray> bytes = readWhole(currentPath());
+        if (!bytes) {
+            return SaveStatus::CommitError; // cannot tell what we would be replacing
+        }
+        const LoadStatus found = parseLayout(*bytes, existing);
+        if (found == LoadStatus::SchemaTooNew) {
+            return SaveStatus::TargetSchemaTooNew;
+        }
+        if (found != LoadStatus::Ok && !preserveBeforeOverwrite(currentPath(), *bytes)) {
+            return SaveStatus::QuarantineError;
+        }
+    }
+    if (const std::optional<QByteArray> bytes = readWhole(lastKnownGoodPath())) {
+        const LoadStatus found = parseLayout(*bytes, existing);
+        if (found == LoadStatus::SchemaTooNew) {
+            return SaveStatus::TargetSchemaTooNew;
+        }
+        if (found != LoadStatus::Ok) {
+            mayPromote = preserveBeforeOverwrite(lastKnownGoodPath(), *bytes);
+        }
+    }
+
     const SaveStatus status = saveLayoutFile(currentPath(), snapshot, fault);
     if (status != SaveStatus::Ok) {
         // Current may be partially replaced only by the atomic swap, which keeps the old file;
@@ -101,20 +165,40 @@ SaveStatus WorkspaceRecoveryManager::save(const LayoutSnapshot& snapshot, SaveFa
         return SaveStatus::CommitError;
     }
 
-    if (!QDir().mkpath(backupDir())) {
-        return SaveStatus::Ok; // current is saved; backup rotation failed, nothing else changes
-    }
-    const QString backupPath = QDir(backupDir()).filePath(
-        QStringLiteral("layout-%1.json").arg(timestampForNow()));
-    QString uniquePath = backupPath;
-    for (int n = 1; QFile::exists(uniquePath); ++n) {
-        uniquePath = backupPath.left(backupPath.size() - 5) + QStringLiteral("-%1.json").arg(n);
-    }
-    if (QFile::copy(currentPath(), uniquePath)) {
+    const bool backedUp = QDir().mkpath(backupDir()) && QFile::copy(currentPath(), nextBackupPath());
+    if (backedUp) {
         rotateBackups();
-        promoteLastKnownGood(currentPath());
     }
-    return SaveStatus::Ok;
+    const bool promoted = mayPromote && promoteLastKnownGood(currentPath());
+    return backedUp || promoted ? SaveStatus::Ok : SaveStatus::RecoveryPointError;
+}
+
+QString WorkspaceRecoveryManager::nextBackupPath() const
+{
+    // One past the highest suffix in use, so a name freed by rotation is never reused.
+    const QString stamp = timestampForNow();
+    int sequence = 0;
+    for (const QString& path : listBackupsNewestFirst()) {
+        const BackupOrder order = backupOrderOf(QFileInfo(path).fileName());
+        if (order.stamp == stamp) {
+            sequence = std::max(sequence, order.sequence + 1);
+        }
+    }
+    const QString suffix = sequence == 0 ? QString() : QStringLiteral("-%1").arg(sequence);
+    return QDir(backupDir()).filePath(QStringLiteral("layout-%1%2.json").arg(stamp, suffix));
+}
+
+bool WorkspaceRecoveryManager::preserveBeforeOverwrite(const QString& path, const QByteArray& bytes)
+{
+    // load() has usually quarantined these exact bytes already; do not store them twice.
+    const QDir dir(quarantineDir());
+    for (const QString& name : dir.entryList(QStringList{QStringLiteral("layout-*.corrupt")}, QDir::Files)) {
+        if (readWhole(dir.filePath(name)) == bytes) {
+            return true;
+        }
+    }
+    RecoveryLoadResult scratch;
+    return quarantine(path, scratch) && readWhole(scratch.quarantined.back()) == bytes;
 }
 
 bool WorkspaceRecoveryManager::quarantine(const QString& path, RecoveryLoadResult& result)
@@ -184,8 +268,12 @@ std::vector<QString> WorkspaceRecoveryManager::listBackupsNewestFirst() const
     for (const QString& n : names) {
         paths.push_back(QDir(backupDir()).filePath(n));
     }
-    // Names embed a UTC timestamp, so lexicographic order is chronological.
-    std::sort(paths.begin(), paths.end(), [](const QString& a, const QString& b) { return a > b; });
+    // By UTC timestamp, then by numeric suffix. A plain string sort would put "T.json" above "T-1.json".
+    std::sort(paths.begin(), paths.end(), [](const QString& a, const QString& b) {
+        const BackupOrder left = backupOrderOf(QFileInfo(a).fileName());
+        const BackupOrder right = backupOrderOf(QFileInfo(b).fileName());
+        return left.stamp != right.stamp ? left.stamp > right.stamp : left.sequence > right.sequence;
+    });
     return paths;
 }
 
@@ -210,17 +298,28 @@ RecoveryLoadResult WorkspaceRecoveryManager::load()
         result.source = LoadSource::Current;
         return result;
     }
-    if (tryLoad(lastKnownGoodPath(), result.snapshot, result)) {
-        result.source = LoadSource::LastKnownGood;
-        result.warnings.push_back(QStringLiteral("loaded last-known-good layout"));
-        return result;
-    }
+    LayoutSnapshot lastKnownGood;
+    const bool haveLastKnownGood = tryLoad(lastKnownGoodPath(), lastKnownGood, result);
+    const std::optional<QByteArray> lkgBytes =
+        haveLastKnownGood ? readWhole(lastKnownGoodPath()) : std::nullopt;
+    const QDateTime lkgTime = QFileInfo(lastKnownGoodPath()).lastModified();
     for (const QString& backup : listBackupsNewestFirst()) {
+        // With a usable last-known-good, only a different and later backup can beat it.
+        if (haveLastKnownGood &&
+            (readWhole(backup) == lkgBytes || QFileInfo(backup).lastModified() <= lkgTime)) {
+            break;
+        }
         if (tryLoad(backup, result.snapshot, result)) {
             result.source = LoadSource::Backup;
             result.warnings.push_back(QStringLiteral("loaded backup %1").arg(backup));
             return result;
         }
+    }
+    if (haveLastKnownGood) {
+        result.snapshot = std::move(lastKnownGood);
+        result.source = LoadSource::LastKnownGood;
+        result.warnings.push_back(QStringLiteral("loaded last-known-good layout"));
+        return result;
     }
 
     result.snapshot = LayoutSnapshot{};
