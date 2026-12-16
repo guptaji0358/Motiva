@@ -17,6 +17,17 @@ Verified 2026-12-15 by re-running unit tests in a scratch build (not live). Log:
 - Note: `WorkspaceAmbientOverlayTests` needs `QT_GUI_LIB` defined; without it `QTEST_MAIN` builds a QCoreApplication and the font test aborts.
 - T01 links M03/M04 sources (`MonitorViewportManager`, `SpatialRegionManager`), so it is not independent of them.
 
+## Production wiring (2026-12-15, branch Claude/m05-wire-coordinator, unpushed)
+- `WallpaperManager::rebuildWindows()` records each window's stable ID (`MONITORINFO` device name) and
+  screen rect, then `wireAmbientLayer()` builds a `WorkspaceVisualCoordinator`, binds each window, and delivers
+  `AmbientSceneEngine::buildScenes()`. Only under `MOTIVA_ENABLE_WORKSPACE`. Runtime gate: `workspace/ambientEnabled`
+  (default off, `SettingsManager::workspaceAmbientEnabled()`). Teardown resets the coordinator before windows die.
+- Placeholder inputs (decide later): workspace bounds 0,0,999,499 (copied from tests); regions are empty
+  (no M04 region source in production); viewport records come from `sync()` only.
+- Verified: Motiva builds ON and OFF (Qt 6.12.1, mingw 15.1.0). Suites offscreen: Ambient 9/9, AmbientSink 9/9,
+  VisualCoordinator 16/16, AmbientOverlay 12/12. The glue itself has NO unit test (needs Win32).
+- Not verified: live desktop with the flag on (NOT RUN, D-018 approval and D-019 open).
+
 ## Not verified / NOT RUN
 - T05 live regression: steps 2-4 and 6 NOT RUN; step 5 (Explorer restart) NOT RUN (no attach). Baseline, restore and icon check PASS (24/24 icons unchanged).
 - T06 hit-test check: not run.

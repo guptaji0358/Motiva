@@ -369,3 +369,20 @@ qt_add_executable(WorkspaceInteractionTests WorkspaceInteractionTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceInteractionTests PRIVATE ../include)
 target_link_libraries(WorkspaceInteractionTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (M06-T01): Explorer restart soak harness. Unit tests use the in-memory desktop
+# (soak/SoakFakes.h) only. WorkspaceSoakTool runs a dry-run by default; its --live mode touches the
+# real desktop and needs explicit user approval per run (D-018).
+set(WS_SOAK_CORE soak/ExplorerRestartSoak.cpp soak/ExplorerRestartSoak.h soak/SoakFakes.h
+    ../src/workspace/NativeIconPositionController.cpp ../include/workspace/NativeIconPositionController.h
+    ../include/workspace/ShellPort.h ../include/workspace/ShellStateReconciler.h ../include/workspace/Types.h)
+qt_add_executable(WorkspaceSoakTests WorkspaceSoakTests.cpp ${WS_SOAK_CORE})
+target_include_directories(WorkspaceSoakTests PRIVATE ../include .)
+target_link_libraries(WorkspaceSoakTests PRIVATE Qt6::Core Qt6::Test)
+
+qt_add_executable(WorkspaceSoakTool soak/WorkspaceSoakTool.cpp ${WS_SOAK_CORE}
+    soak/NativeSoakEnvironment.cpp soak/NativeSoakEnvironment.h
+    ../src/workspace/NativeDesktopPort.cpp ../include/workspace/NativeDesktopPort.h
+    ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
+target_include_directories(WorkspaceSoakTool PRIVATE ../include .)
+target_link_libraries(WorkspaceSoakTool PRIVATE Qt6::Core ole32 oleaut32 shell32 shlwapi uuid)
