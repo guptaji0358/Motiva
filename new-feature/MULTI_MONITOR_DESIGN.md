@@ -26,7 +26,7 @@
   the same time.
 - **Verdict: not feasible for native icons.** Documented limitation. Alternative: monitors independent
   for the ambient layer and regions/labels only, with the native icon layout a single shared layout
-  (the "shared icons, independent backgrounds" mode). Propose as D-012 candidate, pending user approval.
+  (the "shared icons, independent backgrounds" mode). Accepted as D-012 by the user on 2026-12-23 (see DECISIONS.md).
 
 ### Connected viewport mode (PD-A2)
 - Monitors form one continuous rectangle of the shell virtual desktop. Positions in that rectangle are

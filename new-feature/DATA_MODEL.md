@@ -1,13 +1,14 @@
 # Data model
 
-Layout metadata lives in a JSON file, not in `.mtv`. Reason: playlist data is relational and migrated
-(schema 9); layout is a small, whole-document value that must be recoverable from a single backup.
-Decision D-010.
+**Decision D-010 (accepted 2026-12-23): layout is stored in SQLite.** The earlier JSON-file design below is
+superseded. Not decided: the database file (the existing `.mtv` library or a separate SQLite file) and the
+table schema. Design them from the existing database code (`scripts/src/LibraryDatabase.cpp`, `.mtv` migrations
+up to v9) before M02-T05. The JSON document, file location and migration text below are historical and must
+be rewritten.
 
-## File location
+## File location (SUPERSEDED, historical)
 
-`%APPDATA%\Motiva\workspace\workspace-layout.json` (folder created by Motiva on first save; not created
-by this planning step). Backups in `workspace\backups\` (see PERSISTENCE §2).
+Former design: `%APPDATA%\Motiva\workspace\workspace-layout.json`. Replaced by D-010. Backups location to be redesigned.
 
 ## Top-level document (schema v1 — proposed)
 
