@@ -22,7 +22,12 @@ and prepare an opt-in release. Gate G6.
 - [ ] **T03 Scale test.** 500 and 5 000 synthetic items (in test folder, not the desktop). Measure
   snapshot time, batch time, UI responsiveness. Record numbers.
 - [ ] **T04 Topology drill.** Monitor add/remove/resolution/DPI on available hardware.
-- [ ] **T05 Upgrade drill.** Install older schema file → migrate → verify backup present.
+- [x] **T05 Upgrade drill.** Install older schema file → migrate → verify backup present.
+  Evidence (scratch build, Qt 6.12.1 mingw_64, GCC 15.1.0): WorkspaceUpgradeDrillTests 18 passed, 0 failed;
+  WorkspaceCorruptionTests 59 passed, 0 failed. Both former XFAIL gaps now PASS: pre-migration copy
+  `backups/pre-migrate-v<N>.json` is written before the hook runs (section 7), and migration output is
+  re-validated with the save-side serialize/parse check (duplicate keys quarantined). Schema 0 is synthetic
+  (test-only). Live desktop runs not done (D-018).
 - [ ] **T06 Compatibility matrix.** Fill `research/COMPATIBILITY_MATRIX.md` with actual runs only.
 - [ ] **T07 Release readiness.** Docs complete, DECISIONS settled, feature flag default off, regression
   suites recorded.
