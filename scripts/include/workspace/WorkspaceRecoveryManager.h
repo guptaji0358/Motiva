@@ -77,6 +77,8 @@ private:
     // Returns Ok and fills `out` when the file is usable (after migration if needed).
     bool tryLoad(const QString& path, LayoutSnapshot& out, RecoveryLoadResult& result);
     bool quarantine(const QString& path, RecoveryLoadResult& result);
+    // Writes backups/pre-migrate-v<fileSchema>.json (section 7) before a migration hook runs.
+    bool writePreMigrationBackup(int fileSchema, const QByteArray& raw, RecoveryLoadResult& result);
     void rotateBackups();
     std::vector<QString> listBackupsNewestFirst() const;
     bool promoteLastKnownGood(const QString& fromPath);
