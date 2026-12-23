@@ -8,8 +8,9 @@ Last updated: 2026-12-12.
 |---|---|---|
 | Architecture planning and documentation | **done** (this pass) | Files in `new-feature/` |
 | M01 Native icon PoC | **done** (2026-12-12). Gate G1 closed: bounded workspace (D-011). T09 outstanding. | research/EXPERIMENT_LOG.md, research/logs/ |
-| M02 – M06 | not started | — |
-| Any production code for this feature | **none** | `git status` shows no change under `scripts/` for this feature |
+| M02 – M05 | partly implemented on unmerged branches (not on `main`); see the task table below | `scripts/src/workspace/`, `scripts/tests/Workspace*Tests.cpp` on branch `Claude/m06-t07-release-41304c` (2026-12-23 check) |
+| M06 | T05 done; T07 open (2026-12-23) | `milestones/M06_RELIABILITY_AND_RELEASE.md`, T07 status line |
+| Production code for this feature | **present** on the M02–M06 branches (not on `main`) | `git ls-files scripts/src/workspace` |
 
 Rule: a task is `done` only with recorded evidence (command output or user confirmation). Documentation
 is not implementation.
@@ -47,13 +48,25 @@ Each task has a status line in its milestone file. This table summarises them.
 | M03 | 7 | 0 | M02 |
 | M04 | 8 | 0 | M02 |
 | M05 | 6 | 4 on unmerged branches (T01-T04, unit tests); T05 partial, T06 not run | G3 and G4 not met; T05/T06 need approval (D-018) |
-| M06 | 7 | 0 | M01–M05 |
+| M06 | 7 | 1 (T05) | M01–M05; T07 waits on user decisions |
 
-## Open decisions waiting on the user
+## User decisions (2026-12-23) — recorded in DECISIONS.md
 
-- Q-04 independent viewport meaning (D-012)
-- Q-05 bounded workspace as fallback (D-011)
-- Permission to run M01 experiments on the real desktop (D-018)
+Recorded as accepted by the user. Acceptance is not implementation: none of the design below is built here.
+- D-010 layout in SQLite (schema and location still to design; see DECISIONS).
+- D-012 accepted; D-013 accepted (hybrid = switch, not a third layout).
+- D-014 accepted (identity and candidate rename). O-ID-1 and O-ID-2 remain open.
+- D-015 accepted (one smart group per item in v1). Q-07 answered.
+- D-016 accepted (off by default until G6). D-017 accepted (place new items only when enabled).
+- Q-06 accepted (never change Auto arrange or Align to grid without consent).
+- G6 policy: BLOCKED until blockers are resolved (RISKS_AND_LIMITATIONS "G6 blockers").
+
+Live-test approvals under D-018 (approval to execute; nothing executed under these yet):
+- M06-T01 Explorer restart soak: APPROVED 2026-12-23.
+- M06-T03 hardware test: APPROVED 2026-12-23.
+- M06-T04 hardware test: APPROVED 2026-12-23.
+
+Still open: Q-08 (Windows build support matrix). Remaining O-ID-1, O-ID-2 and D-019 limitation (see RISKS).
 
 ## M01 result and Gate G1 recommendation (2026-12-12)
 - T01 PASS, T02 PASS (24 items), T03 PASS (auto-arrange OFF, align-to-grid ON), T08 PASS (own items removed).
