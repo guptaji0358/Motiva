@@ -79,6 +79,11 @@ public:
     bool workspaceEnabled() const;
     void setWorkspaceEnabled(bool enabled);
 
+    // M05-T04: ambient layer gate (key "workspace/ambientEnabled"). OFF by default; when off the
+    // coordinator is never created and no scene reaches any wallpaper window.
+    bool workspaceAmbientEnabled() const;
+    void setWorkspaceAmbientEnabled(bool enabled);
+
     // --- Notifications (see NotificationManager) ---
     // In-app toasts and Windows desktop notifications are independent
     // channels; the five category switches below apply to both. Defaults:

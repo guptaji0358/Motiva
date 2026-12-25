@@ -1,0 +1,20 @@
+********* Start testing of WorkspaceAmbientOverlayTests *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 15.1.0), windows 11
+PASS   : WorkspaceAmbientOverlayTests::initTestCase()
+PASS   : WorkspaceAmbientOverlayTests::drawableNeedsViewportAndSize()
+PASS   : WorkspaceAmbientOverlayTests::clipKeepsInsideRectUnchanged()
+PASS   : WorkspaceAmbientOverlayTests::clipTrimsOverhang()
+PASS   : WorkspaceAmbientOverlayTests::clipOfOutsideOrEmptyIsEmpty()
+PASS   : WorkspaceAmbientOverlayTests::canvasIsNullWhenNotDrawable()
+PASS   : WorkspaceAmbientOverlayTests::canvasHasSurfaceSizeAndOpaqueBackground()
+PASS   : WorkspaceAmbientOverlayTests::canvasStrokesOutlineAndLeavesInteriorAlone()
+PASS   : WorkspaceAmbientOverlayTests::canvasClipsRegionAtSurfaceEdge()
+QWARN  : WorkspaceAmbientOverlayTests::canvasIsDeterministic() QFontDatabase: Cannot find font directory C:/Qt/6.12.1/mingw_64/lib/fonts.
+Note that Qt no longer ships fonts. Deploy some (from https://dejavu-fonts.github.io/ for example) or switch to fontconfig.
+PASS   : WorkspaceAmbientOverlayTests::canvasIsDeterministic()
+QINFO  : WorkspaceAmbientOverlayTests::measureCanvasBuildCpu() [M05-T03 measure] canvas 1920x1080, 50 regions with labels: median 3893 us, min 3226 us, max 6123 us (15 runs)
+QINFO  : WorkspaceAmbientOverlayTests::measureCanvasBuildCpu() [M05-T03 measure] canvas 3840x2160, 50 regions with labels: median 12348 us, min 10820 us, max 13727 us (15 runs)
+PASS   : WorkspaceAmbientOverlayTests::measureCanvasBuildCpu()
+PASS   : WorkspaceAmbientOverlayTests::cleanupTestCase()
+Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 297ms
+********* Finished testing of WorkspaceAmbientOverlayTests *********

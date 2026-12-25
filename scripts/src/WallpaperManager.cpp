@@ -8,6 +8,11 @@
 #include <QTimer>
 #include <QWinEventNotifier>
 #include <QtConcurrent/QtConcurrentRun>
+#include <QString>
+#ifdef MOTIVA_ENABLE_WORKSPACE
+#include "workspace/ambient/AmbientSceneEngine.h"
+#include "SettingsManager.h"
+#endif
 
 namespace {
 constexpr int kPendingLimitMs = 120000;
@@ -731,6 +736,20 @@ void WallpaperManager::rebuildWindows() {
                 mon.rect.right - mon.rect.left,
                 mon.rect.bottom - mon.rect.top);
         win->setMonitorRect(r);
+#ifdef MOTIVA_ENABLE_WORKSPACE
+        // M05-T04: stable monitor ID (device name) for the ambient sink. Recorded only; no sink is
+        // bound unless wireAmbientLayer() runs with the setting on.
+        const std::string ambientId = QString::fromStdWString(mon.deviceName).toStdString();
+        win->setAmbientMonitorId(ambientId);
+        motiva::workspace::viewport::ScreenInfo screen;
+        screen.id = ambientId;
+        screen.x = r.x();
+        screen.y = r.y();
+        screen.width = r.width();
+        screen.height = r.height();
+        screen.primary = mon.isPrimary;
+        m_ambientTargets.emplace_back(screen, win.get());
+#endif
         if (m_windows.empty()) {
             // Binary Rain renders one shared frame at the first target
             // monitor's aspect ratio (no-op for every other media kind).
@@ -766,7 +785,48 @@ void WallpaperManager::rebuildWindows() {
             }
             break;
     }
+#ifdef MOTIVA_ENABLE_WORKSPACE
+    wireAmbientLayer();
+#endif
 }
+
+#ifdef MOTIVA_ENABLE_WORKSPACE
+void WallpaperManager::wireAmbientLayer() {
+    namespace ambient = motiva::workspace::ambient;
+    namespace viewport = motiva::workspace::viewport;
+    m_ambientCoordinator.reset();
+    m_ambientViewports.reset();
+    m_ambientRegions.reset();
+    if (m_ambientTargets.empty()) {
+        return;
+    }
+    SettingsManager settings;
+    if (!settings.workspaceAmbientEnabled()) {
+        return; // default off: no coordinator, no sink bound, no scene delivered
+    }
+    std::vector<viewport::ScreenInfo> screens;
+    screens.reserve(m_ambientTargets.size());
+    for (const auto& target : m_ambientTargets) {
+        screens.push_back(target.first);
+    }
+    // Placeholder workspace bounds (same as the M05 tests). The real bounds are a product decision
+    // (D-011); regions are empty until the M04 region source is wired.
+    viewport::CameraConfig config;
+    config.bounds = motiva::workspace::WorkspaceBounds{0, 0, 999, 499};
+    config.minZoom = 0.5;
+    config.maxZoom = 2.0;
+    m_ambientViewports = std::make_unique<viewport::MonitorViewportManager>(config);
+    m_ambientViewports->sync(screens);
+    m_ambientRegions = std::make_unique<motiva::workspace::organization::SpatialRegionManager>();
+    m_ambientCoordinator = std::make_unique<ambient::WorkspaceVisualCoordinator>();
+    for (const auto& target : m_ambientTargets) {
+        m_ambientCoordinator->bindSink(target.first.id, target.second);
+    }
+    const auto scenes = ambient::AmbientSceneEngine::buildScenes(*m_ambientViewports, *m_ambientRegions, screens);
+    const auto result = m_ambientCoordinator->deliver(scenes);
+    qInfo() << "[Ambient] coordinator bound" << screens.size() << "monitor(s); delivered" << result.delivered;
+}
+#endif
 
 void WallpaperManager::attachAllWindows() {
     if (m_shuttingDown) {
@@ -1033,6 +1093,13 @@ void WallpaperManager::teardownWindows() {
     // this), not applied to whatever m_windows holds afterward.
     ++m_attachGeneration;
     stopOcclusion();
+#ifdef MOTIVA_ENABLE_WORKSPACE
+    // Drop the coordinator before the windows it points to are destroyed.
+    m_ambientCoordinator.reset();
+    m_ambientViewports.reset();
+    m_ambientRegions.reset();
+    m_ambientTargets.clear();
+#endif
     for (auto& w : m_windows) {
         WindowsDesktopWallpaper::DetachFromDesktop(w->handle());
         w->hideNative();

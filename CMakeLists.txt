@@ -215,7 +215,15 @@ if(MOTIVA_ENABLE_WORKSPACE)
         scripts/src/workspace/NativeIconPositionController.cpp scripts/include/workspace/NativeIconPositionController.h
         scripts/src/workspace/ExplorerLifecycleMonitor.cpp scripts/include/workspace/ExplorerLifecycleMonitor.h
         scripts/src/workspace/NativeDesktopPort.cpp scripts/include/workspace/NativeDesktopPort.h
-        scripts/src/workspace/ShellWorker.cpp scripts/include/workspace/ShellWorker.h)
+        scripts/src/workspace/ShellWorker.cpp scripts/include/workspace/ShellWorker.h
+        # M05-T04 ambient wiring (default-off at runtime, see SettingsManager::workspaceAmbientEnabled)
+        scripts/src/workspace/ambient/AmbientSceneEngine.cpp scripts/include/workspace/ambient/AmbientSceneEngine.h
+        scripts/src/workspace/ambient/WorkspaceVisualCoordinator.cpp scripts/include/workspace/ambient/WorkspaceVisualCoordinator.h
+        scripts/include/workspace/ambient/IAmbientSceneSink.h scripts/include/workspace/ambient/NullAmbientSceneSink.h
+        scripts/src/workspace/organization/SpatialRegionManager.cpp scripts/include/workspace/organization/SpatialRegionManager.h
+        scripts/src/workspace/viewport/MonitorViewportManager.cpp scripts/include/workspace/viewport/MonitorViewportManager.h
+        scripts/src/workspace/viewport/ViewportCamera.cpp scripts/include/workspace/viewport/ViewportCamera.h
+        scripts/src/workspace/viewport/MonitorTopologyManager.cpp scripts/include/workspace/viewport/MonitorTopologyManager.h)
     target_compile_definitions(Motiva PRIVATE MOTIVA_ENABLE_WORKSPACE)
 endif()
 
