@@ -54,3 +54,21 @@ log path.
 - Desktop restored? NO for other icons (positions changed by Explorer restart). Test item removed. Desktop item list otherwise unchanged (24 items).
 
 - User decision 2026-12-12: 22 moved icons left as is. No restore performed. Desktop state is now the post-restart layout.
+
+### 2026-12-25 · M01-T09 part 1 (DPI 100 %, T04 and T05 re-run)
+- Procedure: probe extracted with `git archive` from `Claude/modest-haibt-67c7a4` into the scratchpad (checkout untouched); built with cargo 1.100.0 (debug). Read-only snapshot first, then `create`, then `set 100 100`.
+- Machine / build: Windows 11 Home 10.0.26300; DPI 96 (100 %); monitors not recorded (single display assumed, not verified).
+- Preconditions recorded: auto_arrange=false, align_to_grid=true.
+- Result: T04 PASS (files created; first view check missed the item, it appeared at (14,802) on the next snapshot). T05 FAIL: target (100,100), observed (90,102), delta (10,2). Explorer snapped to the grid, so the ±2 px criterion fails. Same grid-snap behaviour as 2026-12-12 (observed there at (112,124)).
+- Log: research/logs/poc-2026-12-25-T09-snapshot-before.log, poc-2026-12-25-T04-create.log, poc-2026-12-25-T05-set-100-100-100pct.log.
+- Desktop state: test item left on desktop at (90,102). T08 NOT RUN (waiting for the user to restore 125 % scale and say so). Desktop items other than the test item: not changed by the tool.
+- Next (after user says 125 % is restored): read-back at 125 % (E-06), then T08 cleanup and before/after item comparison.
+
+### 2026-12-25 · M01-T09 part 2 (125 % read-back) and T08 cleanup
+- Scale: user restored 125 %. Probe reads DPI 120 (= 125 %). Preconditions unchanged: auto_arrange=false, align_to_grid=true.
+- E-06 (125 % set and read back, T09): FAIL. Target (100,100); before (112,124); after (112,124); delta (12,24). Grid snap again; the item did not move to the target. Log: research/logs/poc-2026-12-25-T09-set-100-100-125pct.log.
+- Observed item positions at 125 %: 24 items on the desktop (incl. test item). Log: poc-2026-12-25-T09-125-readback-snapshot.log.
+- T08 PASS: cleanup removed only the two manifest files (`Motiva PoC A.lnk`, `Motiva-PoC-A.txt`); temp folder `MotivaWorkspaceExp` removed. Log: poc-2026-12-25-T08-cleanup.log.
+- T08 comparison: first recheck still listed the test item (view lag, same as at creation); after a 5 s wait the view shows the 23 non-test items with identical positions to the pre-cleanup snapshot (diff empty). Log: poc-2026-12-25-T08-after-recheck.log.
+- Desktop restored? YES for the 23 other items (positions unchanged by this run; they moved at 125 % scale vs. the 100 % run, which is expected from DPI). Test item removed.
+- Not run: T06, T07 (not approved for this run). Multi-monitor not tested (single display; not verified).
