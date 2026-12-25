@@ -105,7 +105,6 @@
 
 <h3>M06 – Reliability and release</h3>
 <ul class="tasks" data-section="remaining">
-  <li><input type="checkbox" onchange="toggle(this)"><span class="text" contenteditable="true">T01 soak NOT PASSED. Re-run 2026-12-25 (user-approved, 100×50) FAILED: aborted at cycle 1, 12 non-test icons moved (50/50 test items drifted, recovered, 0 lost). Cause unknown. Records: 2026-12-16 drift on each restart; 2026-12-23 retry zero drift vs brief's two NotReady (conflict unresolved). Next run and any per-icon diagnosis need approval (D-018). Record: commit 27179ff.</span><button class="del" onclick="delItem(this)">×</button></li>
   <li><input type="checkbox" onchange="toggle(this)"><span class="text" contenteditable="true">T03 scale PARTIAL: 500 and 5,000 items read back OK; budgets NOT agreed (user decision).</span><button class="del" onclick="delItem(this)">×</button></li>
   <li><input type="checkbox" onchange="toggle(this)"><span class="text" contenteditable="true">T04 topology PARTIAL: needs second monitor and DPI hardware.</span><button class="del" onclick="delItem(this)">×</button></li>
   <li><input type="checkbox" onchange="toggle(this)"><span class="text" contenteditable="true">T07 release readiness BLOCKED: I3 Explorer test NOT RUN; S1 position drift; positions not kept across restart (R-02, R-11); Q-08 open. Qt/CMake location still needed for the build. R-02 mechanism found (2026-12-25, one-move read-back): positions live in HKCU Shell Bags Desktop IconLayouts; re-apply after restart still needed. Integration candidate undecided: Claude/m06-integration vs integrate/m01-m06-session-results vs Claude/m06-t07-release-41304c; website SVG deletions (scaling.svg, startup.svg) need a decision.</span><button class="del" onclick="delItem(this)">×</button></li>
@@ -122,6 +121,13 @@
 </ul>
 
 <button class="add" onclick="addItem(this)">+ Add remaining item</button>
+
+<h2>RESULTS RECORDED (NOT PASSED)</h2>
+
+<h3>M06 – Reliability and release</h3>
+<ul class="tasks" data-section="recorded">
+  <li><input type="checkbox" disabled onchange="toggle(this)"><span class="text" contenteditable="true">T01 soak NOT PASSED. Re-run 2026-12-25 (user-approved, 100×50) FAILED: aborted at cycle 1, 12 non-test icons moved (50/50 test items drifted, recovered, 0 lost). Cause unknown. Records: 2026-12-16 drift on each restart; 2026-12-23 retry zero drift vs brief's two NotReady (conflict unresolved). Next run and any per-icon diagnosis need approval (D-018). Record: commit 27179ff.</span><button class="del" onclick="delItem(this)">×</button></li>
+</ul>
 
 <h2>TASK DEPENDENCIES</h2>
 <ul class="tasks" data-section="deps">
