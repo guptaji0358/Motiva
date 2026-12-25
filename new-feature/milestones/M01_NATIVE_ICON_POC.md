@@ -88,3 +88,17 @@ None (standalone tool).
 
 ## Dependencies on subsequent milestones
 M02 depends on G1. If G1 fails on off-screen placement, M02 uses the bounded-workspace model (D-011).
+
+## Run log: 2026-12-25 (T09 in progress)
+- T04 PASS (test shortcut created; view check needed a second snapshot).
+- T05 at 100 % (DPI 96): FAIL. Target (100,100), observed (90,102), delta (10,2). Grid snap (align-to-grid on).
+- T09 (DPI 125 % read-back, E-06): NOT RUN yet. Waiting for the user to restore 125 %.
+- T08 cleanup: NOT RUN yet (after the 125 % read-back).
+- Details: new-feature/research/EXPERIMENT_LOG.md (2026-12-25 entry).
+
+## Run update: 2026-12-25 (T09 and T08 done)
+- T09 DPI 100 %: T05 FAIL (observed (90,102) for target (100,100)).
+- T09 DPI 125 % (120 DPI): read-back FAIL (observed (112,124) for target (100,100); delta (12,24)). Grid snap.
+- T08 cleanup: PASS. Test shortcut and temp file removed; 23 other items unchanged in the before/after comparison.
+- Multi-monitor (E-05): not tested (single display, not verified).
+- Details: new-feature/research/EXPERIMENT_LOG.md (2026-12-25 entries).
