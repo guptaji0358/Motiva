@@ -11,3 +11,5 @@ Notes:
 - Add rows only with a link to a log file in `research/logs/`.
 
 | 10.0.26300 (M01 writes, same machine) | 100% (DPI 96) | 1 (E-06 not run) | 2 restarts | 24 items | PASS | T05 FAIL (snapped to grid) | FAIL (moved on restart) | FAIL (302,0 after restart) | 2026-12-12 | research/logs/poc-2026-12-12-T05..T08 |
+| 10.0.26300 (M01 T09, same machine) | 100% (DPI 96) | 1 (multi-monitor not run) | not run | 24 items | PASS | FAIL: target (100,100), observed (90,102) | not run | not run | 2026-12-25 | research/logs/poc-2026-12-25-T05-set-100-100-100pct.log |
+| 10.0.26300 (M01 T09, same machine) | 125% (DPI 120) | 1 (multi-monitor not run) | not run | 24 items | PASS | FAIL: target (100,100), observed (112,124) | not run | not run | 2026-12-25 | research/logs/poc-2026-12-25-T09-set-100-100-125pct.log |

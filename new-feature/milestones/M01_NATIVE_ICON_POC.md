@@ -47,7 +47,7 @@ across an Explorer restart. Answer Q-01, Q-02, Q-03 as far as one machine allows
   visible position afterwards.**
 - [ ] **T08 Cleanup.** Remove only the test shortcut and folder created by T04. Verify nothing else changed
   (compare item list before/after).
-- [ ] **T09 Multi-monitor and DPI (E-05, E-06)** if a second monitor or a scale other than 100 % exists.
+- [ ] **T09 Multi-monitor and DPI (E-05, E-06)** if a second monitor or a scale other than 100 % exists. **Partly run 2026-12-25:** DPI 100 % and 125 % read-backs FAIL; multi-monitor NOT RUN. Left unchecked.
   Otherwise record `NOT RUN`.
 - [ ] **T10 Write findings** into `research/WINDOWS_API_FINDINGS.md`, `research/EXPERIMENT_LOG.md`,
   `research/COMPATIBILITY_MATRIX.md`, and update `TECHNICAL_RESEARCH.md` `[A]` → `[V]` only where observed.
