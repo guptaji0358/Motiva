@@ -102,3 +102,9 @@ M02 depends on G1. If G1 fails on off-screen placement, M02 uses the bounded-wor
 - T08 cleanup: PASS. Test shortcut and temp file removed; 23 other items unchanged in the before/after comparison.
 - Multi-monitor (E-05): not tested (single display, not verified).
 - Details: new-feature/research/EXPERIMENT_LOG.md (2026-12-25 entries).
+
+## Run update: 2026-12-25 (T09 part 2 re-check)
+- Scale 125 % confirmed (dpi 120, 1536x864 logical). PASS.
+- E-06 re-read: test shortcut already absent (removed by T08); prior 125 % read-back FAIL (observed (112,124) for target (100,100), delta (12,24)) stands. NOT RUN for a new read.
+- T08 re-check: temp file/folder absent, shortcut absent; 23 other desktop items identical to the pre-cleanup 125 % snapshot. PASS.
+- Logs: research/logs/poc-2026-12-25-T09-part2-e06-readback.log, poc-2026-12-25-T09-part2-t08-compare.log.

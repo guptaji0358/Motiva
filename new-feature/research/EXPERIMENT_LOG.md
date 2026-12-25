@@ -72,3 +72,15 @@ log path.
 - T08 comparison: first recheck still listed the test item (view lag, same as at creation); after a 5 s wait the view shows the 23 non-test items with identical positions to the pre-cleanup snapshot (diff empty). Log: poc-2026-12-25-T08-after-recheck.log.
 - Desktop restored? YES for the 23 other items (positions unchanged by this run; they moved at 125 % scale vs. the 100 % run, which is expected from DPI). Test item removed.
 - Not run: T06, T07 (not approved for this run). Multi-monitor not tested (single display; not verified).
+
+### 2026-12-25 · M01-T09 part 2 re-check (125 %, read-only) and T08 status
+- Scale: dpi 120 (125 %), DISPLAY1 physical 1920x1080 (1536x864 logical). PASS.
+- E-06 re-read: "Motiva PoC A.lnk" not on either desktop; NOT RUN (already removed by T08). Prior 125 % read-back result stands: FAIL, target (100,100), observed (112,124), delta (12,24). Logs: poc-2026-12-25-T09-part2-e06-readback.log.
+- T08 check: temp file and folder absent; shortcut absent. Live desktop dump (23 items at 125 %) matches the pre-cleanup 125 % snapshot exactly, minus the test item. No other change. PASS. Log: poc-2026-12-25-T09-part2-t08-compare.log.
+- Not run: T06, T07, second-monitor checks, scale changes. Nothing committed.
+
+### 2026-12-25 · M04-T08 scenario 2 (region create over test-shortcut area) · NOT RUN
+- Desktop touched: no. No icon moved, no shortcut created, no Explorer restart, no scale change.
+- Reason: `SpatialRegionManager` has no desktop write path. Its only production consumer is `AmbientSceneEngine` (wallpaper overlay drawing, `scripts/src/workspace/ambient/AmbientSceneEngine.cpp`), which does not move icons. A region create therefore has no observable icon position on the desktop.
+- Steps recorded: (1) create region over test-shortcut area: NOT RUN; (2) icon positions unchanged by region create: NOT RUN (no icon was moved, so there is no before/after pair to compare); (3) restore check: not needed.
+- Owner-side next step: a region run needs an observable target (the ambient overlay on the wallpaper, with the overlay enabled) or a decision that scenario 2 is closed as test-only (G4 fallback, 2026-12-15).
