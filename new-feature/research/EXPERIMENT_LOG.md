@@ -287,3 +287,9 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Retry with a region in an empty screen area (`700,-300,200,100`, about screen (1660,240)-(1860,340)): the Set-as-Wallpaper click did not reach Motiva (foreground changed to the Claude window). No `[Ambient]` line was logged for this run. Result: NOT RUN.
 - Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`).
 - Result: step 6 NOT OBSERVED (unchanged); overlay mapping NOT VERIFIED.
+
+## 2026-12-26 M05-T05 step 6 · full-control run (region in empty areas) · NOT OBSERVED
+- Bind confirmed twice on Set as Wallpaper (still JPG, Wallpaper Active): `[Ambient] coordinator bound 1 monitor(s); delivered 1` at 21:49:34 (region `700,-300,200,100`) and 21:50:18 (region `-800,250,180,90`).
+- Region (1660,240)-(1860,340) was under the Claude chat window. Region (160,790)-(340,880) was clear: crop shows icons only, no outline or label.
+- Result: step 6 NOT OBSERVED. The bind works, but no overlay is visible in any checked area.
+- Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`).
