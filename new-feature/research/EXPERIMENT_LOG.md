@@ -293,3 +293,9 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Region (1660,240)-(1860,340) was under the Claude chat window. Region (160,790)-(340,880) was clear: crop shows icons only, no outline or label.
 - Result: step 6 NOT OBSERVED. The bind works, but no overlay is visible in any checked area.
 - Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`).
+
+## 2026-12-26 M05-T05 step 6 · fix-branch build check · NOT OBSERVED (region covered)
+- Build: worktree `.claude/worktrees/m05-verify-fix-check` on branch `m05-verify-fix-check` from `Claude/m05-overlay-visible-fix-3b2585` at `c4ab6e7` (includes `6e4e99e` "Widen ambient placeholder workspace bounds to -1000..999"). Motiva target built with `MOTIVA_ENABLE_WORKSPACE=ON`, exit 0, SHA256 `3D38CBAB...`.
+- Run (PID 14004, started 22:07:25): `[Ambient] coordinator bound 1 monitor(s); delivered 1` at 22:08:04; `Wallpaper Active - "images.jpg"` at 22:08:05 (still JPG). The seed was read (the fix works in the live app).
+- Test region `-800,250,180,90` maps to screen (160,790)-(340,880). At capture time a PrismView window covered that area; the crop shows only its dark panel. Result: NOT OBSERVED (covered, not a fail).
+- Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`).
