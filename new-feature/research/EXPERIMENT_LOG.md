@@ -327,3 +327,12 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Temporary diagnostics reverted (no `TEMP-DIAG` lines remain; D3DWallpaperRenderer has no diff). `WallpaperManager.cpp` has 15 uncommitted lines from another session; not touched and not committed here.
 - out\build-ws still holds the diagnostic binary (not rebuilt after revert; not run).
 - Result: NOT RUN. Scenario 2 remains NOT VERIFIED. No PASS, no FAIL. Re-run when no other Motiva overlay session is running: start from the pre-run state above, then restore keys and wallpaper.
+
+### 2026-12-26 · M04-T08 scenario 2 (region) · flag-on worktree build · step results
+- Build: `.claude\worktrees\m06-t07-audit-ab772a\out\build-flagon\Motiva.exe` (5,161,196 bytes, flag-on per the peer's commit 46fc122 note; not verified from this checkout). Not `out\build-ws`.
+- Pre-state: no Motiva running; keys absent; wallpaper `C:\Users\lenovo\OneDrive\Pictures\Walpapers\anime_wallpaper_ai_reconstruction_3840x216.png`.
+- Gate and region set in `HKCU\Software\Motiva\Motiva\workspace`: `ambientEnabled`=`true`, `ambientTestRegions`=`100,100,200,100`.
+- Launch: PID 21088, started 23:13:13, Qt on PATH (`out\deployment\resources\Qt`, `...\bin`). Alive after 15 s.
+- Observation: `Win+D` screenshot at 1920x1080 (`scratchpad\s2-flagon-desktop.png`), zoom `scratchpad\s2-flagon-zoom.png`. Region screen area (100,100)-(300,200) shows icons and the anime wallpaper only. No region outline, no label. Motiva was NOT used to set a wallpaper (no Set as Wallpaper), so the overlay is not expected to draw. No `[Ambient]` log line (no file log for this build).
+- Restore: Motiva stopped (PID 21088), `ambientEnabled` and `ambientTestRegions` removed (verified absent), wallpaper unchanged (anime PNG). Explorer not restarted; display scale unchanged.
+- Result: step 3 (region observed on desktop) NOT OBSERVED: no overlay visible, and the run did not select a wallpaper in Motiva, so it is not a valid overlay test. Steps 1-2, 4 done. No PASS, no FAIL. Scenario 2 stays NOT VERIFIED.
