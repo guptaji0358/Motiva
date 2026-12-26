@@ -154,6 +154,10 @@ the existing wallpaper windows, without changing icon rendering, hit-testing, or
     Video-under-overlay behaviour is untouched; still the user's decision (D-019).
 - [ ] **T06 Hit-test check.** Manual: icon click, selection rectangle, right-click menu, drag works
   identically with ambient layer on vs. off. Record as PASS/FAIL with notes.
+  - **Run 2026-12-26 (approved live check, session m05-t05-t06). T05 step 6 and T06: NOT RUN.** Step 1 PASS (wallpaper is still
+    PNG, style 10, no video). Production binding present in the running build (merge `576319d`, build 15:57 on 2026-12-26), but
+    no product region or viewport data exists; the gate-on/off comparison was already run 2026-12-26 with no overlay and no
+    `[Ambient] coordinator bound` line (NOT CONCLUSIVE), so it was not repeated. Flags cleared, Motiva stopped. Details: `EXPERIMENT_LOG.md`.
 
 ## Acceptance criteria
 - Null sink produces identical behaviour (test + manual).
