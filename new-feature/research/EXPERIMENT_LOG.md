@@ -319,3 +319,11 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Code/build state read (no edits): `out\build-ws\CMakeCache.txt` has `MOTIVA_ENABLE_WORKSPACE=ON`. `D3DWallpaperRenderer::setAmbientOverlay` / `rebuildAmbientFrame` (`D3DWallpaperRenderer.cpp:456-487`) run only when an ambient scene is set. The temporary diagnostic logging (step 1) was not added, so no new evidence was produced this session.
 - Not done: step 1 logging and build, step 3 desktop run (no screenshot, no log read), step 4 restore (not needed, no keys set, nothing changed on the desktop).
 - Result: NOT RUN. Scenario 2 remains NOT VERIFIED. No PASS and no FAIL. Retry when the other overlay session is idle, with step 1 logging added first.
+
+### 2026-12-26 · M04-T08 scenario 2 (region) · second attempt · NOT RUN (live desktop held by another overlay session)
+- Temporary diagnostics added in `WallpaperManager::wireAmbientLayer` and `D3DWallpaperRenderer::setAmbientOverlay` (file log to `%TEMP%\motiva-ambient-diag.txt`, since release qInfo is not captured). Build `out\build-ws\Motiva.exe` (target Motiva, exit 0, log `scratchpad\build-ws-diag.log`).
+- Pre-run desktop state: Motiva PID 26072 (started 22:58:24, path `.claude\worktrees\m06-t07-audit-ab772a\out\...`, not this session's) was running. Registry `HKCU\Software\Motiva\Motiva\workspace`: `ambientEnabled`=true, `ambientTestRegions`=`0,0,600,400;700,200,400,300` (not this session's values). Wallpaper: `anime_wallpaper_ai_reconstruction_3840x216.png`.
+- Gate: session `local_3f923d58` (m05-draw-overlay-on-stil) reported `working` again (lastActivity 17:28Z). No desktop change was made: its Motiva and keys are in use.
+- Temporary diagnostics reverted (no `TEMP-DIAG` lines remain; D3DWallpaperRenderer has no diff). `WallpaperManager.cpp` has 15 uncommitted lines from another session; not touched and not committed here.
+- out\build-ws still holds the diagnostic binary (not rebuilt after revert; not run).
+- Result: NOT RUN. Scenario 2 remains NOT VERIFIED. No PASS, no FAIL. Re-run when no other Motiva overlay session is running: start from the pre-run state above, then restore keys and wallpaper.
