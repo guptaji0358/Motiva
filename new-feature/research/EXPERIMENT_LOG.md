@@ -352,3 +352,10 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Steps 2-3 not run: seed keys not set; no desktop capture for the overlay.
 - Restore: Motiva build-ws stopped (no process). `ambientEnabled`/`ambientTestRegions` absent. Wallpaper `anime_wallpaper_ai_reconstruction_3840x216.png`. Library `libraries\MotivaLibrary.mtv` SHA256 `9E8C55FA...` unchanged.
 - Result: NOT RUN. Scenario 2 stays NOT VERIFIED. No PASS, no FAIL.
+
+### 2026-12-26 · M04-T08 scenario 2 · retry with full-control access · step 1 NOT RUN
+- Access: full-screen control was already available; File Explorer granted at tier click (taskbar clicks only).
+- Motiva out\build-ws\Motiva.exe started again (PID 18340). Taskbar icon clicked twice; the Motiva window never appeared in screenshots (File Explorer Colab window stayed in front). No Motiva window was reachable, so no still wallpaper was selected.
+- Steps 2-3 not run: no seed keys set, no desktop capture for the overlay.
+- Restore: Motiva stopped (no process). Keys absent. Wallpaper `anime_wallpaper_ai_reconstruction_3840x216.png`. Library SHA256 `9E8C55FA...` unchanged.
+- Result: NOT RUN. Scenario 2 stays NOT VERIFIED. No PASS, no FAIL.
