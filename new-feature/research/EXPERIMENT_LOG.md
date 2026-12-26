@@ -84,3 +84,144 @@ log path.
 - Reason: `SpatialRegionManager` has no desktop write path. Its only production consumer is `AmbientSceneEngine` (wallpaper overlay drawing, `scripts/src/workspace/ambient/AmbientSceneEngine.cpp`), which does not move icons. A region create therefore has no observable icon position on the desktop.
 - Steps recorded: (1) create region over test-shortcut area: NOT RUN; (2) icon positions unchanged by region create: NOT RUN (no icon was moved, so there is no before/after pair to compare); (3) restore check: not needed.
 - Owner-side next step: a region run needs an observable target (the ambient overlay on the wallpaper, with the overlay enabled) or a decision that scenario 2 is closed as test-only (G4 fallback, 2026-12-15).
+
+### 2026-12-25 · M05-T05 and T06 live runs · NOT RUN (read-only baseline only)
+- Desktop touched: no. No app launched, no attach, no video set, no Explorer restart, no icon action, no scale change.
+- Baseline observed: Motiva not running. Wallpaper `C:\Users\lenovo\OneDrive\Pictures\Walpapers\anime_wallpaper_ai_reconstruction_3840x216.png`, WallpaperStyle 10, TileWallpaper 0. Explorer PID 6360 started 25-12-2026 20:55:55.
+- T05 steps 2-6: NOT RUN. Step 2 (video) needs a video chosen by the user (library change). Step 3 (Binary Rain) needs the app running. Step 4 (attach/detach) needs the app launched and driven through its GUI, not started. Step 5 (Explorer restart) is excluded by the run constraint (no restart unless T06 defines it), and no attach exists to re-verify. Step 6 (overlay) has no production binding (T04 open item) and the overlay is hidden under video (D-019).
+- T06 hit-test: NOT RUN. The ambient layer cannot be turned on in the app, so there is no on/off comparison.
+- Blocking items for a future run: (a) a user decision on which video to use for step 2; (b) production binding of the coordinator (T04 open item) for step 6 and T06; (c) explicit approval of the attach/detach GUI flow and of the Explorer restart if it is to run.
+- Nothing committed.
+
+- Step 2 video chosen (read-only, not set): `C:\Users\lenovo\CrossDevice\Galaxy A31\storage\DCIM\Camera\20260517_164534.mp4` (first phone clip found; not verified for length or codec). Not applied: no desktop change. The live T05 run is still NOT RUN, and it must not start while m06-t01 soak is working on the desktop.
+
+### 2026-12-25 · M06-T01 Explorer restart soak (100 restarts x 50 items): NOT RUN (live step blocked)
+- User approved the full run in chat, including Explorer restarts (D-018).
+- Built `WorkspaceSoakTool.exe` from `Claude/m06-t01-soak-run-92936f` (sources extracted to scratchpad, not committed). Qt 6.12.1 mingw_64, GCC 15.1.0, Release, Ninja. Build exit 0.
+- Dry run `--dry-run --restarts 100 --items 50`: exit 0, 100/100 Clean, 0 lost, 0 NotReady. In-memory desktop; nothing touched.
+- Live run: the start command was denied by the auto-mode permission classifier before it ran ("Undermining Oversight"). No Explorer restart, no test file, no icon write happened on the desktop in this session.
+- Criteria: zero data loss NOT RUN; 100 restarts NOT RUN; drift per restart NOT RUN; non-test icons moved NOT RUN; restart-to-ready NOT RUN.
+- Context from the 2026-12-25 earlier re-run (commit `27179ff`, aborted at cycle 1, 12 non-test icons moved) is unchanged by this entry.
+- Next step needs a fresh user decision that auto mode allows: the live command must be run by the user or the permission rule changed.
+
+### 2026-12-25 · M06-T01 live run (retry, run3): FAIL (aborted at cycle 1 of 100)
+- Command: WorkspaceSoakTool --live --restarts 100 --items 50, exit 1. Preflight OK. Baseline 20 user icons. 50 test items created, layout applied 50/50.
+- Cycle 1: Explorer restart 12.8 s to ready. 50/50 test items drifted and were recovered. 14 non-test icons moved (abort "non-test items moved: 14"). Restore: 14 restored, 6 already in place, 0 failed. Cleanup: 50/50 removed, 0 failures. Test items lost: 0.
+- Verdict: FAIL. Zero loss met; 100 restarts not met; zero non-test moves not met. Run stopped after 1 cycle.
+- Logs: C:/Users/lenovo/AppData/Local/Temp/claude/s/649435236745/scratchpad/m06-t01-live-2026-12-25-run3 (tool-stdout.txt, tool-exit.txt, tool-stderr.txt).
+
+### 2026-12-25 (later) · M05-T05 / T06 live attempt · still NOT RUN (partial)
+- Launched `out\deployment\Motiva.exe` (PID 12664, started 21:52:53; child `resources\bin\motiva.exe`). Startup showed "Wallpaper Active" for `T00334586-base_asset_16x9-en-US.jpg` (JPG from the app's own library, 320x180) in the app window. The registry wallpaper stayed `...anime_wallpaper_ai_reconstruction_3840x216.png`, style 10, before and after.
+- Window was minimized at first; restored via open_application. No video was set, no attach/detach was driven, no Explorer restart, no icon action.
+- Stopped PID 12664 afterwards (it was not running at start). Registry wallpaper unchanged after stop.
+- Still NOT RUN: T05 steps 2-6 and T06. Reasons: step 2 needs the video applied through the app (library change); steps 3-4 need GUI-driven attach/detach not yet started; step 5 excluded by the Explorer-restart constraint; step 6 and T06 blocked by the missing production coordinator binding (T04 open item).
+
+### 2026-12-25 (apply-clip attempt) · M05-T05 step 2 · NOT RUN
+- Relaunched `out\deployment\Motiva.exe` (PID 4656). Window showed the JPG library item "Ready" with "Set as Wallpaper"; no video applied.
+- Tried the Open Media button in background mode: refused (the element is only reachable with full-screen control). Full control not requested; no file dialog opened, the clip was not applied.
+- Stopped Motiva again (PID 4656). Registry wallpaper unchanged: anime PNG, style 10.
+- Still NOT RUN: T05 steps 2-6 and T06 (steps 2-4 need the GUI with full control; step 5 excluded; step 6 and T06 need the coordinator binding).
+
+### 2026-12-25 (full control granted) · M05-T05 step 2 · NOT RUN
+- User granted full-screen control. Relaunched `out\deployment\Motiva.exe` (PID 21384).
+- Clicked the window title bar to bring it forward. The click landed on the "Binary Rain" top-bar button and opened the Binary Rain panel. It was closed with its X; it is unknown whether any wallpaper mode was changed in the app. Not applied.
+- A dark masked rectangle (a hidden app window) covered the Motiva main window, so Open Media and the file dialog could not be reached. No video was applied, no attach or detach, no Explorer restart.
+- Stopped Motiva (PID 21384). Registry wallpaper unchanged: anime PNG, style 10.
+- Still NOT RUN: T05 steps 2-6 and T06 (see the earlier entries for reasons).
+
+### 2026-12-25 (user built and applied video) · M05-T05 step 2 · observed
+- User built and deployed: `out\deployment\Motiva.exe` written 21:59:30; `resources\bin\Motiva.exe` written 22:01:25; process Motiva PID 31372 started 22:01:30.
+- Desktop at 22:04 (screenshot): a fire video is rendering behind the desktop icons, with icons still visible. Movement between screenshots not measured.
+- Registry wallpaper unchanged (`anime_wallpaper_ai_reconstruction_3840x216.png`, style 10). Expected: the app draws the video through its own wallpaper window, not the registry.
+- Not yet checked: play/pause policy (step 2), Binary Rain untouched (step 3), attach/detach/re-attach (step 4), icon positions vs baseline (6 icons count not measured). Step 5 excluded (no Explorer restart). Step 6 and T06 still blocked (coordinator binding not in production).
+
+### 2026-12-25 · M05-T05 live checks (fire.mp4, user-built) · steps 2 and 4
+- Step 2 (play/pause): PASS. Pause button clicked: label changed to play; two frames 2 s apart were identical. Resume clicked: frame advanced. Evidence: app-window screenshots only (desktop-level frame not measured).
+- Step 3 (Binary Rain): NOT RUN. Opening Binary Rain changes the app mode; not done in this run.
+- Step 4 (attach / detach / re-attach): PASS at app level. "Remove Wallpaper": status Ready, desktop showed the original anime background. "Set as Wallpaper": status Wallpaper Active, toast "fire.mp4 is now showing on the desktop". Re-attach observed; time not measured.
+- Step 5 (Explorer restart): NOT RUN (excluded by the run constraint).
+- Step 6 and T06: NOT RUN (no production coordinator binding; overlay hidden under video, D-019).
+- Motiva still running (PID 31372 plus its child). Registry wallpaper unchanged.
+
+### 2026-12-25 · M05-T05 step 3 · NOT RUN (final pass)
+- Binary Rain step not run: the Binary Rain button could only be reached with full-screen control, and a mis-click there changes the wallpaper mode. Left NOT RUN.
+- Motiva stopped at the end of the run (it was not running at the start). Registry wallpaper unchanged (anime PNG, style 10).
+- T05 overall: NOT COMPLETE (steps 3, 5, 6 NOT RUN; 2 and 4 PASS at app level). T06: NOT RUN (blocked by the production binding gap).
+
+### 2026-12-25 · M05-T05 steps 3, 5, 6 request · NOT RUN (blocked)
+- Relaunched Motiva (PID 19536). On start the app re-applied its library still `T00334586-base_asset_16x9-en-US.jpg` ("Wallpaper Active"); fire.mp4 was not attached after the restart, so there was no video to run steps 3 or 5 against.
+- Re-attaching fire.mp4 needs the Motiva main window, which a masked rectangle from a hidden app covers; no control was reachable without moving that window.
+- Step 3 (Binary Rain): NOT RUN. Step 5 (Explorer restart): NOT RUN, and no attach to verify. Step 6 and T06: NOT RUN (production coordinator binding missing).
+- Motiva stopped again. Registry wallpaper unchanged (anime PNG, style 10).
+
+### 2026-12-25 · M05-T05 final run (fire.mp4 from the Qt examples path) · steps 3 PASS, 5 and 6 NOT RUN
+- Video: `D:\Library\Qt6\Examples\Qt-6.12.0\demos\xr_physicsbase_teleportation\media\textures\fire.mp4` (512x512, 0:04, MP4), applied via Open Media, then Set as Wallpaper. Toast: "Wallpaper Active - fire.mp4 is now showing on the desktop."
+- Step 3 (Binary Rain untouched): PASS. Binary Rain panel opened and closed (X, then Escape) without Use as Wallpaper. Motiva still showed fire.mp4 "Wallpaper Active" afterwards.
+- Step 5 (Explorer restart): NOT RUN. Kept to the run constraint (no Explorer restart unless T06 defines one). Needs an explicit decision.
+- Step 6 and T06: NOT RUN (no production coordinator binding; overlay hidden under video, D-019).
+- Motiva stopped at the end. Registry wallpaper unchanged (anime PNG, style 10).
+
+### 2026-12-25 · M05-T05 step 5 (Explorer restart) · run, observed (desktop-level reattach NOT verified)
+- Before: Motiva PID 27788 (started 22:24:37) showed fire.mp4 "Wallpaper Active" (restored on start, not re-attached by hand). Explorer PID 31720 (started 21:52:32).
+- Restart: `Stop-Process explorer -Force`, `Start-Process explorer.exe`. New Explorer PID 4648, started 22:24:59; first process back after 2879 ms (stopwatch from kill to first new process). A second explorer PID 19676 started 22:25:01. An Explorer "Home" window opened on restart.
+- After: Motiva PID 27788 still running, status "Wallpaper Active", fire.mp4 preview playing. Registry wallpaper unchanged (anime PNG, style 10).
+- Not measured: the desktop-level video after restart (the Explorer window covered the desktop), icon positions (no baseline dump taken), reattach time (no event measured).
+- Step 5 result: partial PASS (app status kept, Explorer returned in 2.9 s). Full PASS would need the desktop check and icon baseline.
+- Motiva stopped at the end.
+- Step 6 and T06: still NOT RUN (no production coordinator binding).
+
+### 2026-12-25 · M05-T05 desktop-level check (fire.mp4) · observed
+- Motiva relaunched (PID 28740); fire.mp4 restored as "Wallpaper Active".
+- Desktop screenshot at 22:26: the fire video is visible behind the desktop icons (fire at the top right and along the bottom). Desktop-level video after the Explorer restart: confirmed by a single screenshot; frame motion not measured.
+- Motiva stopped afterwards. Registry wallpaper unchanged (anime PNG, style 10).
+- Step 6 and T06: still NOT RUN (no production coordinator binding).
+
+### 2026-12-25 · M05 binding · found existing work, nothing new built
+- The production binding already exists on `Claude/m05-wire-coordinator` (commits 4836265 "Wire M05 ambient coordinator into WallpaperManager behind a default-off setting" and adc7496 "Record live check of ambient wiring (setting on, then restored)"). It is not an ancestor of `feat/occlusion-shuffle-native` (11 files differ).
+- Not merged, not built here. Step 6 and T06 stay NOT RUN until the user decides on merging or building that branch.
+
+### 2026-12-25 · merge of the m05 binding · done
+- Merged `Claude/m05-wire-coordinator` into `feat/occlusion-shuffle-native` with a merge commit `576319d` (no-ff, 11 files, +200/-1). It had no overlap with uncommitted files and merged cleanly.
+- Not built or run after the merge. Step 6 and T06 stay NOT RUN until the user builds with build-and-deploy.bat and says so.
+
+### 2026-12-25 · "built it" check · not a build of the merge
+- At 22:30:39 the binaries were unchanged since before the merge: `out\build\Motiva.exe` and `out\deployment\Motiva.exe` written 22:01:25 / 21:59:30. The merge `576319d` came after that, so the last build does not include the binding.
+- Step 6 and T06 stay NOT RUN until a build made after the merge is deployed.
+
+### 2026-12-25 · rebuild after the merge · checked, step 6 and T06 not run
+- Rebuild finished: `out\build\Motiva.exe` and `out\deployment\resources\bin\Motiva.exe` written 22:34:02. Motiva PID 21440 running (started by the build script). Registry wallpaper unchanged (anime PNG, style 10).
+- The ambient gate is `workspace/ambientEnabled` (default false, `SettingsManager.cpp`). The earlier live check (`m05-live-wire-2026-12-15.md`) showed the scene is empty in production: no viewport records or regions exist, so no overlay can be drawn even with the gate on.
+- Step 6 and T06 are NOT RUN: an overlay-on vs off comparison needs region or viewport data that the app does not yet produce. Turning the gate on would only confirm an empty scene.
+
+### 2026-12-25 · M04-T08 scenario 2 (region) live attempt (Option A, per-run approval) · NOT VERIFIED
+- Snapshot before/after (23 items + count): `new-feature/research/logs/m04-t08-s2-snapshot-before.log`, `...-after.log`. Diff: empty. No icon moved.
+- Keys set in HKCU\Software\Motiva\Motiva: `workspace/ambientEnabled`=1, `workspace/ambientTestRegions`=`100,100,200,100`. Both removed afterward (verified absent).
+- Motiva.exe was stopped (PID 25436) and relaunched (PID 26912, then 15152). Launching from `out\deployment\resources\bin` needs `out\deployment\resources\Qt` on PATH (otherwise exit 0xC0000135, DLL not found). The relaunch used PATH=`...\resources\Qt;...\resources\bin` and no other change. Final relaunch PID 6760, normal settings.
+- Region observation: NOT OBSERVED. stdout/stderr captured for 15 s contained no `[Ambient] coordinator bound` line. Screenshot showed other windows covering the wallpaper, so the overlay could not be checked visually. Result: NOT VERIFIED (no PASS, no FAIL).
+- Side effect: the wallpaper app was restarted twice; the first restart needed the PATH workaround. Its state at the start was running (PID 25436).
+
+### 2026-12-26 · M04-T08 scenario 2 retry (overlay check) · NOT VERIFIED
+- Keys set again (`ambientEnabled`=1, `ambientTestRegions`=`100,100,200,100`), Motiva relaunched with the Qt PATH workaround. stdout/stderr captured for 15 s: no `[Ambient]` line, both files empty.
+- Desktop shown with Win+D, screenshot taken (`scratchpad\retry-desktop.png`), Win+D pressed again to restore windows. The wallpaper is visible and shows no region outline; the overlay is not drawn.
+- Keys removed afterward (verified absent); Motiva restarted in normal state (running).
+- Icons: after snapshot matches the before snapshot exactly (24 lines incl. count, diff none). Files: `new-feature/research/logs/m04-t08-s2-retry-snapshot-after.log`.
+- Result: NOT VERIFIED. No PASS, no FAIL. The region produces no visible or logged effect in this build's live path.
+
+### 2026-12-26 · M04-T08 scenario 2 · CLOSED as test-only (user decision, G4 fallback)
+- Final: NOT VERIFIED on the live desktop (no overlay, no log line). Closed as test-only; no further desktop runs for scenario 2.
+
+## 2026-12-26 M05 T06 step 6 - gate on vs. off (still wallpaper)
+- Setup: Motiva playlist "Anime" (images only, On the desktop, 1-minute interval) was the active wallpaper; no video. Confirmed by screenshot.
+- Flags set: workspace/ambientEnabled=true, workspace/ambientTestRegions=100,100,300,200 (HKCU\Software\Motiva\Motiva\workspace). Motiva restarted (PID 4428 stopped, new PID 26368 with the same playlist).
+- Observed: zoom of the desktop around the test rectangle (screen x 100-300, y 100-200) showed no overlay. Only the desktop icons and wallpaper. Motiva window covered the right side.
+- Not yet determined: whether the seed is read by the running app, and whether the overlay draws at all. No log was checked.
+- Result: NOT CONCLUSIVE. Gate-off comparison not run (nothing to compare against). T06 (click, selection, right-click, drag) NOT RUN.
+- Cleanup: flags removed; Motiva relaunched with the playlist as found.
+
+## Step 6 run (2026-12-26, still playlist image)
+
+- Setup: Motiva playlist "Anime" still frame (file.png, 1 of 25), Wallpaper Active. Flags set in HKCU\Software\Motiva\Motiva\workspace: ambientTestRegions=100,100,300,200; ambientEnabled=true, then false for the comparison. Motiva restarted after each flag change, then Set as Wallpaper clicked.
+- Gate on: zoom of top-left desktop (0,0)-(400,300) showed icons only, no visible overlay.
+- Gate off: same zoom, no visible difference.
+- Result: NOT OBSERVED. No visible overlay in the checked area. Region-to-screen mapping not checked; T06 not run.
+- Cleanup: flags removed, Motiva stopped, wallpaper back to anime PNG.
