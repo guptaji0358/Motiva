@@ -299,3 +299,9 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Run (PID 14004, started 22:07:25): `[Ambient] coordinator bound 1 monitor(s); delivered 1` at 22:08:04; `Wallpaper Active - "images.jpg"` at 22:08:05 (still JPG). The seed was read (the fix works in the live app).
 - Test region `-800,250,180,90` maps to screen (160,790)-(340,880). At capture time a PrismView window covered that area; the crop shows only its dark panel. Result: NOT OBSERVED (covered, not a fail).
 - Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`).
+
+## 2026-12-26 M05-T05 step 6 · root cause on still wallpaper · NOT OBSERVED (code cause found)
+- Live run (fix-branch build, SHA256 `3D38CBAB...`, seed `-800,250,180,90`): bind logged 22:10:29; still `images.jpg` Wallpaper Active. Desktop clear (PrismView folder window minimised then restored). Test area (160,790)-(340,880): icons only, no outline.
+- Cause: `D3DWallpaperRenderer::presentFrame` sets `m_videoFrameSeen = true` for any frame that is not the ambient overlay (`D3DWallpaperRenderer.cpp:494-496`). Still images go through `VideoPlayer` (`VideoPlayer.cpp:461-462`, `tagAsStill`) and are presented as normal frames, so after a still is shown the overlay is never presented again (`setAmbientOverlay` line 468 skips it). The overlay is therefore hidden under a still, the same as under video (D-019 scope was video only).
+- Result: step 6 NOT OBSERVED; cause identified; fix not made (needs a decision on composing the overlay over still frames).
+- Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged.
