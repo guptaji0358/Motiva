@@ -229,5 +229,5 @@ private:
     // a scene, so with no overlay none of these are touched by the presentation path.
     std::shared_ptr<const motiva::workspace::ambient::AmbientScene> m_ambientScene;
     std::shared_ptr<const QImage> m_ambientFrame; // rasterized overlay for m_ambientScene
-    bool m_videoFrameSeen = false;                // a non-overlay frame was presented
+    bool m_videoFrameSeen = false;                // a video/GIF frame (not a still image) was presented
 };

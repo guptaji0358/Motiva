@@ -13,6 +13,7 @@
 #include "VideoPlayer.h"
 #include "D3DWallpaperRenderer.h"
 #undef private
+#include "workspace/ambient/AmbientSceneEngine.h"
 
 // Procedural (Binary Rain) lifecycle through the real VideoPlayer. Uses the
 // event loop, so counts are bounded rather than exact.
@@ -315,6 +316,49 @@ private slots:
         QCOMPARE(r.presentedFrameCount.load(), quint64(3)); // newest frame, at once
         r.setOccluded(false);
         QCOMPARE(r.presentedFrameCount.load(), quint64(3));
+        r.shutdown();
+        DestroyWindow(hwnd);
+    }
+    // M05 ambient overlay: a still wallpaper must not block the overlay (it draws on its own), while a
+    // video frame keeps it hidden for good (D-019). Before the still-frame fix the first presentFrame()
+    // below marked video as seen, so the overlay was never presented and the first check failed.
+    void ambientOverlayDrawsOverStillButNotUnderVideo() {
+        using motiva::workspace::ambient::AmbientScene;
+        HWND hwnd = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, L"STATIC", L"", WS_POPUP, 0, 0, 64, 64, nullptr,
+                                    nullptr, nullptr, nullptr); // never shown
+        D3DWallpaperRenderer r(hwnd);
+        if (!r.initialize(64, 64)) {
+            DestroyWindow(hwnd);
+            QSKIP("no D3D11/DirectComposition device");
+        }
+        auto scene = [] {
+            AmbientScene s;
+            s.monitorId = "mon-a";
+            s.widthPx = 64;
+            s.heightPx = 64;
+            s.hasViewport = true;
+            return std::make_shared<const AmbientScene>(std::move(s));
+        };
+        auto still = [] {
+            QImage img(32, 32, QImage::Format_RGB32);
+            img.fill(Qt::red);
+            D3DWallpaperRenderer::tagAsStill(img); // what VideoPlayer does for StaticImage frames
+            return std::make_shared<const QImage>(std::move(img));
+        };
+        auto video = [] {
+            QImage img(32, 32, QImage::Format_RGB32);
+            img.fill(Qt::blue); // untagged, like video/GIF frames
+            return std::make_shared<const QImage>(std::move(img));
+        };
+        r.presentFrame(still());
+        QCOMPARE(r.presentedFrameCount.load(), quint64(1));
+        r.setAmbientOverlay(scene());
+        QCOMPARE(r.presentedFrameCount.load(), quint64(2)); // overlay drawn over the still
+        r.presentFrame(video());
+        QCOMPARE(r.presentedFrameCount.load(), quint64(3));
+        r.setAmbientOverlay(nullptr);
+        r.setAmbientOverlay(scene());
+        QCOMPARE(r.presentedFrameCount.load(), quint64(3)); // hidden under video, unchanged (D-019)
         r.shutdown();
         DestroyWindow(hwnd);
     }
