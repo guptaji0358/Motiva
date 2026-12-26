@@ -313,3 +313,9 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Observation: Win+D screenshot 1920x1080, `scratchpad\run3-desktop.png`. Region rectangle (screen 100..300, 100..200) shows the wallpaper and icons; no outline, tint, or other overlay. Log not captured (qInfo is not in redirected output of this GUI build).
 - Restore: PID 2648 stopped. `ambientEnabled` and `ambientTestRegions` removed (verified absent). `enabled`=true unchanged. Wallpaper unchanged (anime PNG). Deployed Motiva was not running before, so it was not restarted.
 - Result: NOT OBSERVED. Scenario 2 stays NOT VERIFIED.
+
+### 2026-12-26 · M04-T08 scenario 2 (region) · session m04-t08-scenario-2 · NOT RUN (gate: another overlay session active)
+- Gate check (list_sessions linked=true, 17:23Z): `local_3f923d58` (m05-draw-overlay-on-stil) is `working` with `isRunning` true. It uses the same desktop, Motiva and `HKCU\Software\Motiva\Motiva\workspace` keys. Per the rule, no desktop change was made.
+- Code/build state read (no edits): `out\build-ws\CMakeCache.txt` has `MOTIVA_ENABLE_WORKSPACE=ON`. `D3DWallpaperRenderer::setAmbientOverlay` / `rebuildAmbientFrame` (`D3DWallpaperRenderer.cpp:456-487`) run only when an ambient scene is set. The temporary diagnostic logging (step 1) was not added, so no new evidence was produced this session.
+- Not done: step 1 logging and build, step 3 desktop run (no screenshot, no log read), step 4 restore (not needed, no keys set, nothing changed on the desktop).
+- Result: NOT RUN. Scenario 2 remains NOT VERIFIED. No PASS and no FAIL. Retry when the other overlay session is idle, with step 1 logging added first.
