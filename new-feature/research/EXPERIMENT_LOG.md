@@ -232,3 +232,10 @@ log path.
 - Steps 2 and 3: NOT RUN. Stopped before enabling anything, per the task rule not to invent a path. No registry keys were written, Motiva was not restarted, Explorer was not touched, and display scale was not changed (still 125%).
 - Note: the registry-seed run on 2026-12-25 and 2026-12-26 already showed no `[Ambient]` log line and no overlay. Repeating it would only re-observe the same result.
 - Result: NOT RUN. Scenario 2 stays NOT VERIFIED. Next step needs code: wire a production enable path and a region source for `wireAmbientLayer`, then rerun.
+
+### 2026-12-26 · M04-T08 scenario 2 · follow-up: build flag found, run stopped · NOT RUN
+- Root cause found: the deployed desktop build (`out\build\CMakeCache.txt`) has `MOTIVA_ENABLE_WORKSPACE=OFF`. `WallpaperManager::wireAmbientLayer` is inside `#ifdef MOTIVA_ENABLE_WORKSPACE` (`WallpaperManager.cpp:788-844`), so it is not compiled. That explains the missing `[Ambient]` line in every earlier attempt, not only the missing setter.
+- Built a separate workspace-enabled binary: `out\build-ws\Motiva.exe` (cmake `-DMOTIVA_ENABLE_WORKSPACE=ON`, Ninja, Release, build exit 0). `out\build` was not touched.
+- Desktop run stopped before observation: a sibling session was running the same scenario 2 overlay run on the same registry keys. To avoid a clash, the run was stopped. Original state restored: `ambientEnabled`/`ambientTestRegions` removed (verified absent), wallpaper unchanged (`anime_wallpaper_ai_reconstruction_3840x216.png`), deployed Motiva restarted. Display scale unchanged.
+- Steps 2-3 result: NOT RUN. No overlay observation, no PASS or FAIL. Remaining: a settings toggle and persisted regions are still missing, and the shared desktop run needs a coordinated slot with the other session.
+
