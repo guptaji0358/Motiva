@@ -305,3 +305,11 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Cause: `D3DWallpaperRenderer::presentFrame` sets `m_videoFrameSeen = true` for any frame that is not the ambient overlay (`D3DWallpaperRenderer.cpp:494-496`). Still images go through `VideoPlayer` (`VideoPlayer.cpp:461-462`, `tagAsStill`) and are presented as normal frames, so after a still is shown the overlay is never presented again (`setAmbientOverlay` line 468 skips it). The overlay is therefore hidden under a still, the same as under video (D-019 scope was video only).
 - Result: step 6 NOT OBSERVED; cause identified; fix not made (needs a decision on composing the overlay over still frames).
 - Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged.
+
+### 2026-12-26 22:40 · M04-T08 scenario 2 · real run, out\build-ws\Motiva.exe (workspace ON) · NOT OBSERVED (no PASS, no FAIL)
+- Gate: fix session m05-overlay-fix not listed or found; M05 session local_3f923d58 idle (16:49). No overlay session working. Desktop free before the run.
+- Pre-state: deployed Motiva NOT running. Keys: `workspace/enabled`=true only. Wallpaper `C:\Users\lenovo\OneDrive\Pictures\Walpapers\anime_wallpaper_ai_reconstruction_3840x216.png`.
+- Seed set: `ambientEnabled`=true, `ambientTestRegions`=`100,100,200,100`. Launched `out\build-ws\Motiva.exe` (PID 2648), alive after 20 s.
+- Observation: Win+D screenshot 1920x1080, `scratchpad\run3-desktop.png`. Region rectangle (screen 100..300, 100..200) shows the wallpaper and icons; no outline, tint, or other overlay. Log not captured (qInfo is not in redirected output of this GUI build).
+- Restore: PID 2648 stopped. `ambientEnabled` and `ambientTestRegions` removed (verified absent). `enabled`=true unchanged. Wallpaper unchanged (anime PNG). Deployed Motiva was not running before, so it was not restarted.
+- Result: NOT OBSERVED. Scenario 2 stays NOT VERIFIED.
