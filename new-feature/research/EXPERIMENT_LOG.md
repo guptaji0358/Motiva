@@ -225,3 +225,10 @@ log path.
 - Gate off: same zoom, no visible difference.
 - Result: NOT OBSERVED. No visible overlay in the checked area. Region-to-screen mapping not checked; T06 not run.
 - Cleanup: flags removed, Motiva stopped, wallpaper back to anime PNG.
+
+### 2026-12-26 · M04-T08 scenario 2 (region) · Option A desktop run · NOT RUN (blocked at step 1)
+- Step 1 (find on/off path): NO production on/off path. The only gate is QSettings key `workspace/ambientEnabled` (default false, `SettingsManager.cpp:162-165`). `SettingsManager::setWorkspaceAmbientEnabled` has no caller outside its definition, and no UI or menu toggles it. The live-check seed `workspace/ambientTestRegions` is labelled "not a product setting" (`SettingsManager.h:86-88`).
+- Missing piece (exact): (a) a production caller that sets `workspace/ambientEnabled`, and (b) a region source for the ambient scene. `WallpaperManager::wireAmbientLayer` (`WallpaperManager.cpp:794-846`) fills `m_ambientRegions` only from the test seed; its comment says "regions are empty until the M04 region source is wired". `SpatialRegionManager` has no desktop write path (see T08 result above).
+- Steps 2 and 3: NOT RUN. Stopped before enabling anything, per the task rule not to invent a path. No registry keys were written, Motiva was not restarted, Explorer was not touched, and display scale was not changed (still 125%).
+- Note: the registry-seed run on 2026-12-25 and 2026-12-26 already showed no `[Ambient]` log line and no overlay. Repeating it would only re-observe the same result.
+- Result: NOT RUN. Scenario 2 stays NOT VERIFIED. Next step needs code: wire a production enable path and a region source for `wireAmbientLayer`, then rerun.
