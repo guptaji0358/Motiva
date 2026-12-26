@@ -336,3 +336,12 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Observation: `Win+D` screenshot at 1920x1080 (`scratchpad\s2-flagon-desktop.png`), zoom `scratchpad\s2-flagon-zoom.png`. Region screen area (100,100)-(300,200) shows icons and the anime wallpaper only. No region outline, no label. Motiva was NOT used to set a wallpaper (no Set as Wallpaper), so the overlay is not expected to draw. No `[Ambient]` log line (no file log for this build).
 - Restore: Motiva stopped (PID 21088), `ambientEnabled` and `ambientTestRegions` removed (verified absent), wallpaper unchanged (anime PNG). Explorer not restarted; display scale unchanged.
 - Result: step 3 (region observed on desktop) NOT OBSERVED: no overlay visible, and the run did not select a wallpaper in Motiva, so it is not a valid overlay test. Steps 1-2, 4 done. No PASS, no FAIL. Scenario 2 stays NOT VERIFIED.
+
+### 2026-12-26 · M04-T08 scenario 2 (region) · out\build-ws\Motiva.exe · NOT OBSERVED
+- Build: `out\build-ws\Motiva.exe` (LastWriteTime 26-12-2026 22:58:42; workspace ON, the build the original approval named). Not the worktree flag-on build.
+- Pre-check: no Motiva running. Windows wallpaper `C:\Users\lenovo\OneDrive\Pictures\Walpapers\anime_wallpaper_ai_reconstruction_3840x216.png` (confirmed in registry and screenshot). Motiva's own active wallpaper could NOT be confirmed: there is no log file for this build, and no still was selected in Motiva's window.
+- Gate and region: `ambientEnabled`=`true`, `ambientTestRegions`=`100,100,200,100` (set, then removed).
+- Launch: PID 9244, alive after 15 s. Log: the diagnostic file `%TEMP%\motiva-ambient-diag.txt` was not produced (none present before or after the run).
+- Observation: Win+D screenshot at 1920x1080 (`scratchpad\s2-buildws-desktop.png`). Region (100,100)-(300,200) shows icons and the anime wallpaper; no outline, no label.
+- Restore: Motiva stopped (no process), both keys removed (verified empty), wallpaper unchanged (anime PNG).
+- Result: NOT OBSERVED. No overlay in the region, no diagnostic log line. Not a valid overlay test because the still wallpaper was not confirmed as active in Motiva. No PASS, no FAIL. Scenario 2 stays NOT VERIFIED.
