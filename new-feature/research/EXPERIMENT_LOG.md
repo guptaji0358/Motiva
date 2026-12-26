@@ -359,3 +359,12 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Steps 2-3 not run: no seed keys set, no desktop capture for the overlay.
 - Restore: Motiva stopped (no process). Keys absent. Wallpaper `anime_wallpaper_ai_reconstruction_3840x216.png`. Library SHA256 `9E8C55FA...` unchanged.
 - Result: NOT RUN. Scenario 2 stays NOT VERIFIED. No PASS, no FAIL.
+
+### 2026-12-27 · M04-T08 scenario 2 (region) · out\build-ws\Motiva.exe · active still confirmed · region NOT OBSERVED
+- Step 1 (still active in Motiva): PASS. Motiva window brought up by the user; anime PNG (`anime_wallpaper_ai_reconstruction_3840x216.png`, 3840x2160 PNG) added via Motiva's Open Media dialog (typed full path), then `Set as Wallpaper` clicked. Motiva UI showed status **Wallpaper Active** and button **Remove Wallpaper**. Confirmed from Motiva's own UI, not only the registry.
+- Motiva restart (for seed keys) lost the active state: UI showed `Ready`. Set as Wallpaper clicked again; UI showed **Wallpaper Active** before the capture.
+- Step 2 (keys): `ambientEnabled`=`true`, `ambientTestRegions`=`100,100,200,100` set under `HKCU\Software\Motiva\Motiva\workspace`. Motiva build-ws started (PID 25836), alive after 15 s.
+- Step 3 (diagnostic file `%TEMP%\motiva-ambient-diag.txt`, produced): `wire: screens=1 scenes=1 regions=1 delivered=1 bounds=0,0 w=0 h=0`; `setAmbientOverlay: init=1 videoSeen=0 frame=1 occluded=0`. The overlay was delivered and presented.
+- Capture (Win+D, `scratchpad\s2-png-active-desktop.png`, 1920x1080): NO outline or label at the region (100,100)-(300,200) area. A uniform orange-red frame appears along the screen edges; it is not a region rectangle, and its origin is not established by this run.
+- Step 4 (restore): Motiva stopped (no process). Keys removed (verified empty). Wallpaper `anime_wallpaper_ai_reconstruction_3840x216.png` (same file as before). Library `MotivaLibrary.mtv` SHA256 `9E8C55FA...` unchanged (LastWriteTime 26-12-2026 16:05:34).
+- Result: region step NOT OBSERVED. No region outline in the capture. Diagnostic log shows delivery and presentation with 1 region, but region screen position is not verified. No PASS, no FAIL for the region. Scenario 2 stays NOT VERIFIED.
