@@ -239,3 +239,11 @@ log path.
 - Desktop run stopped before observation: a sibling session was running the same scenario 2 overlay run on the same registry keys. To avoid a clash, the run was stopped. Original state restored: `ambientEnabled`/`ambientTestRegions` removed (verified absent), wallpaper unchanged (`anime_wallpaper_ai_reconstruction_3840x216.png`), deployed Motiva restarted. Display scale unchanged.
 - Steps 2-3 result: NOT RUN. No overlay observation, no PASS or FAIL. Remaining: a settings toggle and persisted regions are still missing, and the shared desktop run needs a coordinated slot with the other session.
 
+
+### 2026-12-26 · M04-T08 scenario 2 · Option A real run with out\build-ws\Motiva.exe (workspace ON) · NOT OBSERVED (no PASS, no FAIL)
+- Pre-check: keys before run `workspace/enabled`=true only; no ambient keys. Wallpaper `C:\Users\lenovo\OneDrive\Pictures\Walpapers\anime_wallpaper_ai_reconstruction_3840x216.png`. Deployed Motiva was NOT running (a prior session had stopped PID 16516). No other scenario 2 run was active on these keys at check time (sibling session had not started).
+- Seed keys set: `HKCU\Software\Motiva\Motiva\workspace` `ambientEnabled`=true, `ambientTestRegions`=`100,100,200,100`.
+- Launched `out\build-ws\Motiva.exe` (PID 20300, PATH with Qt mingw_64 bin and mingw1510 bin). Alive after 20 s, not exited.
+- Observation: Win+D, screenshot 1920x1080 (`scratchpad\run2-desktop2.png`). Wallpaper and icons visible; no outline, tint or other overlay in the rect screen (100..300, 100..200). Log not captured: qInfo is not written to redirected stdout/stderr by this GUI build. Result: NOT OBSERVED. Region-to-screen mapping not checked.
+- Restore: PID 20300 stopped; `ambientEnabled` and `ambientTestRegions` removed (verified absent); `enabled`=true left as found; wallpaper unchanged (still the anime PNG). Motiva was not running before the run, so none was started afterwards (the deployed build was not restarted).
+- Explorer not restarted; display scale unchanged (125%).
