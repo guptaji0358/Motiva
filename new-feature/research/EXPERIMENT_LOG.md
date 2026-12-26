@@ -281,3 +281,9 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Drag-test file `motiva-t06-test.txt` created on the Desktop and deleted again.
 - Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`).
 - Result: step 6 NOT OBSERVED; T06 NOT COMPLETE (partial: icon click only).
+
+## 2026-12-26 M05-T05 step 6 · viewport mapping check · NOT COMPLETED
+- Code reading: default camera zoom 1.0, centred at origin (`ViewportCamera.h`). With a 1920x1080 monitor, the test region `100,100,300,200` maps to about (1060,640)-(1260,740) on screen. That is inside the Motiva window (about x 424-1497, y 85-935), so the overlay would be hidden behind it. Not verified on screen.
+- Retry with a region in an empty screen area (`700,-300,200,100`, about screen (1660,240)-(1860,340)): the Set-as-Wallpaper click did not reach Motiva (foreground changed to the Claude window). No `[Ambient]` line was logged for this run. Result: NOT RUN.
+- Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`).
+- Result: step 6 NOT OBSERVED (unchanged); overlay mapping NOT VERIFIED.
