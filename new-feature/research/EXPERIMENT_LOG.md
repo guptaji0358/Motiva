@@ -273,3 +273,11 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Not measured: pixel values were not saved before the restart, so no numeric diff. Region-to-screen mapping not checked (viewport may not include the region).
 - Result: step 6 NOT OBSERVED (no visible overlay either way; neither PASS nor FAIL). T06 NOT RUN (click, selection, right-click, drag not tested).
 - Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`); wallpaper registry = anime PNG, style 10 (not changed by this run).
+
+## 2026-12-26 M05-T05 step 6 and T06 · full run (approved) · step 6 NOT OBSERVED, T06 PARTIAL
+- Step 6 gate on: `Set as Wallpaper` on `images.jpg` (still JPG, `Wallpaper Active`) logged `[Ambient] coordinator bound 1 monitor(s); delivered 1` at 21:44:21. Ambient binding confirmed at attach.
+- Step 6 gate on vs off: full-screen captures on the same still image. Pixel diff: 78,251 pixels differ, bbox 1232,81 to 1860,1044. That area is the Claude chat window, which changed between captures. The test rectangle (100,100)-(300,200) is identical, and no overlay outline is visible in either capture. Result: NOT OBSERVED (no overlay drawn in the checked screen area, bind confirmed).
+- T06 (gate off only): single-click on the Collage icon and a click on empty desktop both worked, no app opened, icon positions unchanged. Not run: rectangle selection, right-click menu, drag test. Reason: the File Explorer grant is tier "click" (no right-click or drag-drop), so these could not be performed. T06 on-state not run.
+- Drag-test file `motiva-t06-test.txt` created on the Desktop and deleted again.
+- Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`).
+- Result: step 6 NOT OBSERVED; T06 NOT COMPLETE (partial: icon click only).
