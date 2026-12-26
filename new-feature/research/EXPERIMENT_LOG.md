@@ -264,3 +264,12 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Flag-on exe installed; seed flags set; Motiva launched (PID 12656, 16:58:40). No `Wallpaper Active` line followed, so the active wallpaper was not confirmed. The Motiva window was not reachable on the desktop, so no still-image selection was made in the GUI.
 - Cleanup: Motiva stopped, original exe restored (SHA256 `7757BEC9...`), seed flags removed (verified absent).
 - Result: step 6 NOT RUN; T06 NOT RUN.
+
+## 2026-12-26 M05-T05 step 6 · window-open retry (workspace build, still image) · step 6 NOT OBSERVED, T06 NOT RUN
+- Stopped Motiva PID 7044 (started 21:36:59, not this session's; approved earlier). Installed workspace-enabled exe (SHA256 `B6126264...`).
+- Gate on (`workspace/ambientEnabled`=1, seed `100,100,300,200`): `Motiva.log` line `[Ambient] coordinator bound 1 monitor(s); delivered 1` at 21:38:21 (previous process). Wallpaper: `Wallpaper Active - "images.jpg"` (still JPG), so a still image was active.
+- Gate on zoom of desktop (90,90)-(310,210): no outline or label visible; Demo.mp4 icon only.
+- Gate off (`ambientEnabled`=0), relaunched: full screenshot looks the same as gate-on; no outline visible.
+- Not measured: pixel values were not saved before the restart, so no numeric diff. Region-to-screen mapping not checked (viewport may not include the region).
+- Result: step 6 NOT OBSERVED (no visible overlay either way; neither PASS nor FAIL). T06 NOT RUN (click, selection, right-click, drag not tested).
+- Cleanup: Motiva stopped; original exe restored (SHA256 `7757BEC9...`); seed flags removed; playlist library unchanged (SHA256 `9E8C55FA...`); wallpaper registry = anime PNG, style 10 (not changed by this run).
