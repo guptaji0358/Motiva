@@ -258,3 +258,9 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - No `[Ambient] coordinator bound` line in `Motiva.log` (qInfo goes to stderr, not captured by the launcher). Not verified.
 - Cleanup: PID 7456 stopped; original exe restored; seed flags removed (verified absent); Windows wallpaper back to the anime PNG, style 10.
 - Result: step 6 NOT RUN; T06 NOT RUN.
+
+## 2026-12-26 M05-T05 step 6 / T06 · retry with still-image playlist · NOT RUN (incomplete)
+- Approved: still-image playlist and stopping other Motiva. Stopped PID 14832 (started 16:56:51, not this session's). Playlist library `MotivaLibrary.mtv` backed up (SHA256 `9E8C55FA...`); its hash is unchanged after the run.
+- Flag-on exe installed; seed flags set; Motiva launched (PID 12656, 16:58:40). No `Wallpaper Active` line followed, so the active wallpaper was not confirmed. The Motiva window was not reachable on the desktop, so no still-image selection was made in the GUI.
+- Cleanup: Motiva stopped, original exe restored (SHA256 `7757BEC9...`), seed flags removed (verified absent).
+- Result: step 6 NOT RUN; T06 NOT RUN.
