@@ -362,6 +362,37 @@ private slots:
         r.shutdown();
         DestroyWindow(hwnd);
     }
+    // A still published after the overlay (the VideoPlayer ordering seen on the live desktop) must not
+    // replace it while no video has been shown; the overlay stays as the presented frame.
+    void stillAfterOverlayDoesNotReplaceItWithoutVideo() {
+        using motiva::workspace::ambient::AmbientScene;
+        HWND hwnd = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, L"STATIC", L"", WS_POPUP, 0, 0, 64, 64, nullptr,
+                                    nullptr, nullptr, nullptr); // never shown
+        D3DWallpaperRenderer r(hwnd);
+        if (!r.initialize(64, 64)) {
+            DestroyWindow(hwnd);
+            QSKIP("no D3D11/DirectComposition device");
+        }
+        AmbientScene s;
+        s.monitorId = "mon-a";
+        s.widthPx = 64;
+        s.heightPx = 64;
+        s.hasViewport = true;
+        auto still = [](QRgb colour) {
+            QImage img(32, 32, QImage::Format_RGB32);
+            img.fill(colour);
+            D3DWallpaperRenderer::tagAsStill(img);
+            return std::make_shared<const QImage>(std::move(img));
+        };
+        r.presentFrame(still(qRgb(255, 0, 0)));
+        QCOMPARE(r.presentedFrameCount.load(), quint64(1));
+        r.setAmbientOverlay(std::make_shared<const AmbientScene>(s));
+        QCOMPARE(r.presentedFrameCount.load(), quint64(2));
+        r.presentFrame(still(qRgb(0, 255, 0))); // the playlist still published after the overlay
+        QCOMPARE(r.presentedFrameCount.load(), quint64(2)); // dropped: the overlay stays on screen
+        r.shutdown();
+        DestroyWindow(hwnd);
+    }
     void clippedRendererShadesOnlyVisiblePiecesAndNeverPresentsOutdatedFrame() {
         HWND hwnd = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, L"STATIC", L"", WS_POPUP, 0, 0, 64, 64, nullptr,
                                     nullptr, nullptr, nullptr);
