@@ -345,3 +345,10 @@ Checked whether the user's desktop icons were restored after the M06-T01 soak re
 - Observation: Win+D screenshot at 1920x1080 (`scratchpad\s2-buildws-desktop.png`). Region (100,100)-(300,200) shows icons and the anime wallpaper; no outline, no label.
 - Restore: Motiva stopped (no process), both keys removed (verified empty), wallpaper unchanged (anime PNG).
 - Result: NOT OBSERVED. No overlay in the region, no diagnostic log line. Not a valid overlay test because the still wallpaper was not confirmed as active in Motiva. No PASS, no FAIL. Scenario 2 stays NOT VERIFIED.
+
+### 2026-12-26 · M04-T08 scenario 2 · approved GUI run (out\build-ws) · step 1 NOT RUN, no overlay test
+- User approval (direct chat): selecting the still anime PNG in Motiva, then the scenario 2 run on out\build-ws\Motiva.exe.
+- Step 1 (select still in Motiva): NOT RUN. Motiva (out\build-ws, PID 24916) was started and no Motiva window could be reached: request_access granted only out\deployment\motiva.exe, and app_screenshot on that path found no window. Full-screen capture showed File Explorer over the desktop, no Motiva window. No still was selected, so no active-wallpaper confirmation.
+- Steps 2-3 not run: seed keys not set; no desktop capture for the overlay.
+- Restore: Motiva build-ws stopped (no process). `ambientEnabled`/`ambientTestRegions` absent. Wallpaper `anime_wallpaper_ai_reconstruction_3840x216.png`. Library `libraries\MotivaLibrary.mtv` SHA256 `9E8C55FA...` unchanged.
+- Result: NOT RUN. Scenario 2 stays NOT VERIFIED. No PASS, no FAIL.
