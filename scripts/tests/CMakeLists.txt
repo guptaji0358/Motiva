@@ -369,3 +369,19 @@ qt_add_executable(WorkspaceInteractionTests WorkspaceInteractionTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceInteractionTests PRIVATE ../include)
 target_link_libraries(WorkspaceInteractionTests PRIVATE Qt6::Core Qt6::Test)
+
+# M04-T08 still-image overlay follow-up: real D3D11/DComp renderer on a hidden window. Skips when no
+# device. Known defect is marked QEXPECT_FAIL (see StillOverlayTests.cpp).
+find_package(Qt6 QUIET COMPONENTS Gui Test Multimedia Concurrent)
+if(TARGET Qt6::Gui AND TARGET Qt6::Test AND TARGET Qt6::Multimedia AND TARGET Qt6::Concurrent)
+    qt_add_executable(StillOverlayTests
+        StillOverlayTests.cpp
+        ../src/D3DWallpaperRenderer.cpp ../include/D3DWallpaperRenderer.h
+        ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+        ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+        ../src/workspace/viewport/MonitorViewportManager.cpp ../src/workspace/viewport/ViewportCamera.cpp
+        ../src/workspace/viewport/MonitorTopologyManager.cpp)
+    target_include_directories(StillOverlayTests PRIVATE ../include)
+    target_link_libraries(StillOverlayTests PRIVATE Qt6::Core Qt6::Gui Qt6::Test Qt6::Multimedia Qt6::Concurrent
+        d3d11 dxgi dcomp d3dcompiler ole32 User32 Gdi32 Dwmapi)
+endif()
