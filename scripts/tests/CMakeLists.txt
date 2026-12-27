@@ -77,6 +77,32 @@ if(TARGET Qt6::OpenGLWidgets AND TARGET Qt6::Multimedia AND TARGET Qt6::Widgets 
         d3d11 dxgi dcomp d3dcompiler ole32 User32 Gdi32 Dwmapi)
 endif()
 
+# GlDropdown selection regression: headless GlCanvas + synthetic mouse events.
+# Links the same GlUi sources as VdWindowTests; no window is shown.
+find_package(Qt6 QUIET COMPONENTS OpenGL OpenGLWidgets Svg Sql Network)
+if(TARGET Qt6::OpenGLWidgets AND TARGET Qt6::Multimedia AND TARGET Qt6::Widgets AND TARGET Qt6::Concurrent
+   AND TARGET Qt6::Svg AND TARGET Qt6::Sql AND TARGET Qt6::Network)
+    set(MOTIVA_SRC ../src)
+    set(MOTIVA_INC ../include)
+    qt_add_executable(GlDropdownTests
+        GlDropdownTests.cpp
+        ${MOTIVA_SRC}/GlUi.cpp ${MOTIVA_INC}/GlUi.h
+        ${MOTIVA_SRC}/GlWindow.cpp ${MOTIVA_INC}/GlWindow.h
+        ${MOTIVA_SRC}/GlPopups.cpp ${MOTIVA_INC}/GlPopups.h
+        ${MOTIVA_SRC}/GlColor.cpp ${MOTIVA_INC}/GlColor.h
+        ${MOTIVA_SRC}/Theme.cpp ${MOTIVA_INC}/Theme.h
+        ${MOTIVA_SRC}/ThemeCustomization.cpp
+        ${MOTIVA_SRC}/PreviewSource.cpp ${MOTIVA_INC}/PreviewSource.h
+        ${MOTIVA_SRC}/VideoPlayer.cpp ${MOTIVA_INC}/VideoPlayer.h
+        ${MOTIVA_SRC}/D3DWallpaperRenderer.cpp ${MOTIVA_INC}/D3DWallpaperRenderer.h
+        ${MOTIVA_SRC}/BinaryRainConfig.cpp ${MOTIVA_INC}/BinaryRainConfig.h
+        ${MOTIVA_SRC}/BinaryRainEngine.cpp ${MOTIVA_INC}/BinaryRainEngine.h)
+    target_include_directories(GlDropdownTests PRIVATE ${MOTIVA_INC})
+    target_link_libraries(GlDropdownTests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets
+        Qt6::Multimedia Qt6::Concurrent Qt6::Svg Qt6::Sql Qt6::Network Qt6::Test
+        d3d11 dxgi dcomp d3dcompiler ole32 User32 Gdi32 Dwmapi)
+endif()
+
 # Performance-intelligence layer (profile verify/store/rollback, probe consent,
 # sync against scripts/tools/mock-perf). Needs Qt Network + Python "cryptography".
 find_package(Qt6 QUIET COMPONENTS Network)
