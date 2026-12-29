@@ -38,7 +38,7 @@
           "task_id": "TASK-006",
           "from_status": "needs_verification",
           "to_status": "needs_verification",
-          "reason": "Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Not tried against a real server."
+          "reason": "Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Live loopback run of the real app on 2026-12-29 passed (upload, signed profile activated and confirmed, conditional re-fetch). Not tried against a real server."
         },
         {
           "task_id": "TASK-011",

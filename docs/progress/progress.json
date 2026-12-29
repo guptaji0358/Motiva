@@ -291,7 +291,7 @@
       "verification": {
         "verified": false,
         "method": "blocked",
-        "detail": "Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Not tried against a real server.",
+        "detail": "Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Live loopback run of the real app on 2026-12-29 passed (upload, signed profile activated and confirmed, conditional re-fetch). Not tried against a real server.",
         "what_needs_checking": "Supply a production ECDSA P-256 public key and https endpoint (private key kept outside the repo) and server-side privacy terms, then run a live end-to-end check."
       },
       "dependencies": [],
@@ -1248,7 +1248,7 @@
           "verification": {
             "verified": false,
             "method": "blocked",
-            "detail": "Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Not tried against a real server.",
+            "detail": "Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Live loopback run of the real app on 2026-12-29 passed (upload, signed profile activated and confirmed, conditional re-fetch). Not tried against a real server.",
             "what_needs_checking": "Supply a production ECDSA P-256 public key and https endpoint (private key kept outside the repo) and server-side privacy terms, then run a live end-to-end check."
           },
           "dependencies": [],
