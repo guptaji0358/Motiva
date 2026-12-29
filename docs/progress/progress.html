@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motiva — Project Progress Dashboard</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --completed: #059669;
+      --completed-bg: #ecfdf5;
+      --completed-border: #a7f3d0;
+      --remaining: #d97706;
+      --remaining-bg: #fffbeb;
+      --remaining-border: #fde68a;
+      --verify: #4f46e5;
+      --verify-bg: #eef2ff;
+      --verify-border: #c7d2fe;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --radius: 10px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="auto"] {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-muted: #1e293b;
+        --border: #334155;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --accent: #60a5fa;
+        --completed: #34d399;
+        --completed-bg: rgba(16, 185, 129, 0.12);
+        --completed-border: rgba(52, 211, 153, 0.35);
+        --remaining: #fbbf24;
+        --remaining-bg: rgba(245, 158, 11, 0.12);
+        --remaining-border: rgba(251, 191, 36, 0.35);
+        --verify: #818cf8;
+        --verify-bg: rgba(99, 102, 241, 0.14);
+        --verify-border: rgba(129, 140, 248, 0.35);
+        --shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: none;
+    }
+    .complexity-detailed .sidebar { display: block; }
+
+    .sidebar h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 18px 0 8px;
+    }
+    .nav-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 6px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.875rem;
+      margin-bottom: 2px;
+      cursor: pointer;
+    }
+    .nav-link:hover { background: var(--surface-muted); }
+
+    .main {
+      flex: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 24px 64px;
+      width: 100%;
+    }
+
+    .header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .project-title { margin: 0; font-size: 1.5rem; font-weight: 700; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .readonly-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+    .stat-value { font-size: 1.75rem; font-weight: 700; margin: 4px 0 2px; }
+    .stat-sub { font-size: 0.8rem; color: var(--text-muted); }
+    .stat-completed .stat-value { color: var(--completed); }
+    .stat-remaining .stat-value { color: var(--remaining); }
+    .stat-verify .stat-value { color: var(--verify); }
+
+    .progress-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .progress-bar-track {
+      height: 14px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+    }
+    .seg-completed { background: var(--completed); transition: width 0.3s ease; }
+    .seg-verify { background: var(--verify); transition: width 0.3s ease; }
+    .seg-remaining { background: var(--remaining); transition: width 0.3s ease; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .tabs {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .complexity-standard .tabs,
+    .complexity-detailed .tabs { display: flex; }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .filters {
+      display: none;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .complexity-standard .filters,
+    .complexity-detailed .filters { display: flex; }
+
+    .filter-input, .filter-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+    }
+    .filter-input { flex: 1; min-width: 220px; }
+
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .section h2 {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .task-list { display: flex; flex-direction: column; gap: 10px; }
+    .task-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: var(--bg);
+    }
+    .task-card.status-completed { border-left: 4px solid var(--completed); }
+    .task-card.status-remaining { border-left: 4px solid var(--remaining); }
+    .task-card.status-needs_verification { border-left: 4px solid var(--verify); }
+
+    .task-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .task-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .badge-completed { background: var(--completed-bg); color: var(--completed); border-color: var(--completed-border); }
+    .badge-remaining { background: var(--remaining-bg); color: var(--remaining); border-color: var(--remaining-border); }
+    .badge-needs_verification { background: var(--verify-bg); color: var(--verify); border-color: var(--verify-border); }
+    .badge-cat { background: var(--surface-muted); color: var(--text-muted); border-color: var(--border); }
+
+    .task-title { font-weight: 600; font-size: 0.96rem; }
+    .task-desc { margin: 4px 0 8px; font-size: 0.88rem; color: var(--text-muted); }
+
+    details.evidence-box {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    details.evidence-box summary { cursor: pointer; font-weight: 600; color: var(--text); }
+    .evidence-list { margin: 6px 0 0 18px; padding: 0; }
+    .evidence-list li { margin-bottom: 4px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-muted);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .cat-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--bg);
+    }
+    .empty-note { color: var(--text-muted); font-size: 0.9rem; font-style: italic; }
+
+    @media (max-width: 860px) {
+      .complexity-detailed .sidebar { display: none; }
+      .main { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main" id="main"></main>
+  </div>
+
+  <!-- Canonical JSON payloads injected at generation time -->
+  <script id="progress-data" type="application/json">{"schema_version": "2.0.0", "project": {"name": "Motiva", "root_path": "d:\\Apps\\MyApps\\Pendiing\\projects\\desktop-app\\Motiva", "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches."}, "review": {"review_id": "rev-20261228-234000", "reviewed_at": "2026-12-28T23:40:00+05:30", "history_mode": "latest", "dashboard_complexity": "detailed", "theme": "auto", "interaction_mode": "asking_window", "assumptions": ["Progress outputs synced from verified results from the 2026-12-28 session; the full 10-step inspection was not re-run.", "History reset to latest only, as chosen in the Asking Window."], "limitations": ["Remote git fetch was not executed; remote refs reflect last local fetch state.", "VdWindowTests.exe and OcclusionTests.exe compiled cleanly but were skipped in offscreen mode because they require an interactive desktop/OpenGL window.", "Multi-monitor (M03-T07, M06-T04, D1) and second-PC (D2) tests cannot run on this single-display laptop.", "Live cloud storage (rclone) OAuth and desktop icon-write tests (D-018) were not executed.", "Full 10-step progcheck inspection was not re-run; only tasks verified in this session were changed."]}, "calculation": {"method": "equal", "verified_completion_pct": 63.3, "estimated_progress_pct": null, "needs_verification_pct": 6.7, "remaining_pct": 30.0, "weights_source": "none", "notes": "Equal task weighting: each task contributes 1 / total_tasks. Needs-verification tasks are never counted as verified completion."}, "statistics": {"total_tasks": 30, "completed_count": 19, "remaining_count": 9, "needs_verification_count": 2, "categories": [{"name": "Core App & Wallpaper Engine", "total": 6, "completed": 5, "remaining": 0, "needs_verification": 1, "verified_completion_pct": 83.3}, {"name": "Playlists, Library & Media Tools", "total": 2, "completed": 2, "remaining": 0, "needs_verification": 0, "verified_completion_pct": 100.0}, {"name": "Integrations & Distribution", "total": 5, "completed": 4, "remaining": 0, "needs_verification": 1, "verified_completion_pct": 80.0}, {"name": "Living Workspace — M01 & M02", "total": 3, "completed": 3, "remaining": 0, "needs_verification": 0, "verified_completion_pct": 100.0}, {"name": "Living Workspace — M03 & M04", "total": 4, "completed": 2, "remaining": 2, "needs_verification": 0, "verified_completion_pct": 50.0}, {"name": "Living Workspace — M05 & M06", "total": 6, "completed": 2, "remaining": 4, "needs_verification": 0, "verified_completion_pct": 33.3}, {"name": "Deferred Validation & Branch Integration", "total": 4, "completed": 1, "remaining": 3, "needs_verification": 0, "verified_completion_pct": 25.0}]}, "tasks": [{"id": "TASK-001", "title": "Native Win32 & DirectComposition wallpaper attachment", "description": "Native Win32 render surface (WS_EX_NOREDIRECTIONBITMAP) parented to Progman behind SHELLDLL_DefView with TaskbarCreated recovery and D3D11/DirectComposition presentation.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/WindowsDesktopWallpaper.cpp", "detail": "Win32 Progman/SHELLDLL_DefView attach and TaskbarCreated recovery"}, {"type": "code", "location": "scripts/src/D3DWallpaperRenderer.cpp", "detail": "Direct3D 11 & DirectComposition swapchain presentation"}, {"type": "doc", "location": "README.md", "detail": "v2.0.0 architecture & desktop attach flow"}], "verification": {"verified": true, "method": "runtime_observation", "detail": "Verified in documented desktop runs and compiled cleanly in Motiva target.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-002", "title": "Video, GIF, still image & Binary Rain playback engine", "description": "Multi-format media playback (VideoPlayer), procedural Binary Rain renderer, and desktop scaling math.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/VideoPlayer.cpp", "detail": "Qt Multimedia & still/procedural frame pipeline"}, {"type": "test", "location": "scripts/tests/BinaryRainTests.cpp", "detail": "BinaryRainTests.exe exited 0 (offscreen)"}, {"type": "test", "location": "scripts/tests/VideoPlayerRainTests.cpp", "detail": "VideoPlayerRainTests.exe exited 0 (offscreen)"}, {"type": "test", "location": "scripts/tests/DesktopScalingTests.cpp", "detail": "DesktopScalingTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "BinaryRainTests.exe, VideoPlayerRainTests.exe, and DesktopScalingTests.exe all exited 0 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-003", "title": "Virtual Desktop preview & multi-display surface model", "description": "VirtualDesktopWindow, VdWallpaperSurface, and VdDesktopChrome for interactive multi-display previewing.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/VirtualDesktopWindow.cpp", "detail": "Virtual desktop preview window and chrome"}, {"type": "test", "location": "scripts/tests/VdDesktopTests.cpp", "detail": "VdDesktopTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "VdDesktopTests.exe exited 0 in this review (VdWindowTests.exe compiled cleanly; skipped offscreen).", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-004", "title": "Desktop occlusion monitor & pause/resume policy", "description": "OcclusionMonitor and OcclusionRegion pause wallpaper playback when covered by foreground windows.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/OcclusionMonitor.cpp", "detail": "Occlusion region and window coverage policy"}, {"type": "doc", "location": "INCOMPLETE-TESTS-BY-BUDGET.md", "detail": "Single-monitor occlusion readiness validated; multi-monitor deferred (D1)"}], "verification": {"verified": true, "method": "build_check", "detail": "OcclusionTests.exe compiled cleanly in this review; single-monitor validation documented in readiness reports.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-005", "title": "GL-drawn UI toolkit, themes, & settings dialogs", "description": "Custom OpenGL UI toolkit (GlUi, GlWindow, GlPopups), Aurora/Onyx themes, ThemeEditorDialog, and SettingsDialog.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/GlUi.cpp", "detail": "GPU-drawn UI controls, tooltips, and popups"}, {"type": "test", "location": "scripts/tests/GlDropdownTests.cpp", "detail": "GlDropdownTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "GlDropdownTests.exe exited 0 in this review; dropdown popup fix committed at 008d325.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-006", "title": "Performance intelligence & opt-in telemetry pipeline", "description": "PerfProfile, ProfileStore, PerfProbe, and ProfileSync for signed performance profiles and opt-in anonymous telemetry.", "status": "needs_verification", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/ProfileSync.cpp", "detail": "endpointAllowed() restricts sync to loopback while the production key flag is false"}, {"type": "code", "location": "scripts/src/ProfileSync.cpp", "detail": "Profile verification and telemetry sync"}, {"type": "test", "location": "scripts/tests/PerfIntelligenceTests.exe", "detail": "PerfIntelligenceTests.exe exited 0 (offscreen)"}], "verification": {"verified": false, "method": "blocked", "detail": "Still blocked: kProductionKeyConfigured is false (scripts/include/PerfProfile.h:73), no production endpoint is configured, and sync accepts only loopback endpoints. The test suite was not re-run in the 2026-12-28 check.", "what_needs_checking": "Provide a production ECDSA P-256 public key and a production telemetry endpoint, replace the placeholder key, wire ProfileSync::configure() into startup, then re-run PerfIntelligenceTests.exe."}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261228-234000"}, {"id": "TASK-007", "title": "SQLite playlist library, categories, shuffle rotation & Flow", "description": "Image, video, and mixed playlists in .mtv SQLite DB with nested categories, shuffle rotation, FlowDialog, and ChatGPT enhance prompt.", "status": "completed", "category": "Playlists, Library & Media Tools", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/PlaylistLibrary.cpp", "detail": "SQLite playlist library and category filtering"}, {"type": "test", "location": "scripts/tests/PlaylistShuffleTests.cpp", "detail": "PlaylistShuffleTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "PlaylistShuffleTests.exe exited 0 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-008", "title": "Local media backup, SHA-256 verification & media recovery", "description": "Opt-in local media backup with Windows CNG SHA-256 hashing, CleanupWindow, and MediaRecovery drive scan.", "status": "completed", "category": "Playlists, Library & Media Tools", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/LocalBackupProvider.cpp", "detail": "Local backup provider and SHA-256 verification"}, {"type": "test", "location": "scripts/tests/BackupHashTests.cpp", "detail": "BackupHashTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "BackupHashTests.exe exited 0 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-009", "title": "Windows Explorer IExplorerCommand shell menu", "description": "Native Qt-free COM server (MotivaShell.dll) supporting multi-file selection, folder image detection, and playlist add.", "status": "completed", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/shell/MotivaShell.cpp", "detail": "IExplorerCommand & IExplorerCommandState COM server"}, {"type": "code", "location": "CMakeLists.txt", "detail": "MotivaShell shared library target linked statically"}], "verification": {"verified": true, "method": "static_inspection", "detail": "Implemented in MotivaShell.cpp and wired in CMakeLists.txt (additional polish on fix/cache-shell-website-polish).", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-010", "title": "Browser extension & Native Messaging host", "description": "Manifest V3 extension (Chrome/Edge/Brave), MotivaBrowserHost.exe relay, BrowserIntegration, and WebMediaCache.", "status": "completed", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/extension/manifest.json", "detail": "MV3 extension with contextMenus and nativeMessaging"}, {"type": "test", "location": "scripts/tests/WebMediaNameTests.cpp", "detail": "WebMediaNameTests.exe exited 0 (offscreen)"}, {"type": "test", "location": "scripts/extension/tests/filename.test.js", "detail": "Node test suite: 7 passed, 0 failed"}], "verification": {"verified": true, "method": "test_run", "detail": "WebMediaNameTests.exe exited 0 and node filename.test.js passed 7/7 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-011", "title": "Cloud storage read-only browsing via rclone", "description": "Read-only Google Drive, OneDrive, and Dropbox media browsing and caching via rclone with DPAPI-encrypted config.", "status": "needs_verification", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "runtime", "location": "docs/CLOUD_STORAGE.md", "detail": "Live Google Drive check recorded; OneDrive and Dropbox unverified"}, {"type": "code", "location": "scripts/src/CloudManager.cpp", "detail": "RcloneRunner QProcess orchestration and media filtering"}, {"type": "doc", "location": "docs/CLOUD_STORAGE.md", "detail": "Documents DPAPI key storage and read-only scopes"}], "verification": {"verified": false, "method": "partial_runtime", "detail": "Google Drive sign-in, folder listing and a small file download worked. OneDrive and Dropbox are not verified. Google issued full Drive access instead of the read-only scope the code requests; the cause is not yet found. Client secrets pasted in chat must be rotated.", "what_needs_checking": "Verify OneDrive and Dropbox sign-in, listing and download. Find why Google grants full Drive scope despite a read-only request. Rotate the Google and Dropbox client secrets."}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261228-234000"}, {"id": "TASK-012", "title": "Installer & clean deployment pipeline", "description": "MotivaLauncher.exe static entry point, Deploy.ps1 clean layout staging, and Inno Setup MotivaSetup.exe pipeline.", "status": "completed", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "runtime", "location": "Motiva-Clean-Win11 VM", "detail": "Silent install, Motiva launched from C:\\Users\\tester\\AppData\\Local\\Programs\\Motiva\\Motiva.exe"}, {"type": "build", "location": "out/release-wt/MotivaSetup.exe", "detail": "Built from commit f11d809; deploy and installer logs exit 0"}, {"type": "code", "location": "scripts/deploy/Deploy.ps1", "detail": "Stages Motiva.exe and resources/{bin,Qt,plugins}"}, {"type": "doc", "location": "INCOMPLETE-TESTS-BY-BUDGET.md", "detail": "Notes out/release/MotivaSetup.exe is dated 2026-11-12 and lacks newer occlusion/workspace commits"}], "verification": {"verified": true, "method": "runtime_observation", "detail": "Installer built from f11d809 (SHA-256 42cb6b8a...ad586e, unsigned) and installed silently in a fresh VirtualBox Windows 11 Enterprise Evaluation VM (Motiva-Clean-Win11); Motiva launched and stayed running. Substitutes a VM for the second physical PC; installer signing not run.", "what_needs_checking": ""}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261228-234000"}, {"id": "TASK-013", "title": "Project showcase website", "description": "Static showcase site under scripts/website/ (index.html, css, js, Assets).", "status": "completed", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/website/index.html", "detail": "Complete responsive landing page and asset references"}], "verification": {"verified": true, "method": "static_inspection", "detail": "Implemented in scripts/website/; note integrate/restore-website-svgs restores two SVGs dropped on Claude/m06-integration.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-014", "title": "M01 Native icon PoC & Gate G1 decision", "description": "Rust NativeIconPoc probing IFolderView desktop enumeration, positioning, and Explorer restart behavior; Gate G1 closed on bounded-workspace fallback (D-011).", "status": "completed", "category": "Living Workspace — M01 & M02", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "T01/T02/T03/T08 PASS; T05-T07 FAIL leading to D-011 bounded-workspace decision"}], "verification": {"verified": true, "method": "runtime_observation", "detail": "PoC executed on 2026-12-12 and 2026-12-25; Gate G1 closed by user decision (D-011).", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-015", "title": "M02 Spatial engine, persistence, recovery, identity & reconciler", "description": "Pure C++ CoordinateEngine, WorkspaceModel, LayoutPersistence, WorkspaceRecoveryManager, IdentityResolver, ShellStateReconciler, and ShellAdapter.", "status": "completed", "category": "Living Workspace — M01 & M02", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/workspace/WorkspaceModel.cpp", "detail": "Workspace model, atomic JSON persistence, and recovery"}, {"type": "test", "location": "scripts/tests/WorkspaceCoordinateTests.cpp", "detail": "All 7 M02 Workspace* test executables exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "WorkspaceCoordinateTests, WorkspaceModelTests, WorkspacePersistenceTests, WorkspaceRecoveryTests, WorkspaceIdentityTests, WorkspaceReconcileTests, and WorkspaceShellAdapterTests all exited 0.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-016", "title": "M02 Desktop ShellWorker check at 100% DPI & multi-monitor", "description": "Verify read-only ShellWorker (MOTIVA_ENABLE_WORKSPACE) on live desktop at 100% DPI and with a second monitor.", "status": "completed", "category": "Living Workspace — M01 & M02", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "runtime", "location": "C:\\Users\\lenovo\\AppData\\Local\\Temp\\Motiva.log", "detail": "[DIAG] workspaceEnabled=true and [Workspace] ShellWorker started (read-only), 2026-12-27T22:39:19"}, {"type": "code", "location": "scripts/main/main.cpp", "detail": "ShellWorker started read-only when workspace/enabled is true"}, {"type": "doc", "location": "new-feature/milestones/M02_SPATIAL_ENGINE.md", "detail": "150% DPI run logged ShellWorker started; 100% and multi-monitor NOT RUN"}], "verification": {"verified": true, "method": "runtime_observation", "detail": "Scratch build with workspace/enabled=true at 100% scale on two monitors logged [Workspace] ShellWorker started (read-only) at 22:39:19 (2026-12-27).", "what_needs_checking": ""}, "dependencies": [{"task_id": "TASK-015", "reason": "Requires M02 ShellWorker and spatial engine"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261228-234000"}, {"id": "TASK-017", "title": "M03 Viewport camera, topology manager & mode controllers", "description": "ViewportCamera, MonitorTopologyManager, MonitorViewportManager, ViewportModeController, ConnectedLayout, and IndependentViewportController.", "status": "completed", "category": "Living Workspace — M03 & M04", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/workspace/viewport/MonitorViewportManager.cpp", "detail": "Per-monitor viewport records and mode controllers"}, {"type": "test", "location": "scripts/tests/WorkspaceViewportTests.cpp", "detail": "All 6 M03 Workspace* test executables exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "WorkspaceViewportTests, WorkspaceTopologyTests, WorkspaceViewportRecordsTests, WorkspaceModeTests, WorkspaceConnectedTests, and WorkspaceIndependentTests all exited 0.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-018", "title": "M03-T07 Monitor unplug/primary swap drill & ViewportInputController", "description": "Live multi-monitor unplug and primary display swap verification (M03-T07), plus ViewportInputController (tray/keyboard).", "status": "remaining", "category": "Living Workspace — M03 & M04", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "M03-T07 unplug/primary NOT RUN (single monitor); ViewportInputController has no task definition"}], "verification": {"verified": false, "method": "none", "detail": "Unplug/primary swap not run and ViewportInputController not implemented.", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-017", "reason": "Builds on M03 viewport topology and mode controllers"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-019", "title": "M04 Organization engines & interaction bridge", "description": "SnapEngine, IconSpatialLayoutEngine, SpatialRegionManager, SmartGroupManager, GroupMoveCommand, ConflictResolver, and IconInteractionBridge.", "status": "completed", "category": "Living Workspace — M03 & M04", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/workspace/organization/SnapEngine.cpp", "detail": "Pure snapping, layout, region, group, and conflict engines"}, {"type": "test", "location": "scripts/tests/WorkspaceSnapTests.cpp", "detail": "All 7 M04 Workspace* test executables exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "WorkspaceSnapTests, WorkspaceLayoutEngineTests, WorkspaceRegionTests, WorkspaceGroupTests, WorkspaceGroupMoveTests, WorkspaceConflictTests, and WorkspaceInteractionTests all exited 0.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-020", "title": "M04-T06 open conflict rules & M04-T08 scenario 2 region live check", "description": "Resolve open conflict rules (O-T06-1 to 5, skipped rows in WorkspaceConflictTests) and verify live region outline rendering (M04-T08 scenario 2, NOT OBSERVED at ad5f822).", "status": "remaining", "category": "Living Workspace — M03 & M04", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "M04-T08 scenario 2 NOT OBSERVED on 2026-12-27; M04-T06 rules O-T06-1..5 open"}, {"type": "code", "location": "scripts/tests/CMakeLists.txt", "detail": "WorkspaceConflictTests notes row 4 and three missing rows skipped"}], "verification": {"verified": false, "method": "none", "detail": "Conflict rules partially skipped in tests and live region outline not observed on desktop.", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-019", "reason": "Extends M04 conflict resolver and region manager"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-021", "title": "M05-T01..T04 Ambient scene engine, sink, overlay & coordinator", "description": "AmbientSceneEngine, IAmbientSceneSink/NullAmbientSceneSink, AmbientOverlayCanvas, WorkspaceVisualCoordinator, and WallpaperManager::wireAmbientLayer() (default-off).", "status": "completed", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/WallpaperManager.cpp", "detail": "wireAmbientLayer() binds WallpaperWindow sinks under MOTIVA_ENABLE_WORKSPACE"}, {"type": "test", "location": "scripts/tests/WorkspaceAmbientTests.cpp", "detail": "All 4 M05 ambient test executables exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "WorkspaceAmbientTests, WorkspaceAmbientSinkTests, WorkspaceAmbientOverlayTests, and WorkspaceVisualCoordinatorTests all exited 0.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-022", "title": "M05-T05/T06 Live ambient regression, hit-test & video overlay", "description": "Complete live desktop regression (T05 gate-off check), rubber-band/right-click hit-test verification (T06), and D-019 overlay-under-video decision.", "status": "remaining", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "T05 still overlay observed with gate on only; T06 rubber-band/right-click refused; overlay hidden under video (D-019)"}], "verification": {"verified": false, "method": "none", "detail": "Live desktop T05/T06 runs incomplete and require per-run approval (D-018).", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-021", "reason": "Tests the M05 ambient rendering pipeline live"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-023", "title": "M06-T01 Explorer restart soak (100x50)", "description": "Survive 100 Explorer restarts with 50-item layout without position drift or non-test icon movement.", "status": "remaining", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md", "detail": "NOT PASSED: 50/50 position drift per cycle; 2026-12-25 run3 aborted at cycle 1"}], "verification": {"verified": false, "method": "none", "detail": "Soak test failed/aborted; requires recovery/re-apply decision and D-018 approval.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-024", "title": "M06-T02 Corruption & fault-injection drill", "description": "File-level corruption drill (truncate, flip bytes, wrong schema, locked file) verifying quarantine and recovery.", "status": "completed", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md", "detail": "T02 PASS file-level (59/59)"}, {"type": "test", "location": "scripts/tests/WorkspaceRecoveryTests.cpp", "detail": "WorkspaceRecoveryTests.exe exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "File-level drill 59/59 PASS and WorkspaceRecoveryTests.exe exited 0 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-025", "title": "M06-T03 Scale, M06-T04 Topology & M06-T05 Upgrade drills", "description": "Agree 500/5,000-item performance budgets (T03), run multi-monitor topology drill (T04), and integrate M06-T05 pre-migration backup fixes from Claude/m06-t07-release-41304c.", "status": "remaining", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md", "detail": "T03 PARTIAL (budgets open), T04 PARTIAL (1 monitor), T05 PARTIAL (2 XFAIL gaps on origin/main)"}], "verification": {"verified": false, "method": "none", "detail": "Scale budgets unagreed, multi-monitor hardware unavailable, and T05 migration backup fix only on unmerged branch.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-026", "title": "M06-T06 Compatibility matrix & M06-T07 Release readiness (Gate G6)", "description": "Complete Windows build compatibility matrix (Q-08) and unblock Gate G6 release readiness.", "status": "remaining", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md", "detail": "T07 BLOCKED on T01, T05, Q-08, and branch integration"}], "verification": {"verified": false, "method": "none", "detail": "Gate G6 blocked until M06-T01, T05, and Q-08 are resolved.", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-023", "reason": "Gate G6 waits on M06-T01 soak resolution"}, {"task_id": "TASK-025", "reason": "Gate G6 waits on M06-T03/T04/T05"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-027", "title": "D1 Physical multi-monitor validation (S01-S10)", "description": "Run 10-scenario multi-monitor occlusion and sync validation harness (mm_validate.py) with a second physical display (R1).", "status": "remaining", "category": "Deferred Validation & Branch Integration", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "INCOMPLETE-TESTS-BY-BUDGET.md", "detail": "Deferred: only one 1920x1080 display available on test laptop"}], "verification": {"verified": false, "method": "none", "detail": "Deferred pending second physical display (R1).", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-028", "title": "D2 Independent-machine test of shipped build", "description": "Test portable benchmark bundle and fresh MotivaSetup.exe installer on a second Windows PC (R2) with a different GPU vendor.", "status": "remaining", "category": "Deferred Validation & Branch Integration", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "INCOMPLETE-TESTS-BY-BUDGET.md", "detail": "Deferred pending second Windows PC (R2) and fresh deploy"}], "verification": {"verified": false, "method": "none", "detail": "Deferred pending second Windows PC (R2).", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-012", "reason": "Requires fresh MotivaSetup.exe deployment"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-029", "title": "Real-desktop GUI & occlusion unit suites (VdWindowTests, OcclusionTests)", "description": "Run VdWindowTests.exe and OcclusionTests.exe in an interactive desktop/OpenGL session.", "status": "completed", "category": "Deferred Validation & Branch Integration", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "test", "location": "out/regression-20261206/build/VdWindowTests.exe", "detail": "Totals 5 passed, 0 skipped"}, {"type": "test", "location": "out/regression-20261206/build/OcclusionTests.exe", "detail": "Totals 11 passed, 0 skipped"}, {"type": "test", "location": "scripts/tests/VdWindowTests.cpp", "detail": "Compiled cleanly in this review; skipped under QT_QPA_PLATFORM=offscreen"}, {"type": "test", "location": "scripts/tests/OcclusionTests.cpp", "detail": "Compiled cleanly in this review; skipped because it shows real desktop windows"}], "verification": {"verified": true, "method": "test_run", "detail": "VdWindowTests 5 passed, 0 failed, 0 skipped; OcclusionTests 11 passed, 0 failed, 0 skipped, run without QT_QPA_PLATFORM=offscreen against Qt 6.12.1 mingw runtime.", "what_needs_checking": ""}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261228-234000"}, {"id": "TASK-030", "title": "Branch integration & dirty working-tree reconciliation", "description": "Reconcile unmerged local commits on feat/occlusion-shuffle-native (+37/-20 vs origin/main), fix/cache-shell-website-polish, integrate/restore-website-svgs, and Claude/m06-t07-release-41304c into main.", "status": "remaining", "category": "Deferred Validation & Branch Integration", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "Notes multiple unmerged local branches and pending SVG restore decision"}], "verification": {"verified": false, "method": "static_inspection", "detail": "git status and branch comparison confirm 14 modified files in working tree and unmerged commits across local branches.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}], "branches": [{"name": "feat/occlusion-shuffle-native", "ref_type": "local", "commit_sha": "ad5f822", "is_default": false, "synced_refs": ["origin/feat/occlusion-shuffle-native (behind 21 commits)"], "statistics": {"total_tasks": 30, "completed_count": 16, "remaining_count": 9, "needs_verification_count": 5, "verified_completion_pct": 53.3}, "tasks": [{"id": "TASK-001", "title": "Native Win32 & DirectComposition wallpaper attachment", "description": "Native Win32 render surface (WS_EX_NOREDIRECTIONBITMAP) parented to Progman behind SHELLDLL_DefView with TaskbarCreated recovery and D3D11/DirectComposition presentation.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/WindowsDesktopWallpaper.cpp", "detail": "Win32 Progman/SHELLDLL_DefView attach and TaskbarCreated recovery"}, {"type": "code", "location": "scripts/src/D3DWallpaperRenderer.cpp", "detail": "Direct3D 11 & DirectComposition swapchain presentation"}, {"type": "doc", "location": "README.md", "detail": "v2.0.0 architecture & desktop attach flow"}], "verification": {"verified": true, "method": "runtime_observation", "detail": "Verified in documented desktop runs and compiled cleanly in Motiva target.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-002", "title": "Video, GIF, still image & Binary Rain playback engine", "description": "Multi-format media playback (VideoPlayer), procedural Binary Rain renderer, and desktop scaling math.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/VideoPlayer.cpp", "detail": "Qt Multimedia & still/procedural frame pipeline"}, {"type": "test", "location": "scripts/tests/BinaryRainTests.cpp", "detail": "BinaryRainTests.exe exited 0 (offscreen)"}, {"type": "test", "location": "scripts/tests/VideoPlayerRainTests.cpp", "detail": "VideoPlayerRainTests.exe exited 0 (offscreen)"}, {"type": "test", "location": "scripts/tests/DesktopScalingTests.cpp", "detail": "DesktopScalingTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "BinaryRainTests.exe, VideoPlayerRainTests.exe, and DesktopScalingTests.exe all exited 0 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-003", "title": "Virtual Desktop preview & multi-display surface model", "description": "VirtualDesktopWindow, VdWallpaperSurface, and VdDesktopChrome for interactive multi-display previewing.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/VirtualDesktopWindow.cpp", "detail": "Virtual desktop preview window and chrome"}, {"type": "test", "location": "scripts/tests/VdDesktopTests.cpp", "detail": "VdDesktopTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "VdDesktopTests.exe exited 0 in this review (VdWindowTests.exe compiled cleanly; skipped offscreen).", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-004", "title": "Desktop occlusion monitor & pause/resume policy", "description": "OcclusionMonitor and OcclusionRegion pause wallpaper playback when covered by foreground windows.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/OcclusionMonitor.cpp", "detail": "Occlusion region and window coverage policy"}, {"type": "doc", "location": "INCOMPLETE-TESTS-BY-BUDGET.md", "detail": "Single-monitor occlusion readiness validated; multi-monitor deferred (D1)"}], "verification": {"verified": true, "method": "build_check", "detail": "OcclusionTests.exe compiled cleanly in this review; single-monitor validation documented in readiness reports.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-005", "title": "GL-drawn UI toolkit, themes, & settings dialogs", "description": "Custom OpenGL UI toolkit (GlUi, GlWindow, GlPopups), Aurora/Onyx themes, ThemeEditorDialog, and SettingsDialog.", "status": "completed", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/GlUi.cpp", "detail": "GPU-drawn UI controls, tooltips, and popups"}, {"type": "test", "location": "scripts/tests/GlDropdownTests.cpp", "detail": "GlDropdownTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "GlDropdownTests.exe exited 0 in this review; dropdown popup fix committed at 008d325.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-006", "title": "Performance intelligence & opt-in telemetry pipeline", "description": "PerfProfile, ProfileStore, PerfProbe, and ProfileSync for signed performance profiles and opt-in anonymous telemetry.", "status": "needs_verification", "category": "Core App & Wallpaper Engine", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/ProfileSync.cpp", "detail": "Profile verification and telemetry sync"}, {"type": "test", "location": "scripts/tests/PerfIntelligenceTests.exe", "detail": "PerfIntelligenceTests.exe exited 0 (offscreen)"}], "verification": {"verified": false, "method": "test_run", "detail": "Unit tests exited 0, but README.md states no production telemetry server or signing key exists yet.", "what_needs_checking": "Verify production telemetry endpoint and signing key configuration before enabling live sync."}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-007", "title": "SQLite playlist library, categories, shuffle rotation & Flow", "description": "Image, video, and mixed playlists in .mtv SQLite DB with nested categories, shuffle rotation, FlowDialog, and ChatGPT enhance prompt.", "status": "completed", "category": "Playlists, Library & Media Tools", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/PlaylistLibrary.cpp", "detail": "SQLite playlist library and category filtering"}, {"type": "test", "location": "scripts/tests/PlaylistShuffleTests.cpp", "detail": "PlaylistShuffleTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "PlaylistShuffleTests.exe exited 0 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-008", "title": "Local media backup, SHA-256 verification & media recovery", "description": "Opt-in local media backup with Windows CNG SHA-256 hashing, CleanupWindow, and MediaRecovery drive scan.", "status": "completed", "category": "Playlists, Library & Media Tools", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/LocalBackupProvider.cpp", "detail": "Local backup provider and SHA-256 verification"}, {"type": "test", "location": "scripts/tests/BackupHashTests.cpp", "detail": "BackupHashTests.exe exited 0 (offscreen)"}], "verification": {"verified": true, "method": "test_run", "detail": "BackupHashTests.exe exited 0 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-009", "title": "Windows Explorer IExplorerCommand shell menu", "description": "Native Qt-free COM server (MotivaShell.dll) supporting multi-file selection, folder image detection, and playlist add.", "status": "completed", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/shell/MotivaShell.cpp", "detail": "IExplorerCommand & IExplorerCommandState COM server"}, {"type": "code", "location": "CMakeLists.txt", "detail": "MotivaShell shared library target linked statically"}], "verification": {"verified": true, "method": "static_inspection", "detail": "Implemented in MotivaShell.cpp and wired in CMakeLists.txt (additional polish on fix/cache-shell-website-polish).", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-010", "title": "Browser extension & Native Messaging host", "description": "Manifest V3 extension (Chrome/Edge/Brave), MotivaBrowserHost.exe relay, BrowserIntegration, and WebMediaCache.", "status": "completed", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/extension/manifest.json", "detail": "MV3 extension with contextMenus and nativeMessaging"}, {"type": "test", "location": "scripts/tests/WebMediaNameTests.cpp", "detail": "WebMediaNameTests.exe exited 0 (offscreen)"}, {"type": "test", "location": "scripts/extension/tests/filename.test.js", "detail": "Node test suite: 7 passed, 0 failed"}], "verification": {"verified": true, "method": "test_run", "detail": "WebMediaNameTests.exe exited 0 and node filename.test.js passed 7/7 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-011", "title": "Cloud storage read-only browsing via rclone", "description": "Read-only Google Drive, OneDrive, and Dropbox media browsing and caching via rclone with DPAPI-encrypted config.", "status": "needs_verification", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/CloudManager.cpp", "detail": "RcloneRunner QProcess orchestration and media filtering"}, {"type": "doc", "location": "docs/CLOUD_STORAGE.md", "detail": "Documents DPAPI key storage and read-only scopes"}], "verification": {"verified": false, "method": "static_inspection", "detail": "Code and docs exist, but docs/CLOUD_STORAGE.md states no real-account sign-in/listing/download has been verified.", "what_needs_checking": "Test live OAuth sign-in, folder listing, and media download against real Google Drive, OneDrive, and Dropbox accounts; configure release OAuth client IDs."}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-012", "title": "Installer & clean deployment pipeline", "description": "MotivaLauncher.exe static entry point, Deploy.ps1 clean layout staging, and Inno Setup MotivaSetup.exe pipeline.", "status": "needs_verification", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/deploy/Deploy.ps1", "detail": "Stages Motiva.exe and resources/{bin,Qt,plugins}"}, {"type": "doc", "location": "INCOMPLETE-TESTS-BY-BUDGET.md", "detail": "Notes out/release/MotivaSetup.exe is dated 2026-11-12 and lacks newer occlusion/workspace commits"}], "verification": {"verified": false, "method": "static_inspection", "detail": "Deployment scripts and CMake deploy target exist, but shipped installer is stale (2026-11-12) and untested on a second PC.", "what_needs_checking": "Run fresh deploy + Inno Setup build from integrated branch and verify clean installation on a second Windows PC."}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-013", "title": "Project showcase website", "description": "Static showcase site under scripts/website/ (index.html, css, js, Assets).", "status": "completed", "category": "Integrations & Distribution", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/website/index.html", "detail": "Complete responsive landing page and asset references"}], "verification": {"verified": true, "method": "static_inspection", "detail": "Implemented in scripts/website/; note integrate/restore-website-svgs restores two SVGs dropped on Claude/m06-integration.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-014", "title": "M01 Native icon PoC & Gate G1 decision", "description": "Rust NativeIconPoc probing IFolderView desktop enumeration, positioning, and Explorer restart behavior; Gate G1 closed on bounded-workspace fallback (D-011).", "status": "completed", "category": "Living Workspace — M01 & M02", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "T01/T02/T03/T08 PASS; T05-T07 FAIL leading to D-011 bounded-workspace decision"}], "verification": {"verified": true, "method": "runtime_observation", "detail": "PoC executed on 2026-12-12 and 2026-12-25; Gate G1 closed by user decision (D-011).", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-015", "title": "M02 Spatial engine, persistence, recovery, identity & reconciler", "description": "Pure C++ CoordinateEngine, WorkspaceModel, LayoutPersistence, WorkspaceRecoveryManager, IdentityResolver, ShellStateReconciler, and ShellAdapter.", "status": "completed", "category": "Living Workspace — M01 & M02", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/workspace/WorkspaceModel.cpp", "detail": "Workspace model, atomic JSON persistence, and recovery"}, {"type": "test", "location": "scripts/tests/WorkspaceCoordinateTests.cpp", "detail": "All 7 M02 Workspace* test executables exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "WorkspaceCoordinateTests, WorkspaceModelTests, WorkspacePersistenceTests, WorkspaceRecoveryTests, WorkspaceIdentityTests, WorkspaceReconcileTests, and WorkspaceShellAdapterTests all exited 0.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-016", "title": "M02 Desktop ShellWorker check at 100% DPI & multi-monitor", "description": "Verify read-only ShellWorker (MOTIVA_ENABLE_WORKSPACE) on live desktop at 100% DPI and with a second monitor.", "status": "needs_verification", "category": "Living Workspace — M01 & M02", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/main/main.cpp", "detail": "ShellWorker started read-only when workspace/enabled is true"}, {"type": "doc", "location": "new-feature/milestones/M02_SPATIAL_ENGINE.md", "detail": "150% DPI run logged ShellWorker started; 100% and multi-monitor NOT RUN"}], "verification": {"verified": false, "method": "runtime_observation", "detail": "150% DPI desktop run succeeded, but 100% DPI and second-monitor checks remain unverified.", "what_needs_checking": "Run flagged Motiva build with workspace/enabled=true at 100% DPI and on a multi-monitor setup."}, "dependencies": [{"task_id": "TASK-015", "reason": "Requires M02 ShellWorker and spatial engine"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-017", "title": "M03 Viewport camera, topology manager & mode controllers", "description": "ViewportCamera, MonitorTopologyManager, MonitorViewportManager, ViewportModeController, ConnectedLayout, and IndependentViewportController.", "status": "completed", "category": "Living Workspace — M03 & M04", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/workspace/viewport/MonitorViewportManager.cpp", "detail": "Per-monitor viewport records and mode controllers"}, {"type": "test", "location": "scripts/tests/WorkspaceViewportTests.cpp", "detail": "All 6 M03 Workspace* test executables exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "WorkspaceViewportTests, WorkspaceTopologyTests, WorkspaceViewportRecordsTests, WorkspaceModeTests, WorkspaceConnectedTests, and WorkspaceIndependentTests all exited 0.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-018", "title": "M03-T07 Monitor unplug/primary swap drill & ViewportInputController", "description": "Live multi-monitor unplug and primary display swap verification (M03-T07), plus ViewportInputController (tray/keyboard).", "status": "remaining", "category": "Living Workspace — M03 & M04", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "M03-T07 unplug/primary NOT RUN (single monitor); ViewportInputController has no task definition"}], "verification": {"verified": false, "method": "none", "detail": "Unplug/primary swap not run and ViewportInputController not implemented.", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-017", "reason": "Builds on M03 viewport topology and mode controllers"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-019", "title": "M04 Organization engines & interaction bridge", "description": "SnapEngine, IconSpatialLayoutEngine, SpatialRegionManager, SmartGroupManager, GroupMoveCommand, ConflictResolver, and IconInteractionBridge.", "status": "completed", "category": "Living Workspace — M03 & M04", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/workspace/organization/SnapEngine.cpp", "detail": "Pure snapping, layout, region, group, and conflict engines"}, {"type": "test", "location": "scripts/tests/WorkspaceSnapTests.cpp", "detail": "All 7 M04 Workspace* test executables exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "WorkspaceSnapTests, WorkspaceLayoutEngineTests, WorkspaceRegionTests, WorkspaceGroupTests, WorkspaceGroupMoveTests, WorkspaceConflictTests, and WorkspaceInteractionTests all exited 0.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-020", "title": "M04-T06 open conflict rules & M04-T08 scenario 2 region live check", "description": "Resolve open conflict rules (O-T06-1 to 5, skipped rows in WorkspaceConflictTests) and verify live region outline rendering (M04-T08 scenario 2, NOT OBSERVED at ad5f822).", "status": "remaining", "category": "Living Workspace — M03 & M04", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "M04-T08 scenario 2 NOT OBSERVED on 2026-12-27; M04-T06 rules O-T06-1..5 open"}, {"type": "code", "location": "scripts/tests/CMakeLists.txt", "detail": "WorkspaceConflictTests notes row 4 and three missing rows skipped"}], "verification": {"verified": false, "method": "none", "detail": "Conflict rules partially skipped in tests and live region outline not observed on desktop.", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-019", "reason": "Extends M04 conflict resolver and region manager"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-021", "title": "M05-T01..T04 Ambient scene engine, sink, overlay & coordinator", "description": "AmbientSceneEngine, IAmbientSceneSink/NullAmbientSceneSink, AmbientOverlayCanvas, WorkspaceVisualCoordinator, and WallpaperManager::wireAmbientLayer() (default-off).", "status": "completed", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "code", "location": "scripts/src/WallpaperManager.cpp", "detail": "wireAmbientLayer() binds WallpaperWindow sinks under MOTIVA_ENABLE_WORKSPACE"}, {"type": "test", "location": "scripts/tests/WorkspaceAmbientTests.cpp", "detail": "All 4 M05 ambient test executables exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "WorkspaceAmbientTests, WorkspaceAmbientSinkTests, WorkspaceAmbientOverlayTests, and WorkspaceVisualCoordinatorTests all exited 0.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-022", "title": "M05-T05/T06 Live ambient regression, hit-test & video overlay", "description": "Complete live desktop regression (T05 gate-off check), rubber-band/right-click hit-test verification (T06), and D-019 overlay-under-video decision.", "status": "remaining", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "T05 still overlay observed with gate on only; T06 rubber-band/right-click refused; overlay hidden under video (D-019)"}], "verification": {"verified": false, "method": "none", "detail": "Live desktop T05/T06 runs incomplete and require per-run approval (D-018).", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-021", "reason": "Tests the M05 ambient rendering pipeline live"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-023", "title": "M06-T01 Explorer restart soak (100x50)", "description": "Survive 100 Explorer restarts with 50-item layout without position drift or non-test icon movement.", "status": "remaining", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md", "detail": "NOT PASSED: 50/50 position drift per cycle; 2026-12-25 run3 aborted at cycle 1"}], "verification": {"verified": false, "method": "none", "detail": "Soak test failed/aborted; requires recovery/re-apply decision and D-018 approval.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-024", "title": "M06-T02 Corruption & fault-injection drill", "description": "File-level corruption drill (truncate, flip bytes, wrong schema, locked file) verifying quarantine and recovery.", "status": "completed", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md", "detail": "T02 PASS file-level (59/59)"}, {"type": "test", "location": "scripts/tests/WorkspaceRecoveryTests.cpp", "detail": "WorkspaceRecoveryTests.exe exited 0 in this review"}], "verification": {"verified": true, "method": "test_run", "detail": "File-level drill 59/59 PASS and WorkspaceRecoveryTests.exe exited 0 in this review.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-025", "title": "M06-T03 Scale, M06-T04 Topology & M06-T05 Upgrade drills", "description": "Agree 500/5,000-item performance budgets (T03), run multi-monitor topology drill (T04), and integrate M06-T05 pre-migration backup fixes from Claude/m06-t07-release-41304c.", "status": "remaining", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md", "detail": "T03 PARTIAL (budgets open), T04 PARTIAL (1 monitor), T05 PARTIAL (2 XFAIL gaps on origin/main)"}], "verification": {"verified": false, "method": "none", "detail": "Scale budgets unagreed, multi-monitor hardware unavailable, and T05 migration backup fix only on unmerged branch.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-026", "title": "M06-T06 Compatibility matrix & M06-T07 Release readiness (Gate G6)", "description": "Complete Windows build compatibility matrix (Q-08) and unblock Gate G6 release readiness.", "status": "remaining", "category": "Living Workspace — M05 & M06", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md", "detail": "T07 BLOCKED on T01, T05, Q-08, and branch integration"}], "verification": {"verified": false, "method": "none", "detail": "Gate G6 blocked until M06-T01, T05, and Q-08 are resolved.", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-023", "reason": "Gate G6 waits on M06-T01 soak resolution"}, {"task_id": "TASK-025", "reason": "Gate G6 waits on M06-T03/T04/T05"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-027", "title": "D1 Physical multi-monitor validation (S01-S10)", "description": "Run 10-scenario multi-monitor occlusion and sync validation harness (mm_validate.py) with a second physical display (R1).", "status": "remaining", "category": "Deferred Validation & Branch Integration", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "INCOMPLETE-TESTS-BY-BUDGET.md", "detail": "Deferred: only one 1920x1080 display available on test laptop"}], "verification": {"verified": false, "method": "none", "detail": "Deferred pending second physical display (R1).", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-028", "title": "D2 Independent-machine test of shipped build", "description": "Test portable benchmark bundle and fresh MotivaSetup.exe installer on a second Windows PC (R2) with a different GPU vendor.", "status": "remaining", "category": "Deferred Validation & Branch Integration", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "INCOMPLETE-TESTS-BY-BUDGET.md", "detail": "Deferred pending second Windows PC (R2) and fresh deploy"}], "verification": {"verified": false, "method": "none", "detail": "Deferred pending second Windows PC (R2).", "what_needs_checking": null}, "dependencies": [{"task_id": "TASK-012", "reason": "Requires fresh MotivaSetup.exe deployment"}], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-029", "title": "Real-desktop GUI & occlusion unit suites (VdWindowTests, OcclusionTests)", "description": "Run VdWindowTests.exe and OcclusionTests.exe in an interactive desktop/OpenGL session.", "status": "needs_verification", "category": "Deferred Validation & Branch Integration", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "test", "location": "scripts/tests/VdWindowTests.cpp", "detail": "Compiled cleanly in this review; skipped under QT_QPA_PLATFORM=offscreen"}, {"type": "test", "location": "scripts/tests/OcclusionTests.cpp", "detail": "Compiled cleanly in this review; skipped because it shows real desktop windows"}], "verification": {"verified": false, "method": "build_check", "detail": "Both executables compiled and linked cleanly in this review, but were skipped in offscreen mode.", "what_needs_checking": "Execute VdWindowTests.exe and OcclusionTests.exe in an interactive Windows desktop session."}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "TASK-030", "title": "Branch integration & dirty working-tree reconciliation", "description": "Reconcile unmerged local commits on feat/occlusion-shuffle-native (+37/-20 vs origin/main), fix/cache-shell-website-polish, integrate/restore-website-svgs, and Claude/m06-t07-release-41304c into main.", "status": "remaining", "category": "Deferred Validation & Branch Integration", "branch": "feat/occlusion-shuffle-native", "weight": null, "evidence": [{"type": "doc", "location": "new-feature/PROGRESS.md", "detail": "Notes multiple unmerged local branches and pending SVG restore decision"}], "verification": {"verified": false, "method": "static_inspection", "detail": "git status and branch comparison confirm 14 modified files in working tree and unmerged commits across local branches.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}]}, {"name": "origin/main", "ref_type": "remote", "commit_sha": "8a3105d", "is_default": true, "synced_refs": ["Claude/m06-integration (3435097, merged PR #10)"], "statistics": {"total_tasks": 2, "completed_count": 1, "remaining_count": 1, "needs_verification_count": 0, "verified_completion_pct": 50.0}, "tasks": [{"id": "BR-MAIN-001", "title": "Core Motiva v2.0.0 + M01-M05 unit-tested baseline", "description": "Includes M02-M05 commits merged via PR #10; lacks +37 commits on feat/occlusion-shuffle-native.", "status": "completed", "category": "Branch Baseline", "branch": "origin/main", "weight": null, "evidence": [], "verification": {"verified": true, "method": "static_inspection", "detail": "Checked via git rev-list against feat/occlusion-shuffle-native.", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}, {"id": "BR-MAIN-002", "title": "Occlusion shuffle & M04-T08 live ambient wiring", "description": "Not yet merged from feat/occlusion-shuffle-native (+37 commits ahead).", "status": "remaining", "category": "Branch Baseline", "branch": "origin/main", "weight": null, "evidence": [], "verification": {"verified": false, "method": "static_inspection", "detail": "", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}]}, {"name": "main", "ref_type": "local", "commit_sha": "71a69ff", "is_default": false, "synced_refs": [], "statistics": {"total_tasks": 1, "completed_count": 0, "remaining_count": 1, "needs_verification_count": 0, "verified_completion_pct": 0.0}, "tasks": [{"id": "BR-LMAIN-001", "title": "Local main behind origin/main by 237 commits", "description": "Local main sits at 71a69ff prior to M06 integration PR #10.", "status": "remaining", "category": "Branch Sync", "branch": "main", "weight": null, "evidence": [], "verification": {"verified": false, "method": "static_inspection", "detail": "", "what_needs_checking": null}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}]}, {"name": "fix/cache-shell-website-polish", "ref_type": "local", "commit_sha": "49f1ef9", "is_default": false, "synced_refs": [], "statistics": {"total_tasks": 1, "completed_count": 0, "remaining_count": 0, "needs_verification_count": 1, "verified_completion_pct": 0.0}, "tasks": [{"id": "BR-CACHE-001", "title": "Static launcher, media cache naming & shell polish", "description": "2 commits ahead of its base (49f1ef9, 73919e1); not merged into origin/main.", "status": "needs_verification", "category": "Branch Work", "branch": "fix/cache-shell-website-polish", "weight": null, "evidence": [], "verification": {"verified": false, "method": "static_inspection", "detail": "Commits 49f1ef9 and 73919e1 inspected via git log.", "what_needs_checking": "Merge or cherry-pick to main and verify launcher + shell menu + website container changes."}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}]}, {"name": "integrate/restore-website-svgs", "ref_type": "local", "commit_sha": "c49dd93", "is_default": false, "synced_refs": [], "statistics": {"total_tasks": 1, "completed_count": 0, "remaining_count": 0, "needs_verification_count": 1, "verified_completion_pct": 0.0}, "tasks": [{"id": "BR-SVG-001", "title": "Restore scaling.svg and startup.svg dropped in website move", "description": "Commit c49dd93 restores two website icons dropped on Claude/m06-integration.", "status": "needs_verification", "category": "Branch Work", "branch": "integrate/restore-website-svgs", "weight": null, "evidence": [], "verification": {"verified": false, "method": "static_inspection", "detail": "Commit c49dd93 present locally, unmerged.", "what_needs_checking": "Decide whether to merge c49dd93 into main/origin/main."}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}]}, {"name": "Claude/m06-t07-release-41304c", "ref_type": "local", "commit_sha": "7a6c1e3", "is_default": false, "synced_refs": [], "statistics": {"total_tasks": 1, "completed_count": 0, "remaining_count": 0, "needs_verification_count": 1, "verified_completion_pct": 0.0}, "tasks": [{"id": "BR-M06R-001", "title": "M06-T05 pre-migration backup & M06 release docs", "description": "4 commits ahead of origin/main (0d1a9b0, 289324d, 8232410, 7a6c1e3).", "status": "needs_verification", "category": "Branch Work", "branch": "Claude/m06-t07-release-41304c", "weight": null, "evidence": [], "verification": {"verified": false, "method": "static_inspection", "detail": "Commits inspected via git log; not merged to origin/main or feat/occlusion-shuffle-native.", "what_needs_checking": "Review and integrate M06-T05 migration backup fix and aligned feature docs."}, "dependencies": [], "first_seen_review_id": "rev-20261227-204500", "last_updated_review_id": "rev-20261227-204500"}]}]}</script>
+  <script id="history-data" type="application/json">{"schema_version": "2.0.0", "project_name": "Motiva", "history_mode": "latest", "reviews": [{"review_id": "rev-20261228-234000", "reviewed_at": "2026-12-28T23:40:00+05:30", "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.", "calculation_method": "equal", "statistics": {"total_tasks": 30, "completed_count": 19, "remaining_count": 9, "needs_verification_count": 2, "verified_completion_pct": 63.3}, "status_changes": [{"task_id": "TASK-012", "from_status": "needs_verification", "to_status": "completed", "reason": "Installer built from f11d809 (SHA-256 42cb6b8a...ad586e, unsigned) and installed silently in a fresh VirtualBox Windows 11 Enterprise Evaluation VM (Motiva-Clean-Win11); Motiva launched and stayed running. Substitutes a VM for the second physical PC; installer signing not run."}, {"task_id": "TASK-016", "from_status": "needs_verification", "to_status": "completed", "reason": "Scratch build with workspace/enabled=true at 100% scale on two monitors logged [Workspace] ShellWorker started (read-only) at 22:39:19 (2026-12-27)."}, {"task_id": "TASK-029", "from_status": "needs_verification", "to_status": "completed", "reason": "VdWindowTests 5 passed, 0 failed, 0 skipped; OcclusionTests 11 passed, 0 failed, 0 skipped, run without QT_QPA_PLATFORM=offscreen against Qt 6.12.1 mingw runtime."}, {"task_id": "TASK-006", "from_status": "needs_verification", "to_status": "needs_verification", "reason": "Still blocked: kProductionKeyConfigured is false (scripts/include/PerfProfile.h:73), no production endpoint is configured, and sync accepts only loopback endpoints. The test suite was not re-run in the 2026-12-28 check."}, {"task_id": "TASK-011", "from_status": "needs_verification", "to_status": "needs_verification", "reason": "Google Drive sign-in, folder listing and a small file download worked. OneDrive and Dropbox are not verified. Google issued full Drive access instead of the read-only scope the code requests; the cause is not yet found. Client secrets pasted in chat must be rotated."}]}]}</script>
+
+  <script>
+    (function () {
+      const data = JSON.parse(document.getElementById("progress-data").textContent);
+      const history = JSON.parse(document.getElementById("history-data").textContent);
+      const complexity = (data.review && data.review.dashboard_complexity) || "standard";
+      const app = document.getElementById("app");
+      app.classList.add("complexity-" + complexity);
+      if (data.review && data.review.theme) {
+        document.documentElement.setAttribute("data-theme", data.review.theme);
+      }
+      document.title = (data.project?.name || "Project") + " — Project Progress Dashboard";
+
+      let activeTab = "all";
+      let activeBranch = null;
+      let searchQuery = "";
+      let categoryFilter = "all";
+
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+
+      const statusLabel = {
+        completed: "Completed (Verified)",
+        remaining: "Remaining",
+        needs_verification: "Needs Verification (Not Verified)"
+      };
+
+      function renderTaskCard(t) {
+        const evItems = (t.evidence || []).map((e) =>
+          `<li><strong>${esc(e.type)}</strong> <code>${esc(e.location)}</code> — ${esc(e.detail)}</li>`
+        ).join("");
+        const deps = (t.dependencies || []).map((d) =>
+          `<li>Depends on <code>${esc(d.task_id)}</code>: ${esc(d.reason)}</li>`
+        ).join("");
+        const checkNote = t.status === "needs_verification" && t.verification?.what_needs_checking
+          ? `<div class="task-desc"><strong>What needs checking:</strong> ${esc(t.verification.what_needs_checking)}</div>`
+          : "";
+        const verDetail = t.verification?.detail
+          ? `<div><strong>Verification (${esc(t.verification.method)}):</strong> ${esc(t.verification.detail)}</div>`
+          : "";
+
+        return `
+          <article class="task-card status-${esc(t.status)}">
+            <div class="task-head">
+              <span class="task-id">${esc(t.id)}</span>
+              <span class="badge badge-${esc(t.status)}">${esc(statusLabel[t.status] || t.status)}</span>
+              <span class="badge badge-cat">${esc(t.category || "General")}</span>
+              ${t.weight != null ? `<span class="badge badge-cat">Weight: ${esc(t.weight)}</span>` : ""}
+              <span class="task-title">${esc(t.title)}</span>
+            </div>
+            <div class="task-desc">${esc(t.description)}</div>
+            ${checkNote}
+            ${(evItems || verDetail || deps) ? `
+              <details class="evidence-box">
+                <summary>Evidence &amp; Verification Details</summary>
+                ${verDetail}
+                ${evItems ? `<ul class="evidence-list">${evItems}</ul>` : ""}
+                ${deps ? `<ul class="evidence-list">${deps}</ul>` : ""}
+              </details>
+            ` : ""}
+          </article>
+        `;
+      }
+
+      function render() {
+        const stats = data.statistics || {};
+        const calc = data.calculation || {};
+        const tasks = data.tasks || [];
+        const branches = data.branches || [];
+        if (branches.length && !activeBranch) activeBranch = branches[0].name;
+        const categories = Array.from(new Set(tasks.map((t) => t.category || "General")));
+
+        const filterTask = (t) => {
+          if (categoryFilter !== "all" && (t.category || "General") !== categoryFilter) return false;
+          if (searchQuery) {
+            const q = searchQuery.toLowerCase();
+            const hay = `${t.id} ${t.title} ${t.description} ${t.category}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        };
+
+        const completed = tasks.filter((t) => t.status === "completed" && filterTask(t));
+        const remaining = tasks.filter((t) => t.status === "remaining" && filterTask(t));
+        const needsVerify = tasks.filter((t) => t.status === "needs_verification" && filterTask(t));
+        const depTasks = tasks.filter((t) => (t.dependencies || []).length > 0);
+
+        const sidebar = document.getElementById("sidebar");
+        if (complexity === "detailed") {
+          sidebar.innerHTML = `
+            <div style="font-weight:700;font-size:1rem;">${esc(data.project?.name)}</div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;">Read-Only Progress View</div>
+            <h2>Sections</h2>
+            <a class="nav-link" href="#overview">Overview</a>
+            <a class="nav-link" href="#sec-remaining">Remaining <span>${stats.remaining_count ?? remaining.length}</span></a>
+            <a class="nav-link" href="#sec-verify">Needs Verification <span>${stats.needs_verification_count ?? needsVerify.length}</span></a>
+            <a class="nav-link" href="#sec-completed">Completed <span>${stats.completed_count ?? completed.length}</span></a>
+            ${depTasks.length ? `<a class="nav-link" href="#sec-deps">Dependencies <span>${depTasks.length}</span></a>` : ""}
+            <a class="nav-link" href="#sec-review">Review Info</a>
+            <h2>Categories</h2>
+            ${(stats.categories || []).map((c) => `
+              <a class="nav-link" data-cat="${esc(c.name)}">${esc(c.name)} <span>${c.completed}/${c.total}</span></a>
+            `).join("")}
+          `;
+          sidebar.querySelectorAll("[data-cat]").forEach((el) => {
+            el.addEventListener("click", () => {
+              categoryFilter = el.getAttribute("data-cat");
+              render();
+            });
+          });
+        }
+
+        const showSection = (name) => activeTab === "all" || activeTab === name;
+
+        const main = document.getElementById("main");
+        main.innerHTML = `
+          <header class="header" id="overview">
+            <div class="header-top">
+              <div>
+                <h1 class="project-title">${esc(data.project?.name || "Project Progress")}</h1>
+                <div class="meta-row">
+                  <span><strong>Scope:</strong> ${esc(data.project?.scope || "Full project")}</span>
+                  <span><strong>Root:</strong> <code>${esc(data.project?.root_path || ".")}</code></span>
+                  <span><strong>Reviewed:</strong> ${esc(data.review?.reviewed_at || "")}</span>
+                  <span><strong>Review ID:</strong> <code>${esc(data.review?.review_id || "")}</code></span>
+                </div>
+              </div>
+              <span class="readonly-pill">Read-Only Dashboard</span>
+            </div>
+          </header>
+
+          <section class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Total Tasks</div>
+              <div class="stat-value">${stats.total_tasks ?? tasks.length}</div>
+              <div class="stat-sub">Method: ${esc(calc.method || "equal")}</div>
+            </div>
+            <div class="stat-card stat-completed">
+              <div class="stat-label">Completed (Verified)</div>
+              <div class="stat-value">${stats.completed_count ?? 0}</div>
+              <div class="stat-sub">${calc.verified_completion_pct ?? 0}% verified completion</div>
+            </div>
+            <div class="stat-card stat-remaining">
+              <div class="stat-label">Remaining</div>
+              <div class="stat-value">${stats.remaining_count ?? 0}</div>
+              <div class="stat-sub">${calc.remaining_pct ?? 0}% remaining</div>
+            </div>
+            <div class="stat-card stat-verify">
+              <div class="stat-label">Needs Verification</div>
+              <div class="stat-value">${stats.needs_verification_count ?? 0}</div>
+              <div class="stat-sub">${calc.needs_verification_pct ?? 0}% unverified (not counted complete)</div>
+            </div>
+          </section>
+
+          <section class="progress-card">
+            <div class="progress-header">
+              <strong>Overall Progress Breakdown</strong>
+              <span style="font-size:0.86rem;color:var(--text-muted);">
+                Verified Completion: <strong>${calc.verified_completion_pct ?? 0}%</strong>
+                ${calc.estimated_progress_pct != null ? ` | Estimated: <strong>${calc.estimated_progress_pct}%</strong>` : ""}
+              </span>
+            </div>
+            <div class="progress-bar-track" role="img" aria-label="Progress bar">
+              <div class="seg-completed" style="width:${calc.verified_completion_pct ?? 0}%"></div>
+              <div class="seg-verify" style="width:${calc.needs_verification_pct ?? 0}%"></div>
+              <div class="seg-remaining" style="width:${calc.remaining_pct ?? 0}%"></div>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:var(--completed)"></span> Completed (${calc.verified_completion_pct ?? 0}%)</span>
+              <span class="legend-item"><span class="dot" style="background:var(--verify)"></span> Needs Verification (${calc.needs_verification_pct ?? 0}%)</span>
+              <span class="legend-item"><span class="dot" style="background:var(--remaining)"></span> Remaining (${calc.remaining_pct ?? 0}%)</span>
+            </div>
+          </section>
+
+          <div class="tabs">
+            ${["all", "remaining", "needs_verification", "completed", ...(branches.length ? ["branches"] : []), "dependencies"].map((tab) => `
+              <button type="button" class="tab-btn ${activeTab === tab ? "active" : ""}" data-tab="${tab}">
+                ${tab === "all" ? "All Sections" : tab === "needs_verification" ? "Needs Verification" : tab.charAt(0).toUpperCase() + tab.slice(1)}
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="filters">
+            <input id="searchBox" class="filter-input" type="search" placeholder="Filter by ID, title, description, or category..." value="${esc(searchQuery)}" />
+            <select id="catSelect" class="filter-select">
+              <option value="all">All Categories</option>
+              ${categories.map((c) => `<option value="${esc(c)}" ${categoryFilter === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+            </select>
+          </div>
+
+          ${(stats.categories || []).length && complexity !== "simple" && showSection("all") ? `
+            <section class="section">
+              <h2>Feature / Category Breakdown</h2>
+              <div class="cat-grid">
+                ${stats.categories.map((c) => `
+                  <div class="cat-card">
+                    <div style="font-weight:600;margin-bottom:4px;">${esc(c.name)}</div>
+                    <div style="font-size:0.82rem;color:var(--text-muted);">
+                      Completed: ${c.completed}/${c.total} (${c.verified_completion_pct}%)<br/>
+                      Remaining: ${c.remaining} | Needs verification: ${c.needs_verification}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </section>
+          ` : ""}
+
+          ${showSection("remaining") ? `
+            <section class="section" id="sec-remaining">
+              <h2>Remaining Tasks <span>${remaining.length}</span></h2>
+              <div class="task-list">
+                ${remaining.length ? remaining.map(renderTaskCard).join("") : `<div class="empty-note">No remaining tasks match the current filter.</div>`}
+              </div>
+            </section>
+          ` : ""}
+
+          ${showSection("needs_verification") ? `
+            <section class="section" id="sec-verify">
+              <h2>Needs Verification (Not Verified Completion) <span>${needsVerify.length}</span></h2>
+              <div class="task-list">
+                ${needsVerify.length ? needsVerify.map(renderTaskCard).join("") : `<div class="empty-note">No tasks currently awaiting verification.</div>`}
+              </div>
+            </section>
+          ` : ""}
+
+          ${showSection("completed") ? `
+            <section class="section" id="sec-completed">
+              <h2>Completed Tasks <span>${completed.length}</span></h2>
+              <div class="task-list">
+                ${completed.length ? completed.map(renderTaskCard).join("") : `<div class="empty-note">No completed tasks match the current filter.</div>`}
+              </div>
+            </section>
+          ` : ""}
+
+          ${branches.length && showSection("branches") ? `
+            <section class="section" id="sec-branches">
+              <h2>Branches (Local &amp; Remote) <span>${branches.length}</span></h2>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                ${branches.map((b) => `
+                  <button type="button" class="tab-btn ${activeBranch === b.name ? "active" : ""}" data-branch="${esc(b.name)}">
+                    ${esc(b.name)} (${esc(b.ref_type || "local")})
+                  </button>
+                `).join("")}
+              </div>
+              ${(() => {
+                const br = branches.find((b) => b.name === activeBranch) || branches[0];
+                const bStats = br.statistics || {};
+                const bTasks = (br.tasks || []).filter(filterTask);
+                return `
+                  <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px;">
+                    <strong>Branch:</strong> <code>${esc(br.name)}</code> |
+                    <strong>Commit:</strong> <code>${esc(br.commit_sha || "n/a")}</code> |
+                    <strong>Completed:</strong> ${bStats.completed_count ?? 0}/${bStats.total_tasks ?? bTasks.length} (${bStats.verified_completion_pct ?? 0}%) |
+                    <strong>Remaining:</strong> ${bStats.remaining_count ?? 0} |
+                    <strong>Needs Verification:</strong> ${bStats.needs_verification_count ?? 0}
+                    ${(br.synced_refs || []).length ? ` | <strong>Synced Refs:</strong> ${br.synced_refs.map(esc).join(", ")}` : ""}
+                  </div>
+                  <div class="task-list">
+                    ${bTasks.length ? bTasks.map(renderTaskCard).join("") : `<div class="empty-note">No branch tasks match the current filter.</div>`}
+                  </div>
+                `;
+              })()}
+            </section>
+          ` : ""}
+
+          ${depTasks.length && showSection("dependencies") ? `
+            <section class="section" id="sec-deps">
+              <h2>Task Dependencies <span>${depTasks.length}</span></h2>
+              <div class="task-list">
+                ${depTasks.map((t) => `
+                  <div class="task-card">
+                    <strong><code>${esc(t.id)}</code> ${esc(t.title)}</strong>
+                    <ul class="evidence-list">
+                      ${t.dependencies.map((d) => `<li>Depends on <code>${esc(d.task_id)}</code> — ${esc(d.reason)}</li>`).join("")}
+                    </ul>
+                  </div>
+                `).join("")}
+              </div>
+            </section>
+          ` : ""}
+
+          <section class="section" id="sec-review">
+            <h2>Review Information</h2>
+            <div style="font-size:0.88rem;color:var(--text-muted);">
+              <div><strong>Calculation Method:</strong> ${esc(calc.method)} (Weights source: ${esc(calc.weights_source || "none")})</div>
+              <div><strong>History Mode:</strong> ${esc(data.review?.history_mode || "preserve")}</div>
+              <div><strong>Interaction Mode:</strong> ${esc(data.review?.interaction_mode || "asking_window")}</div>
+              ${calc.notes ? `<div><strong>Calculation Notes:</strong> ${esc(calc.notes)}</div>` : ""}
+              ${(data.review?.assumptions || []).length ? `<div><strong>Assumptions:</strong> ${data.review.assumptions.map(esc).join("; ")}</div>` : ""}
+              ${(data.review?.limitations || []).length ? `<div><strong>Limitations:</strong> ${data.review.limitations.map(esc).join("; ")}</div>` : ""}
+              ${(history.reviews || []).length ? `<div><strong>Recorded Reviews in History:</strong> ${history.reviews.length}</div>` : ""}
+            </div>
+          </section>
+        `;
+
+        main.querySelectorAll("[data-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activeTab = btn.getAttribute("data-tab");
+            render();
+          });
+        });
+        main.querySelectorAll("[data-branch]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activeBranch = btn.getAttribute("data-branch");
+            render();
+          });
+        });
+
+        const sb = document.getElementById("searchBox");
+        if (sb) {
+          sb.addEventListener("input", (e) => {
+            searchQuery = e.target.value;
+            render();
+            const nextSb = document.getElementById("searchBox");
+            if (nextSb) { nextSb.focus(); nextSb.setSelectionRange(searchQuery.length, searchQuery.length); }
+          });
+        }
+        const cs = document.getElementById("catSelect");
+        if (cs) {
+          cs.addEventListener("change", (e) => {
+            categoryFilter = e.target.value;
+            render();
+          });
+        }
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

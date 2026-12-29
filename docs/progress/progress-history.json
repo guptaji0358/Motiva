@@ -1,0 +1,52 @@
+{
+  "schema_version": "2.0.0",
+  "project_name": "Motiva",
+  "history_mode": "latest",
+  "reviews": [
+    {
+      "review_id": "rev-20261228-234000",
+      "reviewed_at": "2026-12-28T23:40:00+05:30",
+      "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.",
+      "calculation_method": "equal",
+      "statistics": {
+        "total_tasks": 30,
+        "completed_count": 19,
+        "remaining_count": 9,
+        "needs_verification_count": 2,
+        "verified_completion_pct": 63.3
+      },
+      "status_changes": [
+        {
+          "task_id": "TASK-012",
+          "from_status": "needs_verification",
+          "to_status": "completed",
+          "reason": "Installer built from f11d809 (SHA-256 42cb6b8a...ad586e, unsigned) and installed silently in a fresh VirtualBox Windows 11 Enterprise Evaluation VM (Motiva-Clean-Win11); Motiva launched and stayed running. Substitutes a VM for the second physical PC; installer signing not run."
+        },
+        {
+          "task_id": "TASK-016",
+          "from_status": "needs_verification",
+          "to_status": "completed",
+          "reason": "Scratch build with workspace/enabled=true at 100% scale on two monitors logged [Workspace] ShellWorker started (read-only) at 22:39:19 (2026-12-27)."
+        },
+        {
+          "task_id": "TASK-029",
+          "from_status": "needs_verification",
+          "to_status": "completed",
+          "reason": "VdWindowTests 5 passed, 0 failed, 0 skipped; OcclusionTests 11 passed, 0 failed, 0 skipped, run without QT_QPA_PLATFORM=offscreen against Qt 6.12.1 mingw runtime."
+        },
+        {
+          "task_id": "TASK-006",
+          "from_status": "needs_verification",
+          "to_status": "needs_verification",
+          "reason": "Still blocked: kProductionKeyConfigured is false (scripts/include/PerfProfile.h:73), no production endpoint is configured, and sync accepts only loopback endpoints. The test suite was not re-run in the 2026-12-28 check."
+        },
+        {
+          "task_id": "TASK-011",
+          "from_status": "needs_verification",
+          "to_status": "needs_verification",
+          "reason": "Google Drive sign-in, folder listing and a small file download worked. OneDrive and Dropbox are not verified. Google issued full Drive access instead of the read-only scope the code requests; the cause is not yet found. Client secrets pasted in chat must be rotated."
+        }
+      ]
+    }
+  ]
+}
