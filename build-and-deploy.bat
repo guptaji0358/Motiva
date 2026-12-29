@@ -1,31 +1,41 @@
 @echo off
-rem Builds Motiva, rebuilds out\deployment via the CMake deploy target (closes a running Motiva first) and launches it.
-rem Auto-detects the newest installed Qt (mingw_64 kit) and MinGW under QT_ROOT, and reconfigures out\build
-rem when its cached compiler/Qt no longer matches (e.g. after a Qt upgrade).
+rem Builds Motiva with MSVC, rebuilds out\deployment via the CMake deploy target (closes a running Motiva first) and launches it.
+rem Uses the newest Qt msvc*_64 kit under QT_ROOT and the Visual Studio C++ tools (with their CMake and Ninja), and
+rem reconfigures out\build when its cached compiler/Qt no longer matches.
 setlocal enabledelayedexpansion
-rem Qt root: the folder that holds Tools\ and the version folders. Override by setting QT_ROOT before running.
+rem Qt root: the folder that holds the version folders. Override by setting QT_ROOT before running.
 if not defined QT_ROOT set "QT_ROOT=E:\sdktest\Qt6"
 
 set "QT_KIT="
 for /f "delims=" %%D in ('dir /b /ad /o:n "%QT_ROOT%\6.*" 2^>nul') do (
-    if exist "%QT_ROOT%\%%D\mingw_64\bin\qmake.exe" set "QT_KIT=%QT_ROOT%\%%D\mingw_64"
-)
-set "MINGW="
-for /f "delims=" %%D in ('dir /b /ad /o:n "%QT_ROOT%\Tools\mingw*_64" 2^>nul') do (
-    if exist "%QT_ROOT%\Tools\%%D\bin\g++.exe" set "MINGW=%QT_ROOT%\Tools\%%D"
+    for /f "delims=" %%K in ('dir /b /ad /o:n "%QT_ROOT%\%%D\msvc*_64" 2^>nul') do (
+        if exist "%QT_ROOT%\%%D\%%K\bin\qmake.exe" set "QT_KIT=%QT_ROOT%\%%D\%%K"
+    )
 )
 if not defined QT_KIT (
-    echo No Qt mingw_64 kit found under %QT_ROOT%. Set QT_ROOT to the folder containing Tools and the Qt version folders.
+    echo No Qt MSVC kit found under %QT_ROOT%. Set QT_ROOT to the folder containing the Qt version folders.
     exit /b 1
 )
-if not defined MINGW (
-    echo No MinGW toolchain found under %QT_ROOT%\Tools.
+if not exist "%QT_KIT%\lib\cmake\Qt6Multimedia" (
+    echo The Qt kit %QT_KIT% has no Qt Multimedia module. Add it with the Qt Maintenance Tool.
+    exit /b 1
+)
+
+set "VSDIR="
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if exist "%VSWHERE%" for /f "usebackq delims=" %%I in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSDIR=%%I"
+if not defined VSDIR (
+    echo Visual Studio with the C++ x64 tools was not found.
     exit /b 1
 )
 echo Using Qt: %QT_KIT%
-echo Using MinGW: %MINGW%
+echo Using Visual Studio: !VSDIR!
+call "!VSDIR!\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
 
-set "PATH=%MINGW%\bin;%QT_ROOT%\Tools\CMake_64\bin;%QT_ROOT%\Tools\Ninja;%QT_KIT%\bin;%PATH%"
+set "VSCMAKE=!VSDIR!\Common7\IDE\CommonExtensions\Microsoft\CMake"
+set "PATH=!VSCMAKE!\CMake\bin;!VSCMAKE!\Ninja;%QT_KIT%\bin;!PATH!"
+set "CC=cl"
+set "CXX=cl"
 cd /d "%~dp0"
 taskkill /F /IM Motiva.exe >nul 2>&1
 rem MotivaBrowserHost.exe (native messaging host started by the browser) locks files in out\deployment and makes the deploy fail.
@@ -47,17 +57,16 @@ if exist "%SHELL_DLL%" (
 rem Reconfigure when the build dir is missing or was configured with a different compiler / Qt.
 set "NEED_CONFIG="
 set "KIT_FWD=%QT_KIT:\=/%"
-set "GPP_FWD=%MINGW:\=/%/bin/g++.exe"
 if not exist out\build\CMakeCache.txt set "NEED_CONFIG=1"
 if not defined NEED_CONFIG (
-    findstr /I /L /C:"CMAKE_CXX_COMPILER:STRING=!GPP_FWD!" out\build\CMakeCache.txt >nul || set "NEED_CONFIG=1"
+    findstr /I /R /C:"^CMAKE_CXX_COMPILER:.*cl\.exe" out\build\CMakeCache.txt >nul || set "NEED_CONFIG=1"
     findstr /I /L /C:"Qt6_DIR:PATH=!KIT_FWD!/" out\build\CMakeCache.txt >nul || set "NEED_CONFIG=1"
 )
 if defined NEED_CONFIG (
     echo Configuring out\build ...
     if exist out\build\CMakeCache.txt del /q out\build\CMakeCache.txt
     if exist out\build\CMakeFiles rmdir /s /q out\build\CMakeFiles
-    cmake -S . -B out\build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=!KIT_FWD!" "-DCMAKE_CXX_COMPILER=!GPP_FWD!" "-DCMAKE_C_COMPILER=%MINGW:\=/%/bin/gcc.exe" || exit /b 1
+    cmake -S . -B out\build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=!KIT_FWD!" || exit /b 1
 )
 
 rem The deploy target rebuilds out\deployment from scratch with this Qt's windeployqt, so the Qt DLLs and
