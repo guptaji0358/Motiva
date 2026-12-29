@@ -1,7 +1,7 @@
 # Motiva — Project Progress
 
-- **Review ID:** `rev-20261228-234000`
-- **Reviewed At:** `2026-12-28T23:40:00+05:30`
+- **Review ID:** `rev-20261229-201500`
+- **Reviewed At:** `2026-12-29T20:15:00+05:30`
 - **Scope:** Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.
 - **Dashboard:** [progress.html](./progress.html)
 
@@ -18,14 +18,14 @@
 ## Completed
 
 - [x] **TASK-001: Native Win32 & DirectComposition wallpaper attachment** — Verified in documented desktop runs and compiled cleanly in Motiva target. (`scripts/src/WindowsDesktopWallpaper.cpp`; `scripts/src/D3DWallpaperRenderer.cpp`; `README.md`)
-- [x] **TASK-002: Video, GIF, still image & Binary Rain playback engine** — BinaryRainTests.exe, VideoPlayerRainTests.exe, and DesktopScalingTests.exe all exited 0 in this review. (`scripts/src/VideoPlayer.cpp`; `scripts/tests/BinaryRainTests.cpp`; `scripts/tests/VideoPlayerRainTests.cpp`; `scripts/tests/DesktopScalingTests.cpp`)
-- [x] **TASK-003: Virtual Desktop preview & multi-display surface model** — VdDesktopTests.exe exited 0 in this review (VdWindowTests.exe compiled cleanly; skipped offscreen). (`scripts/src/VirtualDesktopWindow.cpp`; `scripts/tests/VdDesktopTests.cpp`)
-- [x] **TASK-004: Desktop occlusion monitor & pause/resume policy** — OcclusionTests.exe compiled cleanly in this review; single-monitor validation documented in readiness reports. (`scripts/src/OcclusionMonitor.cpp`; `INCOMPLETE-TESTS-BY-BUDGET.md`)
-- [x] **TASK-005: GL-drawn UI toolkit, themes, & settings dialogs** — GlDropdownTests.exe exited 0 in this review; dropdown popup fix committed at 008d325. (`scripts/src/GlUi.cpp`; `scripts/tests/GlDropdownTests.cpp`)
-- [x] **TASK-007: SQLite playlist library, categories, shuffle rotation & Flow** — PlaylistShuffleTests.exe exited 0 in this review. (`scripts/src/PlaylistLibrary.cpp`; `scripts/tests/PlaylistShuffleTests.cpp`)
-- [x] **TASK-008: Local media backup, SHA-256 verification & media recovery** — BackupHashTests.exe exited 0 in this review. (`scripts/src/LocalBackupProvider.cpp`; `scripts/tests/BackupHashTests.cpp`)
+- [x] **TASK-002: Video, GIF, still image & Binary Rain playback engine** — BinaryRainTests.exe, VideoPlayerRainTests.exe, and DesktopScalingTests.exe all exited 0 in an earlier review. (`scripts/src/VideoPlayer.cpp`; `scripts/tests/BinaryRainTests.cpp`; `scripts/tests/VideoPlayerRainTests.cpp`; `scripts/tests/DesktopScalingTests.cpp`)
+- [x] **TASK-003: Virtual Desktop preview & multi-display surface model** — VdDesktopTests.exe exited 0 in an earlier review (VdWindowTests.exe compiled cleanly; skipped offscreen). (`scripts/src/VirtualDesktopWindow.cpp`; `scripts/tests/VdDesktopTests.cpp`)
+- [x] **TASK-004: Desktop occlusion monitor & pause/resume policy** — OcclusionTests.exe compiled cleanly in an earlier review; single-monitor validation documented in readiness reports. (`scripts/src/OcclusionMonitor.cpp`; `INCOMPLETE-TESTS-BY-BUDGET.md`)
+- [x] **TASK-005: GL-drawn UI toolkit, themes, & settings dialogs** — GlDropdownTests.exe exited 0 in an earlier review; dropdown popup fix committed at 008d325. (`scripts/src/GlUi.cpp`; `scripts/tests/GlDropdownTests.cpp`)
+- [x] **TASK-007: SQLite playlist library, categories, shuffle rotation & Flow** — PlaylistShuffleTests.exe exited 0 in an earlier review. (`scripts/src/PlaylistLibrary.cpp`; `scripts/tests/PlaylistShuffleTests.cpp`)
+- [x] **TASK-008: Local media backup, SHA-256 verification & media recovery** — BackupHashTests.exe exited 0 in an earlier review. (`scripts/src/LocalBackupProvider.cpp`; `scripts/tests/BackupHashTests.cpp`)
 - [x] **TASK-009: Windows Explorer IExplorerCommand shell menu** — Implemented in MotivaShell.cpp and wired in CMakeLists.txt (additional polish on fix/cache-shell-website-polish). (`scripts/shell/MotivaShell.cpp`; `CMakeLists.txt`)
-- [x] **TASK-010: Browser extension & Native Messaging host** — WebMediaNameTests.exe exited 0 and node filename.test.js passed 7/7 in this review. (`scripts/extension/manifest.json`; `scripts/tests/WebMediaNameTests.cpp`; `scripts/extension/tests/filename.test.js`)
+- [x] **TASK-010: Browser extension & Native Messaging host** — WebMediaNameTests.exe exited 0 and node filename.test.js passed 7/7 in an earlier review. (`scripts/extension/manifest.json`; `scripts/tests/WebMediaNameTests.cpp`; `scripts/extension/tests/filename.test.js`)
 - [x] **Verified: TASK-012: Installer & clean deployment pipeline** — Run fresh deploy + Inno Setup build from integrated branch and verify clean installation on a second Windows PC. Evidence (2026-12-28): installer built from commit f11d809, SHA-256 42cb6b8a1ff2e931f8aa380a9342596738617c14aceb129f7f866fd860ad586e, unsigned. Clean install verified in a fresh VirtualBox Windows 11 Enterprise Evaluation VM (Motiva-Clean-Win11), used instead of a second physical PC. Silent install ran, and Motiva launched and stayed running. Not run: installer signing.
 - [x] **TASK-013: Project showcase website** — Implemented in scripts/website/; note integrate/restore-website-svgs restores two SVGs dropped on Claude/m06-integration. (`scripts/website/index.html`)
 - [x] **TASK-014: M01 Native icon PoC & Gate G1 decision** — PoC executed on 2026-12-12 and 2026-12-25; Gate G1 closed by user decision (D-011). (`new-feature/PROGRESS.md`)
@@ -33,7 +33,7 @@
 - [x] **TASK-017: M03 Viewport camera, topology manager & mode controllers** — WorkspaceViewportTests, WorkspaceTopologyTests, WorkspaceViewportRecordsTests, WorkspaceModeTests, WorkspaceConnectedTests, and WorkspaceIndependentTests all exited 0. (`scripts/src/workspace/viewport/MonitorViewportManager.cpp`; `scripts/tests/WorkspaceViewportTests.cpp`)
 - [x] **TASK-019: M04 Organization engines & interaction bridge** — WorkspaceSnapTests, WorkspaceLayoutEngineTests, WorkspaceRegionTests, WorkspaceGroupTests, WorkspaceGroupMoveTests, WorkspaceConflictTests, and WorkspaceInteractionTests all exited 0. (`scripts/src/workspace/organization/SnapEngine.cpp`; `scripts/tests/WorkspaceSnapTests.cpp`)
 - [x] **TASK-021: M05-T01..T04 Ambient scene engine, sink, overlay & coordinator** — WorkspaceAmbientTests, WorkspaceAmbientSinkTests, WorkspaceAmbientOverlayTests, and WorkspaceVisualCoordinatorTests all exited 0. (`scripts/src/WallpaperManager.cpp`; `scripts/tests/WorkspaceAmbientTests.cpp`)
-- [x] **TASK-024: M06-T02 Corruption & fault-injection drill** — File-level drill 59/59 PASS and WorkspaceRecoveryTests.exe exited 0 in this review. (`new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md`; `scripts/tests/WorkspaceRecoveryTests.cpp`)
+- [x] **TASK-024: M06-T02 Corruption & fault-injection drill** — File-level drill 59/59 PASS and WorkspaceRecoveryTests.exe exited 0 in an earlier review. (`new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md`; `scripts/tests/WorkspaceRecoveryTests.cpp`)
 
 ## Remaining Tasks
 
@@ -53,7 +53,7 @@
 
 - [ ] **TASK-027: D1 Physical multi-monitor validation (S01-S10)** — Run 10-scenario multi-monitor occlusion and sync validation harness (mm_validate.py) with a second physical display (R1).
 - [ ] **TASK-028: D2 Independent-machine test of shipped build** — Test portable benchmark bundle and fresh MotivaSetup.exe installer on a second Windows PC (R2) with a different GPU vendor.
-- [ ] **TASK-030: Branch integration & dirty working-tree reconciliation** — Reconcile unmerged local commits on feat/occlusion-shuffle-native (+37/-20 vs origin/main), fix/cache-shell-website-polish, integrate/restore-website-svgs, and Claude/m06-t07-release-41304c into main.
+- [ ] **TASK-030: Branch integration** — Merge into main: feat/occlusion-shuffle-native (52 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead).
 
 ## Needs Verification
 
@@ -74,9 +74,19 @@
 
 ## Branch Breakdown
 
-- **`feat/occlusion-shuffle-native`** (local, `ad5f822`): 16/30 completed (53.3%), 5 needs verification, 9 remaining
-- **`origin/main`** (remote, `8a3105d`): 1/2 completed (50.0%), 0 needs verification, 1 remaining
-- **`main`** (local, `71a69ff`): 0/1 completed (0.0%), 0 needs verification, 1 remaining
+- **`feat/occlusion-shuffle-native`** (local, `3bbb0a9`): 19/30 completed (63.3%), 2 needs verification, 9 remaining
+- **`origin/main`** (remote, `9adafa3`): 1/2 completed (50.0%), 0 needs verification, 1 remaining
+- **`main`** (local, `9adafa3`): 0/1 completed (0.0%), 0 needs verification, 1 remaining
 - **`fix/cache-shell-website-polish`** (local, `49f1ef9`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 - **`integrate/restore-website-svgs`** (local, `c49dd93`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 - **`Claude/m06-t07-release-41304c`** (local, `7a6c1e3`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
+
+## This review (2026-12-29)
+
+- Dashboard choices reused from the previous review: detailed, equal weighting, latest review only.
+- Fetched all remotes. Ran on 3bbb0a9: PerfIntelligenceTests 100/100, OcclusionTests 11/11, WebMediaName, BinaryRain, DesktopScaling, VdDesktop and all Workspace suites that started had 0 failures (WorkspaceConflictTests 5 skipped); extension tests 52/52.
+- VideoPlayerRainTests passed 26/26 earlier on 2026-12-29, before Qt was removed.
+- Qt disappeared from D:\Library\Qt6 at about 20:09 during the test run; GlDropdown, PlaylistShuffle, StillOverlay, VdWindow, VideoPlayerRain and WorkspaceAmbientOverlay suites did not start in that run. Their earlier results stand but were not repeated.
+- Multi-monitor (M03-T07, M06-T04, D1) and second-PC (D2) tests cannot run on this single-display laptop.
+- Live cloud storage sign-in and desktop icon-write tests were not executed.
+- Task list reconciled with branches and tests; requirements and source were not re-inspected task by task.
