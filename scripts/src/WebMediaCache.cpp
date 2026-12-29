@@ -47,6 +47,25 @@ QString extensionForMime(QString mime) {
     return map.value(mime);
 }
 
+// Reads the file name from a Content-Disposition header (RFC 6266 / 5987).
+// Only the name is used; sanitizing (no folders, no reserved names) happens later.
+QString dispositionFileName(const QByteArray& header) {
+    static const QRegularExpression star(QStringLiteral("filename\\*\\s*=\\s*[^']*'[^']*'([^;]+)"),
+                                         QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression plain(QStringLiteral("filename\\s*=\\s*(\"([^\"]*)\"|[^;]+)"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    const QString text = QString::fromUtf8(header);
+    const auto s = star.match(text);
+    if (s.hasMatch()) {
+        return QUrl::fromPercentEncoding(s.captured(1).trimmed().toUtf8()).remove(QLatin1Char('"'));
+    }
+    const auto p = plain.match(text);
+    if (p.hasMatch()) {
+        return p.captured(2).isEmpty() ? p.captured(1).trimmed() : p.captured(2).trimmed();
+    }
+    return QString();
+}
+
 QString shortHash(const QString& text) {
     return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
 }
@@ -214,12 +233,11 @@ void WebMediaCache::download(const Request& request, Callback done) {
         done(QString(), tr("Only http and https pictures and videos can be downloaded."));
         return;
     }
-    // Already cached from an earlier send of the same address.
-    const QString cachedName = finalName(request, QString());
-    if (!cachedName.isEmpty()) {
-        const QString existing = entryDir(request) + QLatin1Char('/') + cachedName;
-        if (QFileInfo(existing).size() > 0) {
-            done(existing, QString());
+    // Already cached from an earlier send of the same address (any name it got).
+    const QDir cachedDir(entryDir(request));
+    for (const QFileInfo& fi : cachedDir.entryInfoList(QDir::Files, QDir::Name)) {
+        if (fi.size() > 0) {
+            done(fi.absoluteFilePath(), QString());
             return;
         }
     }
@@ -300,7 +318,12 @@ void WebMediaCache::download(const Request& request, Callback done) {
             return;
         }
         const QString type = reply->header(QNetworkRequest::ContentTypeHeader).toString();
-        const QString name = finalName(request, type);
+        Request named = request;
+        if (named.name.isEmpty()) {
+            // The server's own name (Content-Disposition) beats the URL's last segment.
+            named.name = dispositionFileName(reply->rawHeader("Content-Disposition"));
+        }
+        const QString name = finalName(named, type);
         if (name.isEmpty()) {
             cleanupAndFail(tr("This is not a picture or video type Motiva supports."));
             return;
