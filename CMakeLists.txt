@@ -15,6 +15,11 @@ if(NOT WIN32)
     message(FATAL_ERROR "Motiva only builds for Windows (uses Win32 desktop APIs).")
 endif()
 
+# windows.h's min/max macros break std::min/std::max under MSVC.
+if(MSVC)
+    add_compile_definitions(NOMINMAX)
+endif()
+
 # Sql: the playlist library (.mtv) uses Qt SQL's bundled SQLite driver
 # (qsqlite) - no separate SQLite dependency; windeployqt ships the plugin.
 find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets Multimedia MultimediaWidgets Concurrent Svg Sql Network)
@@ -288,6 +293,13 @@ if(MINGW)
     # point that matches launcher.cpp's wWinMain(...).
     target_compile_options(MotivaLauncher PRIVATE -municode)
     target_link_options(MotivaLauncher PRIVATE -municode)
+endif()
+
+# The launcher, browser host and Explorer DLL must start without the VC++ runtime on PATH
+# (the MSVC counterpart of the MinGW static linking above).
+if(MSVC)
+    set_target_properties(MotivaShell MotivaBrowserHost MotivaLauncher PROPERTIES
+        MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
 # `cmake --build out/build --target deploy` assembles the clean deployment
