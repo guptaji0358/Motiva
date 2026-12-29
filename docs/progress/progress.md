@@ -1,7 +1,7 @@
 # Motiva — Project Progress
 
-- **Review ID:** `rev-20261229-201500`
-- **Reviewed At:** `2026-12-29T20:15:00+05:30`
+- **Review ID:** `rev-20261229-230000`
+- **Reviewed At:** `2026-12-29T23:00:00+05:30`
 - **Scope:** Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.
 - **Dashboard:** [progress.html](./progress.html)
 
@@ -9,10 +9,10 @@
 
 | Metric | Value |
 | :--- | :--- |
-| **Total Tasks** | 30 |
-| **Completed (Verified)** | 19 (63.3%) |
-| **Needs Verification** | 2 (6.7%) |
-| **Remaining** | 9 (30.0%) |
+| **Total Tasks** | 31 |
+| **Completed (Verified)** | 19 (61.3%) |
+| **Needs Verification** | 2 (6.5%) |
+| **Remaining** | 10 (32.3%) |
 | **Calculation Method** | `equal` |
 
 ## Completed
@@ -53,7 +53,11 @@
 
 - [ ] **TASK-027: D1 Physical multi-monitor validation (S01-S10)** — Run 10-scenario multi-monitor occlusion and sync validation harness (mm_validate.py) with a second physical display (R1).
 - [ ] **TASK-028: D2 Independent-machine test of shipped build** — Test portable benchmark bundle and fresh MotivaSetup.exe installer on a second Windows PC (R2) with a different GPU vendor.
-- [ ] **TASK-030: Branch integration** — Merge into main: feat/occlusion-shuffle-native (52 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead).
+- [ ] **TASK-030: Branch integration** — Merge into main: feat/occlusion-shuffle-native (58 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead).
+
+### Build toolchain
+
+- [ ] **TASK-031: Finish the MSVC build migration** — Add Qt Multimedia to the MSVC kit, link and deploy Motiva with MSVC, run the remaining tests, and convert the LIAS build automations from MinGW.
 
 ## Needs Verification
 
@@ -74,7 +78,7 @@
 
 ## Branch Breakdown
 
-- **`feat/occlusion-shuffle-native`** (local, `3bbb0a9`): 19/30 completed (63.3%), 2 needs verification, 9 remaining
+- **`feat/occlusion-shuffle-native`** (local, `33a6ab5`): 19/31 completed (61.3%), 2 needs verification, 10 remaining
 - **`origin/main`** (remote, `9adafa3`): 1/2 completed (50.0%), 0 needs verification, 1 remaining
 - **`main`** (local, `9adafa3`): 0/1 completed (0.0%), 0 needs verification, 1 remaining
 - **`fix/cache-shell-website-polish`** (local, `49f1ef9`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
@@ -83,10 +87,10 @@
 
 ## This review (2026-12-29)
 
-- Dashboard choices reused from the previous review: detailed, equal weighting, latest review only.
-- Fetched all remotes. Ran on 3bbb0a9: PerfIntelligenceTests 100/100, OcclusionTests 11/11, WebMediaName, BinaryRain, DesktopScaling, VdDesktop and all Workspace suites that started had 0 failures (WorkspaceConflictTests 5 skipped); extension tests 52/52.
-- VideoPlayerRainTests passed 26/26 earlier on 2026-12-29, before Qt was removed.
-- Qt disappeared from D:\Library\Qt6 at about 20:09 during the test run; GlDropdown, PlaylistShuffle, StillOverlay, VdWindow, VideoPlayerRain and WorkspaceAmbientOverlay suites did not start in that run. Their earlier results stand but were not repeated.
-- Multi-monitor (M03-T07, M06-T04, D1) and second-PC (D2) tests cannot run on this single-display laptop.
-- Live cloud storage sign-in and desktop icon-write tests were not executed.
-- Task list reconciled with branches and tests; requirements and source were not re-inspected task by task.
+- Targeted update after the toolchain moved to MSVC; other tasks were not re-inspected.
+- Dashboard choices reused: detailed, equal weighting, latest review only.
+- Built with cl 19.52 and Qt 6.12.0 msvc2022_64 earlier on 2026-12-29: 31 test programs, 605 passed, 0 failed. Explorer menu DLL, browser helper and launcher link.
+- The Motiva app has not been linked or deployed with MSVC: the Qt kit on E: has no Qt Multimedia.
+- Tests needing Qt Multimedia were not built with MSVC. Completed tasks rest on earlier MinGW builds and runs.
+- LIAS build automations still expect MinGW.
+- Multi-monitor, second-PC, live cloud sign-in and desktop icon-write tests were not executed.

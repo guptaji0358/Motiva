@@ -6,37 +6,37 @@
     "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches."
   },
   "review": {
-    "review_id": "rev-20261229-201500",
-    "reviewed_at": "2026-12-29T20:15:00+05:30",
+    "review_id": "rev-20261229-230000",
+    "reviewed_at": "2026-12-29T23:00:00+05:30",
     "history_mode": "latest",
     "dashboard_complexity": "detailed",
     "theme": "auto",
     "interaction_mode": "asking_window",
     "assumptions": [
-      "Dashboard choices reused from the previous review: detailed, equal weighting, latest review only.",
-      "Fetched all remotes. Ran on 3bbb0a9: PerfIntelligenceTests 100/100, OcclusionTests 11/11, WebMediaName, BinaryRain, DesktopScaling, VdDesktop and all Workspace suites that started had 0 failures (WorkspaceConflictTests 5 skipped); extension tests 52/52.",
-      "VideoPlayerRainTests passed 26/26 earlier on 2026-12-29, before Qt was removed."
+      "Targeted update after the toolchain moved to MSVC; other tasks were not re-inspected.",
+      "Dashboard choices reused: detailed, equal weighting, latest review only.",
+      "Built with cl 19.52 and Qt 6.12.0 msvc2022_64 earlier on 2026-12-29: 31 test programs, 605 passed, 0 failed. Explorer menu DLL, browser helper and launcher link."
     ],
     "limitations": [
-      "Qt disappeared from D:\\Library\\Qt6 at about 20:09 during the test run; GlDropdown, PlaylistShuffle, StillOverlay, VdWindow, VideoPlayerRain and WorkspaceAmbientOverlay suites did not start in that run. Their earlier results stand but were not repeated.",
-      "Multi-monitor (M03-T07, M06-T04, D1) and second-PC (D2) tests cannot run on this single-display laptop.",
-      "Live cloud storage sign-in and desktop icon-write tests were not executed.",
-      "Task list reconciled with branches and tests; requirements and source were not re-inspected task by task."
+      "The Motiva app has not been linked or deployed with MSVC: the Qt kit on E: has no Qt Multimedia.",
+      "Tests needing Qt Multimedia were not built with MSVC. Completed tasks rest on earlier MinGW builds and runs.",
+      "LIAS build automations still expect MinGW.",
+      "Multi-monitor, second-PC, live cloud sign-in and desktop icon-write tests were not executed."
     ]
   },
   "calculation": {
     "method": "equal",
-    "verified_completion_pct": 63.3,
+    "verified_completion_pct": 61.3,
     "estimated_progress_pct": null,
-    "needs_verification_pct": 6.7,
-    "remaining_pct": 30.0,
+    "needs_verification_pct": 6.5,
+    "remaining_pct": 32.3,
     "weights_source": "none",
     "notes": "Equal task weighting: each task contributes 1 / total_tasks. Needs-verification tasks are never counted as verified completion."
   },
   "statistics": {
-    "total_tasks": 30,
+    "total_tasks": 31,
     "completed_count": 19,
-    "remaining_count": 9,
+    "remaining_count": 10,
     "needs_verification_count": 2,
     "categories": [
       {
@@ -57,11 +57,11 @@
       },
       {
         "name": "Integrations & Distribution",
-        "total": 5,
+        "total": 6,
         "completed": 4,
-        "remaining": 0,
+        "remaining": 1,
         "needs_verification": 1,
-        "verified_completion_pct": 80.0
+        "verified_completion_pct": 66.7
       },
       {
         "name": "Living Workspace — M01 & M02",
@@ -1015,7 +1015,7 @@
     {
       "id": "TASK-030",
       "title": "Branch integration & dirty working-tree reconciliation",
-      "description": "Merge into main: feat/occlusion-shuffle-native (52 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead).",
+      "description": "Merge into main: feat/occlusion-shuffle-native (58 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead).",
       "status": "remaining",
       "category": "Deferred Validation & Branch Integration",
       "branch": "feat/occlusion-shuffle-native",
@@ -1024,7 +1024,7 @@
         {
           "type": "git",
           "location": "origin/main...HEAD",
-          "detail": "23 behind, 52 ahead at 3bbb0a9; working tree was clean"
+          "detail": "23 behind, 58 ahead at 33a6ab5"
         }
       ],
       "verification": {
@@ -1035,24 +1035,54 @@
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261229-201500"
+      "last_updated_review_id": "rev-20261229-230000"
+    },
+    {
+      "id": "TASK-031",
+      "title": "Finish the MSVC build migration",
+      "description": "Add Qt Multimedia to the MSVC kit, link and deploy Motiva with MSVC, run the remaining tests, and convert the LIAS build automations from MinGW.",
+      "status": "remaining",
+      "category": "Integrations & Distribution",
+      "branch": "feat/occlusion-shuffle-native",
+      "weight": null,
+      "evidence": [
+        {
+          "type": "git",
+          "location": "486a5cd, 1a363e0",
+          "detail": "Sources and build scripts adapted to MSVC"
+        },
+        {
+          "type": "code",
+          "location": "build-and-deploy.bat",
+          "detail": "Stops because the Qt kit has no Qt Multimedia"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "method": "test_run",
+        "detail": "App not linked or deployed; helper programs and 31 test programs pass with MSVC.",
+        "what_needs_checking": null
+      },
+      "dependencies": [],
+      "first_seen_review_id": "rev-20261229-230000",
+      "last_updated_review_id": "rev-20261229-230000"
     }
   ],
   "branches": [
     {
       "name": "feat/occlusion-shuffle-native",
       "ref_type": "local",
-      "commit_sha": "3bbb0a9",
+      "commit_sha": "33a6ab5",
       "is_default": false,
       "synced_refs": [
         "origin/feat/occlusion-shuffle-native"
       ],
       "statistics": {
-        "total_tasks": 30,
+        "total_tasks": 31,
         "completed_count": 19,
-        "remaining_count": 9,
+        "remaining_count": 10,
         "needs_verification_count": 2,
-        "verified_completion_pct": 63.3
+        "verified_completion_pct": 61.3
       },
       "tasks": [
         {
@@ -1972,7 +2002,7 @@
         {
           "id": "TASK-030",
           "title": "Branch integration & dirty working-tree reconciliation",
-          "description": "Merge into main: feat/occlusion-shuffle-native (52 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead).",
+          "description": "Merge into main: feat/occlusion-shuffle-native (58 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead).",
           "status": "remaining",
           "category": "Deferred Validation & Branch Integration",
           "branch": "feat/occlusion-shuffle-native",
@@ -1981,7 +2011,7 @@
             {
               "type": "git",
               "location": "origin/main...HEAD",
-              "detail": "23 behind, 52 ahead at 3bbb0a9; working tree was clean"
+              "detail": "23 behind, 58 ahead at 33a6ab5"
             }
           ],
           "verification": {
@@ -1992,7 +2022,37 @@
           },
           "dependencies": [],
           "first_seen_review_id": "rev-20261227-204500",
-          "last_updated_review_id": "rev-20261229-201500"
+          "last_updated_review_id": "rev-20261229-230000"
+        },
+        {
+          "id": "TASK-031",
+          "title": "Finish the MSVC build migration",
+          "description": "Add Qt Multimedia to the MSVC kit, link and deploy Motiva with MSVC, run the remaining tests, and convert the LIAS build automations from MinGW.",
+          "status": "remaining",
+          "category": "Integrations & Distribution",
+          "branch": "feat/occlusion-shuffle-native",
+          "weight": null,
+          "evidence": [
+            {
+              "type": "git",
+              "location": "486a5cd, 1a363e0",
+              "detail": "Sources and build scripts adapted to MSVC"
+            },
+            {
+              "type": "code",
+              "location": "build-and-deploy.bat",
+              "detail": "Stops because the Qt kit has no Qt Multimedia"
+            }
+          ],
+          "verification": {
+            "verified": false,
+            "method": "test_run",
+            "detail": "App not linked or deployed; helper programs and 31 test programs pass with MSVC.",
+            "what_needs_checking": null
+          },
+          "dependencies": [],
+          "first_seen_review_id": "rev-20261229-230000",
+          "last_updated_review_id": "rev-20261229-230000"
         }
       ]
     },
