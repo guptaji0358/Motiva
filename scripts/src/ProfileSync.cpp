@@ -3,6 +3,7 @@
 #include "PerfProbe.h"
 #include "ProfileStore.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <algorithm>
 #include <QDir>
@@ -14,7 +15,13 @@
 #include <QSaveFile>
 
 ProfileSync::ProfileSync(ProfileStore* store, PerfProbe* probe, QObject* parent)
-    : QObject(parent), m_store(store), m_probe(probe) {}
+    : QObject(parent), m_store(store), m_probe(probe) {
+    connect(m_probe, &PerfProbe::consentChanged, this, [this](bool optedIn) {
+        if (!optedIn && m_reply) {
+            m_reply->abort(); // emits finished, whose handler sees the withdrawn consent and stops
+        }
+    });
+}
 
 void ProfileSync::configure(const QUrl& endpoint, const QString& stateDir) {
     m_endpoint = endpoint;
@@ -23,15 +30,57 @@ void ProfileSync::configure(const QUrl& endpoint, const QString& stateDir) {
 }
 
 bool ProfileSync::endpointAllowed(const QUrl& u) const {
+    return endpointAllowedFor(u, perf::kProductionKeyConfigured, QString::fromLatin1(perf::kProductionEndpoint));
+}
+
+QUrl ProfileSync::resolveEndpoint(const QString& devOverride, bool production, const QString& productionUrl) {
+    return QUrl(production ? productionUrl : devOverride);
+}
+
+bool ProfileSync::endpointAllowedFor(const QUrl& u, bool production, const QString& productionUrl) {
     if (!u.isValid() || u.host().isEmpty()) {
         return false;
     }
     const bool loopback = u.host() == QLatin1String("127.0.0.1") || u.host() == QLatin1String("localhost") ||
                           u.host() == QLatin1String("::1");
-    if (!perf::kProductionKeyConfigured) {
+    if (!production) {
         return loopback && (u.scheme() == QLatin1String("http") || u.scheme() == QLatin1String("https"));
     }
-    return u.scheme() == QLatin1String("https") || (loopback && u.scheme() == QLatin1String("http"));
+    return u.scheme() == QLatin1String("https") && u == QUrl(productionUrl);
+}
+
+QUrl ProfileSync::serviceUrl(const QString& route) const {
+    QUrl url = m_endpoint;
+    QString base = url.path();
+    while (base.endsWith(QLatin1Char('/'))) {
+        base.chop(1); // "https://host/" must not produce "//v1/..."
+    }
+    url.setPath(base + route);
+    return url;
+}
+
+void ProfileSync::prepare(QNetworkRequest& req) const {
+    req.setTransferTimeout(m_timeoutMs);
+    // A redirect would leave the allowed endpoint, so it is a failure.
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+    req.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    req.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+}
+
+void ProfileSync::track(QNetworkReply* reply) {
+    m_reply = reply;
+    // The declared length is known before the body arrives; downloadProgress covers replies that declare none.
+    connect(reply, &QNetworkReply::metaDataChanged, reply, [reply] {
+        if (reply->header(QNetworkRequest::ContentLengthHeader).toLongLong() > perf::kMaxEnvelopeBytes) {
+            reply->abort();
+        }
+    });
+    // Queued: aborting from inside downloadProgress can make Qt emit finished twice.
+    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 received, qint64 total) {
+        if (received > perf::kMaxEnvelopeBytes || total > perf::kMaxEnvelopeBytes) {
+            QMetaObject::invokeMethod(reply, &QNetworkReply::abort, Qt::QueuedConnection);
+        }
+    });
 }
 
 qint64 ProfileSync::stateValue(const QString& key) const {
@@ -105,19 +154,23 @@ void ProfileSync::uploadStep(bool force) {
     for (const QByteArray& line : batch) {
         arr.append(QJsonDocument::fromJson(line).object());
     }
-    QUrl url = m_endpoint;
-    url.setPath(url.path() + QStringLiteral("/v1/records"));
+    const QUrl url = serviceUrl(QStringLiteral("/v1/records"));
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-    req.setTransferTimeout(m_timeoutMs);
+    prepare(req);
     // No cookies, no identifiers: just the batch.
     QNetworkReply* reply = m_net.post(req, QJsonDocument(QJsonObject{{"records", arr}}).toJson(QJsonDocument::Compact));
+    track(reply);
     const int count = batch.size();
     const QList<quint64> ids = batchIds.ids;
     connect(reply, &QNetworkReply::finished, this, [this, reply, count, ids, force, now] {
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const bool ok = reply->error() == QNetworkReply::NoError && status >= 200 && status < 300;
         reply->deleteLater();
+        if (!m_probe->consent()) {
+            done(m_summary + QStringLiteral("cancelled: opted out"));
+            return;
+        }
         if (ok) {
             m_probe->acknowledgeIds(ids); // dropped locally only after the server accepted it
             setState(QStringLiteral("lastUpload"), now);
@@ -130,27 +183,33 @@ void ProfileSync::uploadStep(bool force) {
 }
 
 void ProfileSync::fetchStep(bool force) {
+    if (!m_probe->consent()) {
+        done(m_summary + QStringLiteral("cancelled: opted out"));
+        return;
+    }
     const qint64 now = nowSecs();
     if (!force && !due(now, stateValue(QStringLiteral("lastPoll")), m_pollSecs)) {
         done(m_summary + QStringLiteral("poll skipped"));
         return;
     }
-    QUrl url = m_endpoint;
-    url.setPath(url.path() + QStringLiteral("/v1/profile"));
+    const QUrl url = serviceUrl(QStringLiteral("/v1/profile"));
     QNetworkRequest req(url);
-    req.setTransferTimeout(m_timeoutMs);
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    QFile etagFile(m_stateDir + QStringLiteral("/profile.etag"));
+    prepare(req);
+    QFile etagFile(m_stateDir + QStringLiteral("/profile.hash"));
     if (etagFile.open(QIODevice::ReadOnly)) {
         req.setRawHeader("If-None-Match", etagFile.readAll().trimmed());
     }
     QNetworkReply* reply = m_net.get(req);
+    track(reply);
     connect(reply, &QNetworkReply::finished, this, [this, reply, now] {
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const QByteArray body = reply->read(perf::kMaxEnvelopeBytes + 1);
-        const QByteArray etag = reply->rawHeader("ETag");
         const bool netOk = reply->error() == QNetworkReply::NoError;
         reply->deleteLater();
+        if (!m_probe->consent()) {
+            done(m_summary + QStringLiteral("cancelled: opted out")); // nothing is installed
+            return;
+        }
         setState(QStringLiteral("lastPoll"), now);
         if (!netOk && status != 304) {
             done(m_summary + QStringLiteral("profile fetch failed"));
@@ -159,16 +218,18 @@ void ProfileSync::fetchStep(bool force) {
         if (status == 200) {
             QString err;
             const auto r = m_store->install(body, &err);
-            if (r == ProfileStore::InstallResult::Activated && !etag.isEmpty()) {
-                QFile f(m_stateDir + QStringLiteral("/profile.etag"));
+            if (r == ProfileStore::InstallResult::Activated) {
+                QFile f(m_stateDir + QStringLiteral("/profile.hash"));
                 if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-                    f.write(etag);
+                    f.write('"' + QCryptographicHash::hash(body, QCryptographicHash::Sha256).toHex().left(16) + '"');
                 }
             }
             m_summary += r == ProfileStore::InstallResult::Activated ? QStringLiteral("profile activated")
                                                                     : QStringLiteral("profile not installed (%1)").arg(err);
-        } else {
+        } else if (status == 304) {
             m_summary += QStringLiteral("profile unchanged");
+        } else {
+            m_summary += QStringLiteral("profile fetch failed"); // includes redirects, which are not followed
         }
         done(m_summary);
     });

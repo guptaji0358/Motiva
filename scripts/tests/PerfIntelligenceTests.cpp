@@ -58,6 +58,52 @@ class PerfIntelligenceTests : public QObject {
         QList<QPair<bool, QString>> got;
         BrowserApplyTracker::Reply fn() { return [this](bool ok, const QString& d) { got.append({ok, d}); }; }
     };
+    void queueOne(PerfProbe& p, const char* name) {
+        p.init(fresh(name), "1.0");
+        p.setConsent(true);
+        PerfProbe::Event e;
+        e.mediaKind = "video";
+        e.format = "mp4";
+        e.stage = "apply";
+        e.ms = 900;
+        p.record(e);
+        p.waitForIdle();
+    }
+    // Opts out while the server is still holding the first request (the POST when `upload`, else the GET).
+    void optOutMidPass(const char* name, const char* port, bool upload) {
+        const QString log = m_tmp.path() + "/" + name + ".log";
+        QProcess server;
+        server.start("python", {toolsDir() + "/mock_server.py", "--port", port, "--profile", m_profiles + "/valid_v1.json",
+                                "--records", m_tmp.path() + "/" + name + ".jsonl", "--log", log, "--delay", "2"});
+        QVERIFY(server.waitForStarted());
+        QTest::qWait(1200);
+        PerfProbe& p = PerfProbe::instance();
+        if (upload) {
+            queueOne(p, name);
+        } else {
+            p.init(fresh(name), "1.0");
+            p.setConsent(true);
+        }
+        ProfileStore store;
+        store.init(fresh((QByteArray(name) + "-s").constData()), perf::placeholderPublicKey(), {});
+        ProfileSync sync(&store, &p);
+        sync.configure(QUrl(QString("http://127.0.0.1:") + port), fresh((QByteArray(name) + "-st").constData()));
+        QSignalSpy spy(&sync, &ProfileSync::finished);
+        sync.syncNow(true);
+        QTest::qWait(500);
+        QVERIFY(sync.busy());
+        p.setConsent(false);
+        QVERIFY(!sync.busy()); // aborted at once
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(spy.value(0).value(0).toString().contains("opted out"));
+        QTest::qWait(3000); // long enough for a late reply or a follow-up request to show
+        QCOMPARE(store.activeVersion(), 0);
+        QFile f(log);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray seen = f.readAll();
+        QCOMPARE(seen.count('\n'), 1);
+        QVERIFY(seen.startsWith(upload ? "POST" : "GET"));
+    }
 private slots:
     void initTestCase() {
         QVERIFY(m_tmp.isValid());
@@ -81,6 +127,212 @@ private slots:
         QVERIFY(!perf::verifyAndParse(QByteArray(70000, 'x'), key, now).ok);
         // Valid profile checked after its expiry window is rejected too.
         QVERIFY(!perf::verifyAndParse(prof("valid_v1.json"), key, now + 86400LL * 400).ok);
+    }
+
+    // TASK-006 hardening.
+    void cfg_productionGateNeedsRealKeyAndHttps() {
+        const QByteArray real(128, 'a');
+        const QByteArray dev(perf::kPlaceholderPublicKeyHex);
+        QVERIFY(!perf::kProductionKeyConfigured);
+        QCOMPARE(perf::activePublicKey(), perf::placeholderPublicKey());
+        QVERIFY(perf::validProductionConfig(real.constData(), "https://perf.example.com"));
+        QVERIFY(!perf::validProductionConfig("", ""));
+        QVERIFY(!perf::validProductionConfig(dev.constData(), "https://perf.example.com"));
+        QVERIFY(!perf::validProductionConfig(dev.toUpper().constData(), "https://perf.example.com"));
+        QVERIFY(!perf::validProductionConfig(real.left(127).constData(), "https://perf.example.com"));
+        QVERIFY(!perf::validProductionConfig((real + "a").constData(), "https://perf.example.com"));
+        QVERIFY(!perf::validProductionConfig(QByteArray(128, 'z').constData(), "https://perf.example.com"));
+        QVERIFY(!perf::validProductionConfig(real.constData(), "http://perf.example.com"));
+        QVERIFY(!perf::validProductionConfig(real.constData(), "https://"));
+    }
+
+    void cfg_endpointPolicy() {
+        const QString prod = "https://perf.example.com";
+        QCOMPARE(ProfileSync::resolveEndpoint("https://evil.example", true, prod), QUrl(prod));
+        QCOMPARE(ProfileSync::resolveEndpoint("http://127.0.0.1:1", false, prod), QUrl("http://127.0.0.1:1"));
+        QVERIFY(ProfileSync::endpointAllowedFor(QUrl(prod), true, prod));
+        QVERIFY(!ProfileSync::endpointAllowedFor(QUrl("https://evil.example"), true, prod));
+        QVERIFY(!ProfileSync::endpointAllowedFor(QUrl("http://perf.example.com"), true, prod));
+        QVERIFY(!ProfileSync::endpointAllowedFor(QUrl("http://127.0.0.1:1"), true, prod));
+        QVERIFY(!ProfileSync::endpointAllowedFor(QUrl("http://perf.example.com"), false, prod));
+        QVERIFY(!ProfileSync::endpointAllowedFor(QUrl(), false, prod));
+    }
+
+    void cfg_emptyEndpointAndEmptyKeyDoNothing() {
+        PerfProbe& p = PerfProbe::instance();
+        p.init(fresh("cfg-e"), "1.0");
+        p.setConsent(true);
+        ProfileStore store;
+        store.init(fresh("cfg-e-s"), QByteArray(), {});
+        ProfileSync sync(&store, &p);
+        sync.configure(QUrl(), fresh("cfg-e-st"));
+        sync.syncNow(true);
+        QVERIFY(!sync.busy());
+        QCOMPARE(store.install(prof("valid_v1.json")), ProfileStore::InstallResult::Rejected);
+        QCOMPARE(store.activeVersion(), 0);
+        p.setConsent(false);
+    }
+
+    void replay_olderProfileRefusedAfterResetRestartAndCrash() {
+        const QByteArray key = perf::placeholderPublicKey();
+        const QString dir = fresh("replay1");
+        {
+            ProfileStore s;
+            s.init(dir, key, {});
+            QCOMPARE(s.install(prof("valid_v2.json")), ProfileStore::InstallResult::Activated);
+            QVERIFY(s.confirmHealthy());
+            s.resetToDefaults();
+            QCOMPARE(s.install(prof("valid_v1.json")), ProfileStore::InstallResult::NotNewer);
+        }
+        ProfileStore again;
+        again.init(dir, key, {});
+        QCOMPARE(again.install(prof("valid_v1.json")), ProfileStore::InstallResult::NotNewer);
+
+        const QString dir2 = fresh("replay2");
+        {
+            ProfileStore s;
+            s.init(dir2, key, {});
+            QCOMPARE(s.install(prof("valid_v1.json")), ProfileStore::InstallResult::Activated);
+            QVERIFY(s.confirmHealthy());
+            QCOMPARE(s.install(prof("valid_v3.json")), ProfileStore::InstallResult::Activated); // then crashes
+        }
+        ProfileStore next;
+        next.init(dir2, key, {});
+        QCOMPARE(next.activeVersion(), 1);
+        QCOMPARE(next.install(prof("valid_v2.json")), ProfileStore::InstallResult::NotNewer);
+    }
+
+    void replay_floorSurvivesExpiryOfAnUnconfirmedProfile() {
+        const QByteArray key = perf::placeholderPublicKey();
+        const QString dir = fresh("replay3");
+        {
+            ProfileStore s;
+            s.init(dir, key, {});
+            QCOMPARE(s.install(prof("valid_v1.json")), ProfileStore::InstallResult::Activated);
+            QVERIFY(s.confirmHealthy());
+            QCOMPARE(s.install(prof("valid_v3.json")), ProfileStore::InstallResult::Activated); // then crashes
+        }
+        ProfileStore late; // restarts after every stored profile has expired
+        late.setClock([] { return QDateTime::currentSecsSinceEpoch() + 86400LL * 40; });
+        late.init(dir, key, {});
+        late.setClock([] { return QDateTime::currentSecsSinceEpoch(); });
+        QCOMPARE(late.install(prof("valid_v2.json")), ProfileStore::InstallResult::NotNewer);
+    }
+
+    void sync_oversizeWithoutLengthFinishesOnce() {
+        const QString big = m_tmp.path() + "/big2.json";
+        {
+            QFile f(big);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QByteArray(8 * 1024 * 1024, 'x'));
+        }
+        QProcess server;
+        server.start("python", {toolsDir() + "/mock_server.py", "--port", "18776", "--profile", big, "--no-length"});
+        QVERIFY(server.waitForStarted());
+        QTest::qWait(1200);
+        PerfProbe& p = PerfProbe::instance();
+        p.init(fresh("big2"), "1.0");
+        p.setConsent(true);
+        ProfileStore store;
+        store.init(fresh("big2-s"), perf::placeholderPublicKey(), {});
+        ProfileSync sync(&store, &p);
+        sync.configure(QUrl("http://127.0.0.1:18776/"), fresh("big2-st"));
+        QSignalSpy spy(&sync, &ProfileSync::finished);
+        sync.syncNow(true);
+        QVERIFY(spy.wait(10000));
+        QTest::qWait(1000);
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(store.activeVersion(), 0);
+        p.setConsent(false);
+    }
+
+    void verifier_rejectsOverlongValidity() {
+        const auto r = perf::verifyAndParse(prof("long_lived.json"), perf::placeholderPublicKey(),
+                                            QDateTime::currentSecsSinceEpoch());
+        QVERIFY(!r.ok);
+        QCOMPARE(r.error, QString("validity window too long"));
+    }
+
+    void sync_redirectsAreNotFollowed() {
+        const QString log = m_tmp.path() + "/target.log";
+        QProcess target, redirector;
+        target.start("python", {toolsDir() + "/mock_server.py", "--port", "18771", "--profile",
+                                m_profiles + "/valid_v1.json", "--records", m_tmp.path() + "/target.jsonl", "--log", log});
+        redirector.start("python", {toolsDir() + "/mock_server.py", "--port", "18770", "--redirect",
+                                    "http://127.0.0.1:18771"});
+        QVERIFY(target.waitForStarted() && redirector.waitForStarted());
+        QTest::qWait(1200);
+        PerfProbe& p = PerfProbe::instance();
+        queueOne(p, "redir");
+        ProfileStore store;
+        store.init(fresh("redir-s"), perf::placeholderPublicKey(), {});
+        ProfileSync sync(&store, &p);
+        sync.configure(QUrl("http://127.0.0.1:18770"), fresh("redir-st"));
+        QSignalSpy spy(&sync, &ProfileSync::finished);
+        sync.syncNow(true);
+        QVERIFY(spy.wait(10000));
+        QCOMPARE(spy.value(0).value(0).toString(), QString("upload failed; profile fetch failed"));
+        QCOMPARE(p.pendingCount(), 1);
+        QCOMPARE(store.activeVersion(), 0);
+        QVERIFY(!QFile::exists(log)); // the redirect target was never contacted
+        p.setConsent(false);
+    }
+
+    void sync_optOutDuringUploadStopsThePass() { optOutMidPass("out-up", "18772", true); }
+    void sync_optOutDuringFetchInstallsNothing() { optOutMidPass("out-get", "18773", false); }
+
+    void sync_noCookiesAndNoServerChosenIdentifier() {
+        const QString log = m_tmp.path() + "/track.log";
+        QProcess server;
+        server.start("python", {toolsDir() + "/mock_server.py", "--port", "18774", "--profile",
+                                m_profiles + "/valid_v1.json", "--records", m_tmp.path() + "/track.jsonl",
+                                "--log", log, "--tracking"});
+        QVERIFY(server.waitForStarted());
+        QTest::qWait(1200);
+        PerfProbe& p = PerfProbe::instance();
+        queueOne(p, "track");
+        ProfileStore store;
+        store.init(fresh("track-s"), perf::placeholderPublicKey(), {});
+        ProfileSync sync(&store, &p);
+        sync.configure(QUrl("http://127.0.0.1:18774"), fresh("track-st"));
+        QSignalSpy spy(&sync, &ProfileSync::finished);
+        sync.syncNow(true);
+        QVERIFY(spy.wait(10000));
+        QCOMPARE(store.activeVersion(), 1);
+        sync.syncNow(true);
+        QVERIFY(spy.wait(10000));
+        QFile f(log);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray seen = f.readAll();
+        QCOMPARE(seen.count("cookie=-"), 3); // POST, GET, GET
+        QVERIFY(!seen.contains("7f3a"));
+        p.setConsent(false);
+    }
+
+    void sync_oversizeResponseIsAborted() {
+        const QString big = m_tmp.path() + "/big.json";
+        {
+            QFile f(big);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QByteArray(8 * 1024 * 1024, 'x'));
+        }
+        QProcess server;
+        server.start("python", {toolsDir() + "/mock_server.py", "--port", "18775", "--profile", big});
+        QVERIFY(server.waitForStarted());
+        QTest::qWait(1200);
+        PerfProbe& p = PerfProbe::instance();
+        p.init(fresh("big"), "1.0");
+        p.setConsent(true);
+        ProfileStore store;
+        store.init(fresh("big-s"), perf::placeholderPublicKey(), {});
+        ProfileSync sync(&store, &p);
+        sync.configure(QUrl("http://127.0.0.1:18775"), fresh("big-st"));
+        QSignalSpy spy(&sync, &ProfileSync::finished);
+        sync.syncNow(true);
+        QVERIFY(spy.wait(10000));
+        QCOMPARE(spy.value(0).value(0).toString(), QString("profile fetch failed"));
+        QCOMPARE(store.activeVersion(), 0);
+        p.setConsent(false);
     }
 
     void store_defaultsWithoutProfile() {

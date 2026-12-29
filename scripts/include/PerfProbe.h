@@ -72,6 +72,9 @@ public:
     static QString sanitizeOrigin(const QString& o); // allowlist, else "user_selection"
     static QString fpsBucket(double fps);           // invalid -> "unknown"
 
+signals:
+    void consentChanged(bool optedIn); // lets an in-flight sync stop when the user opts out
+
 private:
     QByteArray buildLine(const Event& e) const;
     void append(const QByteArray& line);

@@ -303,7 +303,7 @@ MainWindow::MainWindow(bool startMinimized, const QString& initialExplorerFile,
         const QString perfDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/perf-intel");
         PerfProbe::instance().init(perfDir, QCoreApplication::applicationVersion());
         PerfProbe::instance().setConsent(m_settings.performanceIntelligenceOptIn());
-        ProfileStore::instance().init(perfDir, perf::placeholderPublicKey(), perf::HardwareClass());
+        ProfileStore::instance().init(perfDir, perf::activePublicKey(), perf::HardwareClass());
         (void)QtConcurrent::run([] {
             const perf::HardwareClass hw = PerfProbe::detectHardware();
             QMetaObject::invokeMethod(qApp, [hw] { ProfileStore::instance().setHardware(hw); }, Qt::QueuedConnection);
@@ -314,8 +314,12 @@ MainWindow::MainWindow(bool startMinimized, const QString& initialExplorerFile,
         });
         connect(qApp, &QCoreApplication::aboutToQuit, this, [] { ProfileStore::instance().noteCleanExit(); }); // exiting never confirms a trial
         auto* sync = new ProfileSync(&ProfileStore::instance(), &PerfProbe::instance(), this);
-        // Dev/mock only: no endpoint configured (the shipped default) means no sync at all.
-        sync->configure(QUrl(qEnvironmentVariable("MOTIVA_PERF_ENDPOINT")), perfDir);
+        // No endpoint (the shipped default) means no sync at all. MOTIVA_PERF_ENDPOINT is a developer override,
+        // loopback only, and is ignored once a production key and endpoint are compiled in.
+        sync->configure(ProfileSync::resolveEndpoint(qEnvironmentVariable("MOTIVA_PERF_ENDPOINT"),
+                                                     perf::kProductionKeyConfigured,
+                                                     QString::fromLatin1(perf::kProductionEndpoint)),
+                        perfDir);
         QTimer::singleShot(ProfileSync::kFirstSyncDelayMs, sync, [sync] { sync->syncNow(); }); // never during startup
         auto* syncTimer = new QTimer(sync);
         syncTimer->setInterval(ProfileSync::kUploadPeriodSecs * 1000);

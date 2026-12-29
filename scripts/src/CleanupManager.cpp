@@ -5,6 +5,7 @@
 #include <QDirIterator>
 #include "LibraryDatabase.h"
 #include "LocalBackupProvider.h"
+#include "PerfProbe.h"
 #include "PlaylistLibrary.h"
 #include "RecoveryState.h"
 #include "SettingsManager.h"
@@ -348,6 +349,7 @@ QVector<CleanupManager::Step> CleanupManager::buildSteps(Operation op) {
         steps.push_back({tr("Resetting recovery state"), false, [this] { return m_recovery->removeForFactoryReset(); }});
         steps.push_back({tr("Resetting settings to defaults"), false, [this] {
                              m_settings->resetAll();
+                             PerfProbe::instance().setConsent(false); // the opt-in was just reset: stop sync, drop the queue
                              return QString();
                          }});
         steps.push_back({tr("Removing empty Motiva folders"), true, [] {

@@ -9,10 +9,10 @@ the setting off, offline, or with no profile, behaviour is the pre-existing hard
 
 | File | Role |
 |---|---|
-| `PerfProfile.h/.cpp` | Param allowlist + ranges, envelope parse, ECDSA P-256/SHA-256 verify (Windows BCrypt, no new dependency), rule resolve. Placeholder public key. `kProductionKeyConfigured=false` |
+| `PerfProfile.h/.cpp` | Param allowlist + ranges, envelope parse, ECDSA P-256/SHA-256 verify (Windows BCrypt, no new dependency), rule resolve. Placeholder public key. `kProductionKeyConfigured` derived (false) |
 | `ProfileStore.h/.cpp` | Active/previous profile files + `state.json` under `<AppLocalData>/perf-intel/`. `value(Param)` = lock-free atomics. install / rollback / trial |
 | `PerfProbe.h/.cpp` | Consent-gated async recorder (own 1-thread pool), bounded `perf-records.jsonl` (500 lines), sanitising, de-dupe, hardware class (DXGI vendor + RAM GB) |
-| `ProfileSync.h/.cpp` | Async QNetworkAccessManager: POST `/v1/records`, conditional GET `/v1/profile`. Rate limited (6 h upload, 24 h poll), 15 s timeout, silent failures |
+| `ProfileSync.h/.cpp` | Async QNetworkAccessManager: POST `/v1/records`, GET `/v1/profile` (If-None-Match = body hash). Rate limited (6 h upload, 24 h poll), 15 s timeout, silent failures |
 | `VideoApplyTelemetry.h/.cpp` | Qt-only lifecycle tracker (tokens, loadSeq metadata, exactly-once resolve); injectable sink |
 | `scripts/tools/mock-perf/` | `mock_server.py` (loopback mock), `make_profiles.py` (valid + invalid signed profiles), `dev_private_key.pem` (DEV ONLY) |
 | `scripts/tests/PerfIntelligenceTests.cpp` | Opt-in test target (`scripts/tests/CMakeLists.txt`), needs Python + `cryptography` |
@@ -30,7 +30,7 @@ the setting off, offline, or with no profile, behaviour is the pre-existing hard
 - Allowed params: `verifyWaitMs` 300-1500, `attachRetryMs` 150-1000, `downloadTimeoutMs` 15000-120000.
   Unknown param, non-integer, out of range, bad/missing signature, wrong schema, expired, not yet valid,
   >64 KB, >32 rules => whole profile rejected, active values unchanged.
-- New profile must have a higher version and not be in the persisted bad-version list.
+- New profile must be newer than the highest ever activated (`state.json` `highest`) and not in the bad-version list.
 - Trial (revised 2026-11-20): activation sets `trial=true`. ONLY `wallpaperVerified` (frames actually advancing after attach,
   the existing lifecycle evidence) calls `confirmHealthy()`; `aboutToQuit` no longer confirms, it calls `noteCleanExit()`
   (state `cleanExit`). Next start: trial + cleanExit => trial continues (not bad); trial without cleanExit (crash/hang) => rolled
@@ -44,6 +44,10 @@ the setting off, offline, or with no profile, behaviour is the pre-existing hard
   discards unsent records. Profile download is also gated on opt-in.
 - Endpoint comes only from env `MOTIVA_PERF_ENDPOINT` (dev). Empty => sync disabled. While the placeholder
   key is in use only loopback endpoints are accepted.
+- TASK-006 hardening 2026-12-29 (PerfIntelligenceTests 100/100, app builds; no live run): production is derived from
+  `kProductionPublicKeyHex` + `kProductionEndpoint` (both empty; owner supplies), env override ignored then; no redirects,
+  cookies or server ETag; 64 KB abort; opt-out aborts sync; versions must exceed the highest ever activated; validity <= 90 days.
+  Live sync stays off until the server and real key exist.
 
 ## Collected per record (coarse only)
 hour-rounded time, kind, allowlisted extension, size bucket, resolution bucket (images, header read only),

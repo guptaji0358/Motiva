@@ -26,6 +26,8 @@
 //  - A crash before the new profile replaced active.json (install interrupted) is not a trial at all: the
 //    old active profile stays, nothing is marked bad.
 //  - Validation is never relaxed: every load re-verifies signature, schema, ranges and expiry.
+//  - Replay: state.json keeps the highest version ever activated; install() accepts only higher ones, even after
+//    a rollback to defaults, a reset or an expiry. A publisher reverts a change by issuing a higher version.
 class ProfileStore : public QObject {
     Q_OBJECT
 public:
@@ -98,6 +100,8 @@ private:
     bool m_rollbackPending = false; // rollback applied known-good values in memory but active.json still holds the failed profile
     bool m_trial = false;
     int m_trialVersion = 0; // version being trialled; 0 only for state files written before this field existed
+    int m_highestVersion = 0; // highest version ever activated (replay floor), persisted
+    int m_savedHighest = 0;   // the floor as read from disk, without the version of a pending trial record
     bool m_cleanExit = false;
     QSet<int> m_badVersions;
     std::function<qint64()> m_now;
