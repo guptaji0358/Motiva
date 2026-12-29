@@ -116,7 +116,9 @@ Keep every file under 200 lines; see [[index]].
 
 User moved Qt from `D:\Library\Qt6` to `E:\sdktest\Qt6` (removable drive). User env var `QT_ROOT=E:\sdktest\Qt6` set;
 `build-and-deploy.bat` defaults to it. **Motiva cannot build from it yet**: E: holds only `6.12.0\msvc2022_64`, with no
-Qt Multimedia, no `mingw_64` kit and no `Tools` (MinGW, CMake, Ninja). Do not point MinGW configs at the MSVC kit.
+Qt Multimedia, so the app cannot link yet. **Toolchain is now MSVC** (user decision): VS C++ tools with their CMake and
+Ninja; `build-and-deploy.bat`, `Deploy.ps1` and CMake are adapted. 31 test targets built with cl 19.52: 605 passed, 0 failed.
+Untested: app link, deploy, the bat past its Multimedia check. LIAS build automations still assume MinGW.
 `out/build` still caches D: (the bat deletes a stale cache itself). Older `C:\Qt` paths below are historical.
 
 ## 2026-12-04 occlusion run
