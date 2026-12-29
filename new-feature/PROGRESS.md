@@ -1,6 +1,40 @@
 # Progress
 
-Last updated: 2026-12-16.
+Last updated: 2026-12-27 (final status of the 2026-12-25 to 2026-12-27 live-run sessions; see "Final status (2026-12-27)").
+
+## Final status (2026-12-27)
+
+Live runs on the real desktop were done session by session. Results below are from commits and session reports, not a full re-run.
+
+| Item | Result | Evidence |
+|---|---|---|
+| M01 T05–T07 | FAIL (grid snap, position not kept, off-screen not kept) | 2026-12-12 logs |
+| M01 T09 DPI | 100 % and 125 % read-backs FAIL (observed 90,102 and 112,124); T08 cleanup PASS; second monitor NOT RUN | `new-feature/research/logs/poc-2026-12-25-*` |
+| M03 T07 | NOT RUN (needs a second monitor) | — |
+| M04 T08 scenario 2 | NOT OBSERVED. No region outline. Zero-size bounds and early bind unexplained; code-reading report `68d7a98` (likely causes, untested) | `5b269e3`, `ad5f822`, `68d7a98` |
+| M05 still-frame overlay | FIXED (`46fc122`) and OBSERVED on a still with gate on, not with gate off | `9ee4b36`, `b3973b0` |
+| M05 T06 hit-test | PARTIAL: left-click works with gate on and off; rubber-band and right-click REFUSED by the File Explorer grant | `e97603d`, `6cf4e03` |
+| M06 T01 soak | FAIL (live 2026-12-25 and 2026-12-26: aborted at cycle 1). Icon restore NOT VERIFIED | `27179ff`, EXPERIMENT_LOG |
+| Dropdown popup fix | Committed `008d325` (not pushed). Bug NOT reproduced; Theme and Monitor work | — |
+
+## Verification pass (2026-12-27, separate sessions)
+
+Read-only or offscreen work only. No live desktop run, soak or multi-monitor step was done.
+
+| Item | Result | Status |
+|---|---|---|
+| Regression matrix (7 suites + full app build) | PASS, 0 failures. Qt 6.12.1 MinGW, GCC 15.1.0 (matrix names 6.12.0 / MinGW 13.1, not installed). `VdWindowTests` skipped its only case (needs a real desktop). Logs `new-feature/research/logs/regression-2026-12-27-*` | Verified (session report). Not committed |
+| M04-T08 scenario 2 still-overlay test | `StillOverlayTests` added: control PASS; still-frame case XFAIL, reproduces the overlay not being presented after a still frame. Not the live check. Remove the XFAIL marker once the fix lands | Verified offscreen. `StillOverlayTests.cpp` committed and pushed (M04 session). Its `CMakeLists.txt` target block is still uncommitted |
+| Git review and stale notes | No real secrets (8 hits = identifiers/test path). Stale: HEAD hash in this file, memory index HEAD/pass date, suite-count wording ("seven suites" vs about 36 CMake targets), `lias.md` dated log | Report only. No edits made |
+| Release readiness, `Claude/m06-integration` (read-only) | Deploy guard, extension ID, native-host paths and secret exclusion checked by reading. Build, deploy dry run and the 25 changed installer files NOT verified | Partial. Commit `0aeb8d9` (restore `scaling.svg`, `startup.svg`) kept on the user's decision and pushed with the branch. `Claude/m06-integration` pushed to origin (356 commits) and PR [#11](https://github.com/guptaji0358/Motiva/pull/11) opened into `main`. CI not checked, not merged |
+
+Git: `.gitignore` committed as `db17ed6` and pushed (regression session, plain git on the user's instruction). The user's "push all" pushed the M04 test file; `EXPERIMENT_LOG.md` is no longer modified. `StillOverlayTests` CMake target pushed as `a67edce`. `GlDropdownTests` CMake target committed locally as `c3b0e55` (not pushed). No open commit items remain from this pass.
+
+Housekeeping: the experiment-log working copy was restored to its last commit (2026-12-27). A saved copy of the 6 uncommitted lines is in the session scratchpad.
+
+Note on approvals: several desktop runs were approved in chat; one run session took an approval relayed from another session, which was stopped and not used as approval.
+
+Last updated line above supersedes the 2026-12-25 coordinator table below where they differ.
 
 ## Overall status
 
@@ -8,7 +42,7 @@ Last updated: 2026-12-16.
 |---|---|---|
 | Architecture planning and documentation | **done** (this pass) | Files in `new-feature/` |
 | M01 Native icon PoC | **done** (2026-12-12). Gate G1 closed: bounded workspace (D-011). T09 partly run 2026-12-25: 100 % and 125 % read-backs FAIL (grid snap); T08 PASS; multi-monitor NOT RUN. | research/EXPERIMENT_LOG.md, research/logs/ |
-| M02 – M06 | M02–M04 done with some live checks NOT RUN; M05 partial (T01–T04); M06 not started | Task status table below, milestone files |
+| M02 – M06 | M02 done (workspace suites 125/125 reported). M03–M04 done with live checks NOT RUN. M05 T01–T04 implemented (unit tests); T05/T06 need approval. M06 partial: T01 soak NOT PASSED, T03/T04 PARTIAL, T07 BLOCKED | Task status table below, milestone files |
 | Any production code for this feature | **present, default-off or not wired** | M02–M05 commits are on `origin/main` |
 
 Rule: a task is `done` only with recorded evidence (command output or user confirmation). Documentation
@@ -31,10 +65,22 @@ is not implementation.
 - NOT RUN: T06–T07 (not approved for the 2026-12-25 run), T09 multi-monitor (E-05). T09 DPI run 2026-12-25 done (see below).
 - Gate G1: **not yet decided**. Q-01 (off-screen) and Q-02 partly answered (desktop view acquired on this build; off-screen untested).
 
+## Session results (2026-12-25)
+
+Coordinator run of six sessions. Results below come from session reports and were checked against git by the integration session. They are NOT verified by a build or a run in this checkout. Commits are local only; nothing is pushed or merged to `main`. This checkout's HEAD is `75b9d52` on `feat/occlusion-shuffle-native`.
+
+- **S01 (M01/M02):** No code change. M01 done; T05–T07 recorded FAIL; T09 NOT RUN. M02 spatial engine (T01–T07) is in history: `Claude/m02-continue-e8fa13` and `Claude/m02-t07-finish-wiring` are ancestors of HEAD. Report said HEAD is `71a69ff` on its branch; the primary checkout is at `75b9d52`, so that handover is inaccurate. Memory commit `3dc3b0f` (`Claude/agitated-kalam-c86142`) records the Qt 6.12.1 kit at `D:\Library\Qt6`.
+- **S02 (M03/M04):** No code change in the investigation. Test-only region hook planner and file logger committed as `68036a2` (`Claude/angry-galileo-f972d8`); live planner run NOT exercised. M03: T01–T06 recorded pass from 2026-12-14 unit runs; T07 unplug and primary change NOT RUN (one display). M04: T01–T07 recorded pass; T08 scenarios 1, 3, 4 pass as live observations; scenario 2 NOT RUN (region manager has no desktop side effect). M04-T06 rules O-T06-1 to 5 open. ViewportInputController has no task definition. Qt 6.12 not installed in that session, so suites were not rerun.
+- **S03 (M05):** Four read-only investigations. D-019 option A accepted; commits `28d28aa` (DECISIONS) and `c47683e` (memory) on `Claude/nostalgic-mclaren-f56200`. Overlay gate is `m_videoFrameSeen` (`D3DWallpaperRenderer.h:232`). No transparency, non-activate or hit-test flags on the ambient window, so no input path. Ambient-off path logs nothing. T05 and T06 live runs NOT RUN; each needs per-run approval (D-018). Merge of M05 branches not decided.
+- **S04 (M06):** No code change; nothing committed. R-02 mechanism identified: icon positions are stored in `HKCU\Software\Microsoft\Windows\Shell\Bags\1\Desktop`, value `IconLayouts`, as float32 grid pairs (column, row). One move of `verification.txt` (207,612 → 302,612 → restored) was read back; restore matched the snapshot with 0 byte differences. Name-to-record link is inferred from coordinates. Single display, 125% scale, icon size 48 only. R-11 mitigated by clamping in `CoordinateEngine.cpp`. S1 (500-item soak with restarts) NOT RUN. Q-08 needs a build/DPI list. T04 single monitor only. T07 open.
+- **S05 (deferred):** D1–D6 preparation doc `new-feature/validation/DEFERRED_VALIDATION_PREP.md` committed as `7e636ff` (`Claude/nervous-wilson-f0a79a`). Hardware on this laptop: one 1920x1080 display at 125%, on AC, Windows 11 Home, one Intel UHD adapter. No deferred test run.
+- **S06 (integration review):** Reviewed S01/S03/S04/S05 outputs by git and source checks and dry-run merges only. `Claude/m06-integration` is a fast-forward of main with 236 commits and merges cleanly with the other two M06 lines. `Claude/m06-t07-release-41304c` carries the release docs and is not in main. Problems: `m06-integration` deletes `website/Assets/icons/scaling.svg` and `startup.svg`; the M0x branches are 157–243 commits ahead of main, so they branch from an older base. Restore commit `c49dd93` on local `integrate/restore-website-svgs` (not pushed). No build or test suite run.
+
+**Still NOT RUN in any session:** live T05/T06 (M05), M04-T08 scenario 2, M03-T07 unplug/primary, M06 soak and scale budgets, M06-T04 topology, T09 DPI, S1, deferred D1–D6, the regression matrix, and any full build.
+
 ## Next unblocked task
 
-**M05-T05 — live regression** (needs user approval for the real-desktop run, D-018), then M05-T06. M06 follows M05.
-Writes to the real desktop still require approval (D-018).
+No unblocked task is safe to start without approval. The first live step is **M05-T05** (needs per-run approval, D-018). Writes to the real desktop still require approval (D-018).
 
 ## Task status (M01–M06)
 
@@ -46,13 +92,26 @@ Each task has a status line in its milestone file. This table summarises them.
 | M02 | 7 | 7 (100 % scale and second-monitor checks NOT RUN) | — |
 | M03 | 7 | 6, T07 partial (unplug and primary change NOT RUN) | — |
 | M04 | 8 | 7, T08 partial (region NOT RUN, conflict observed only); G4 closed on fallback | — |
-| M05 | 6 | 4 (T01-T04, unit tests, on `origin/main`); T05 partial, T06 not run | T05/T06 need approval (D-018); overlay under video open (D-019) |
-| M06 | 7 | 0 | M05 |
+| M05 | 6 | 4 (T01-T04, unit tests, on `origin/main`); T05 partial; T06 partial (OFF-run notes, `88602c1`) | T05/T06 live runs need approval (D-018). Overlay under video: D-019 option A accepted 2026-12-25 (stays hidden; documented limitation) |
+| M06 | 7 | T02 PASS file-level (59/59); T06 matrix filled (`318e44e`, observed rows only). T01 NOT PASSED: 100x50 run had zero loss, but positions drifted on every restart (re-applied each time); 2026-12-23 run had two NotReady cycles. T03 PARTIAL: 500/5,000 read back OK, budgets not agreed. T04 PARTIAL: needs second monitor and DPI hardware. T05 PARTIAL: 2 XFAIL gaps. T07 BLOCKED: I3 Explorer test NOT RUN, S1 drift, R-02/R-11, Q-08 open, Qt/CMake location needed | T01 full run and recovery need approval (D-018); T03 budgets and T04 hardware are user decisions; T07 waits on T01, T05 and the integration decision |
+
+Evidence for M06 rows is in the commits named above (on `origin/main` and on the `Claude/funny-panini-846904` line). Not re-verified in this pass.
 
 ## Open decisions waiting on the user
 
-- Overlay under video (D-019)
-- Approval for the M05-T05 and T06 real-desktop runs (D-018)
+- Approval for the M05-T05 and T06 real-desktop runs (D-018). Not approved.
+- M04-T08 scenario 2 and M03-T07 unplug/primary runs: per-run approval (D-018); M03-T07 also needs a second monitor.
+- Q-08 Windows support matrix (only build observed: 10.0.26300).
+- S1: approve a 500-item soak in a test folder with repeated restarts?
+- M06-T01: approve a re-run (full 100x50 or recovery work), or accept NOT PASSED as the release position (D-018).
+- M06-T03: agree performance budgets for 500 and 5,000 items (user decision).
+- T04: second-monitor and DPI hardware, or accept PARTIAL.
+- M06-T07: Qt/CMake location for the build; integration candidate (`Claude/m06-integration` vs `integrate/m01-m06-session-results` vs `Claude/m06-t07-release-41304c`); website SVG deletions (`scaling.svg`, `startup.svg`) keep or restore.
+- 0.45–0.95 s host stall at 5000 items (M06-T03): investigate or accept.
+- M04-T06 open rules O-T06-1 to 5; ViewportInputController task definition or out-of-scope.
+- Integration candidate: `Claude/m06-integration` vs `integrate/m01-m06-session-results` vs the M06 release branch; website SVG deletions (`scaling.svg`, `startup.svg`) on `m06-integration`.
+- Commit approach: LIAS `git-commit-push` refuses with PROJECT_MISMATCH; approve `--rebind` or continue with plain git.
+- Overlay under video (D-019): decided, option A (see below).
 
 ## M01 result and Gate G1 recommendation (2026-12-12)
 - T01 PASS, T02 PASS (24 items), T03 PASS (auto-arrange OFF, align-to-grid ON), T08 PASS (own items removed).

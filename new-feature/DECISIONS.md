@@ -87,3 +87,4 @@ Consequences: a scene change that happens while video is not showing crossfades 
 path) and is not repeated per frame. Panning a scene many times per second would cause many crossfades. T04
 must rate-limit scene pushes. Labels use the default QFont (font choice still open in M05).
 Evidence: new-feature/milestones/M05_AMBIENT_RENDERING.md (M05 T03); scripts/tests/WorkspaceAmbientOverlayTests.cpp.
+User decision (2026-12-25): option A accepted. The overlay stays hidden under video frames; the limitation is documented. Option C (GPU alpha-blend in the presentation path, roughly 80–150 lines plus a shader change) was NOT chosen. Option B (CPU blend in the playback path) is rejected. Recorded from the M05 coordinator-session report; the change is local to that session's branch until merged.

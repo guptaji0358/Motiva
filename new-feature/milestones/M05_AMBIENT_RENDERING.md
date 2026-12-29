@@ -152,12 +152,26 @@ the existing wallpaper windows, without changing icon rendering, hit-testing, or
       `resources\bin\Motiva.exe`). Icons 24/24 identical to baseline after the run.
   - Overall T05: NOT COMPLETE. Step 5 NOT RUN (precondition: wallpaper must be attached first); steps 2-4 and 6 NOT RUN.
     Video-under-overlay behaviour is untouched; still the user's decision (D-019).
+  - **Run 2026-12-25 (read-only baseline, no desktop change). Overall T05: NOT RUN (steps 2-6).**
+    - Baseline observed as in T06 above. Motiva was not running, so no attach, detach or video step could start from the current state.
+    - Step 2 video playback / play-pause: NOT RUN. Needs a video set in the app, which changes the user's library; no video chosen.
+    - Step 3 Binary Rain: NOT RUN. Needs the app running; covered by unit suites only.
+    - Step 4 attach / detach / re-attach: NOT RUN. Needs the app launched and driven through its GUI; not started, to keep the desktop as found.
+    - Step 5 Explorer restart: NOT RUN. The lead's constraint says no Explorer restart unless T06 defines one; T06 does not. Also no attach exists to re-verify (precondition from the 2026-12-14 run).
+    - Step 6 overlay: NOT RUN. No production binding (T04 open item) and the overlay stays hidden under video (D-019).
+    - Step 7 restore: not needed (nothing changed; wallpaper and Motiva state as found).
 - [ ] **T06 Hit-test check.** Manual: icon click, selection rectangle, right-click menu, drag works
   identically with ambient layer on vs. off. Record as PASS/FAIL with notes.
   - **Run 2026-12-26 (approved live check, session m05-t05-t06). T05 step 6 and T06: NOT RUN.** Step 1 PASS (wallpaper is still
     PNG, style 10, no video). Production binding present in the running build (merge `576319d`, build 15:57 on 2026-12-26), but
     no product region or viewport data exists; the gate-on/off comparison was already run 2026-12-26 with no overlay and no
     `[Ambient] coordinator bound` line (NOT CONCLUSIVE), so it was not repeated. Flags cleared, Motiva stopped. Details: `EXPERIMENT_LOG.md`.
+  - **Run 2026-12-25 (read-only baseline, no desktop change). Overall T06: NOT RUN.**
+    - Precondition for the on/off comparison: the ambient layer cannot be turned on in the app. No production code creates
+      `WorkspaceVisualCoordinator` or sets a window monitor ID (T04 open item), so there is no "on" state to compare.
+    - Baseline observed: Motiva not running (no process). Wallpaper `C:\Users\lenovo\OneDrive\Pictures\Walpapers\anime_wallpaper_ai_reconstruction_3840x216.png`,
+      WallpaperStyle 10, TileWallpaper 0. Explorer PID 6360 started 25-12-2026 20:55:55.
+    - No icon click, selection, right-click or drag was performed (not run; no app to test against).
 
 ## Acceptance criteria
 - Null sink produces identical behaviour (test + manual).
@@ -184,3 +198,17 @@ WorkspaceVisualCoordinator → AmbientSceneEngine, IAmbientSceneSink → Wallpap
 
 ## Dependencies on subsequent milestones
 M06 performance and compatibility testing.
+
+### Status update 2026-12-25 (after the run)
+- T05 steps 2 and 4 PASS at app level; step 3 PASS (Binary Rain panel opened and closed without applying); step 5 Explorer restart run, desktop video visible afterwards; step 6 and T06 NOT RUN.
+- Binding: `Claude/m05-wire-coordinator` merged into `feat/occlusion-shuffle-native` as `576319d`; rebuilt at 22:34:02.
+- Step 6 and T06 are waiting for region data: production produces no viewport or region records, so the ambient scene is empty even with `workspace/ambientEnabled` on. Decision (2026-12-25): wait for region data.
+- T05 and T06 are not DONE.
+
+## Step 6 run (2026-12-26, still playlist image)
+
+- Setup: Motiva playlist "Anime" still frame (file.png, 1 of 25), Wallpaper Active. Flags set in HKCU\Software\Motiva\Motiva\workspace: ambientTestRegions=100,100,300,200; ambientEnabled=true, then false for the comparison. Motiva restarted after each flag change, then Set as Wallpaper clicked.
+- Gate on: zoom of top-left desktop (0,0)-(400,300) showed icons only, no visible overlay.
+- Gate off: same zoom, no visible difference.
+- Result: NOT OBSERVED. No visible overlay in the checked area. Region-to-screen mapping not checked; T06 not run.
+- Cleanup: flags removed, Motiva stopped, wallpaper back to anime PNG.
