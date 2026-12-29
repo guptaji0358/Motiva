@@ -112,6 +112,13 @@ Update the relevant file under `.claude/memory/` in the same task as any
 code change that alters behaviour, layout, or a verified/unverified status.
 Keep every file under 200 lines; see [[index]].
 
+## Qt moved to E: (2026-12-29)
+
+User moved Qt from `D:\Library\Qt6` to `E:\sdktest\Qt6` (removable drive). User env var `QT_ROOT=E:\sdktest\Qt6` set;
+`build-and-deploy.bat` defaults to it. **Motiva cannot build from it yet**: E: holds only `6.12.0\msvc2022_64`, with no
+Qt Multimedia, no `mingw_64` kit and no `Tools` (MinGW, CMake, Ninja). Do not point MinGW configs at the MSVC kit.
+`out/build` still caches D: (the bat deletes a stale cache itself). Older `C:\Qt` paths below are historical.
+
 ## 2026-12-04 occlusion run
 
 Kit used: `C:\Qt\6.12.1\mingw_64` with `C:\Qt\Tools\mingw1510_64` (the 6.12.0 MinGW paths above no longer exist;

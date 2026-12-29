@@ -4,7 +4,7 @@ rem Auto-detects the newest installed Qt (mingw_64 kit) and MinGW under QT_ROOT,
 rem when its cached compiler/Qt no longer matches (e.g. after a Qt upgrade).
 setlocal enabledelayedexpansion
 rem Qt root: the folder that holds Tools\ and the version folders. Override by setting QT_ROOT before running.
-if not defined QT_ROOT set "QT_ROOT=D:\Library\Qt6"
+if not defined QT_ROOT set "QT_ROOT=E:\sdktest\Qt6"
 
 set "QT_KIT="
 for /f "delims=" %%D in ('dir /b /ad /o:n "%QT_ROOT%\6.*" 2^>nul') do (
