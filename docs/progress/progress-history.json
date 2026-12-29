@@ -38,7 +38,7 @@
           "task_id": "TASK-006",
           "from_status": "needs_verification",
           "to_status": "needs_verification",
-          "reason": "Still blocked: kProductionKeyConfigured is false (scripts/include/PerfProfile.h:73), no production endpoint is configured, and sync accepts only loopback endpoints. The test suite was not re-run in the 2026-12-28 check."
+          "reason": "Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Not tried against a real server."
         },
         {
           "task_id": "TASK-011",

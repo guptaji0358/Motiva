@@ -274,25 +274,25 @@
       "evidence": [
         {
           "type": "code",
-          "location": "scripts/src/ProfileSync.cpp",
-          "detail": "endpointAllowed() restricts sync to loopback while the production key flag is false"
+          "location": "scripts/include/PerfProfile.h",
+          "detail": "Production enablement derived from a real key and https URL; both empty"
         },
         {
           "type": "code",
           "location": "scripts/src/ProfileSync.cpp",
-          "detail": "Profile verification and telemetry sync"
+          "detail": "No redirects or cookies, 64 KB cap, stops on opt-out"
         },
         {
           "type": "test",
-          "location": "scripts/tests/PerfIntelligenceTests.exe",
-          "detail": "PerfIntelligenceTests.exe exited 0 (offscreen)"
+          "location": "scripts/tests/PerfIntelligenceTests.cpp",
+          "detail": "100 passed, 0 failed on 2026-12-29 (offscreen, Qt 6.12.1)"
         }
       ],
       "verification": {
         "verified": false,
         "method": "blocked",
-        "detail": "Still blocked: kProductionKeyConfigured is false (scripts/include/PerfProfile.h:73), no production endpoint is configured, and sync accepts only loopback endpoints. The test suite was not re-run in the 2026-12-28 check.",
-        "what_needs_checking": "Provide a production ECDSA P-256 public key and a production telemetry endpoint, replace the placeholder key, wire ProfileSync::configure() into startup, then re-run PerfIntelligenceTests.exe."
+        "detail": "Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Not tried against a real server.",
+        "what_needs_checking": "Supply a production ECDSA P-256 public key and https endpoint (private key kept outside the repo) and server-side privacy terms, then run a live end-to-end check."
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
@@ -1231,20 +1231,25 @@
           "evidence": [
             {
               "type": "code",
+              "location": "scripts/include/PerfProfile.h",
+              "detail": "Production enablement derived from a real key and https URL; both empty"
+            },
+            {
+              "type": "code",
               "location": "scripts/src/ProfileSync.cpp",
-              "detail": "Profile verification and telemetry sync"
+              "detail": "No redirects or cookies, 64 KB cap, stops on opt-out"
             },
             {
               "type": "test",
-              "location": "scripts/tests/PerfIntelligenceTests.exe",
-              "detail": "PerfIntelligenceTests.exe exited 0 (offscreen)"
+              "location": "scripts/tests/PerfIntelligenceTests.cpp",
+              "detail": "100 passed, 0 failed on 2026-12-29 (offscreen, Qt 6.12.1)"
             }
           ],
           "verification": {
             "verified": false,
-            "method": "test_run",
-            "detail": "Unit tests exited 0, but README.md states no production telemetry server or signing key exists yet.",
-            "what_needs_checking": "Verify production telemetry endpoint and signing key configuration before enabling live sync."
+            "method": "blocked",
+            "detail": "Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Not tried against a real server.",
+            "what_needs_checking": "Supply a production ECDSA P-256 public key and https endpoint (private key kept outside the repo) and server-side privacy terms, then run a live end-to-end check."
           },
           "dependencies": [],
           "first_seen_review_id": "rev-20261227-204500",
