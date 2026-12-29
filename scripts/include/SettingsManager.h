@@ -83,6 +83,9 @@ public:
     // coordinator is never created and no scene reaches any wallpaper window.
     bool workspaceAmbientEnabled() const;
     void setWorkspaceAmbientEnabled(bool enabled);
+    // Live-check seed only (not a product setting): "x,y,w,h;x,y,w,h" regions added to the ambient
+    // scene at startup when the ambient gate is on. Empty by default.
+    QString workspaceAmbientTestRegions() const;
 
     // --- Notifications (see NotificationManager) ---
     // In-app toasts and Windows desktop notifications are independent
