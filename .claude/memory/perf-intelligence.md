@@ -44,7 +44,7 @@ the setting off, offline, or with no profile, behaviour is the pre-existing hard
   discards unsent records. Profile download is also gated on opt-in.
 - Endpoint comes only from env `MOTIVA_PERF_ENDPOINT` (dev). Empty => sync disabled. While the placeholder
   key is in use only loopback endpoints are accepted.
-- TASK-006 hardening 2026-12-29 (PerfIntelligenceTests 100/100, app builds; no live run): production is derived from
+- TASK-006 hardening 2026-12-29 (100/100; live loopback run of the real app OK, no real server): production is derived from
   `kProductionPublicKeyHex` + `kProductionEndpoint` (both empty; owner supplies), env override ignored then; no redirects,
   cookies or server ETag; 64 KB abort; opt-out aborts sync; versions must exceed the highest ever activated; validity <= 90 days.
   Live sync stays off until the server and real key exist.
