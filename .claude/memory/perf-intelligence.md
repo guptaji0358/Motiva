@@ -3,7 +3,8 @@ Status: client side implemented and live-verified 2026-11-19 (scratch build, see
 NOT production-ready: no production backend is deployed and no production key is compiled in (see below).
 
 ## 2026-12-30 deploy kit and recheck
-- Owner says they have their own server and domain; URL not yet given, nothing deployed.
+- Owner chose a Cloudflare Worker at `https://perf.roveuth.com` (`scripts/tools/perf-worker/`, D1; `node --test` 8/8 and
+  `wrangler dev` local OK). DEPLOYED 2026-12-30: POST 204 + row stored, GET profile 404 (none published). Python server + `deploy/` remain the alternative.
   `scripts/tools/perf-server/deploy/` (systemd unit, nginx site, `DEPLOY.md`): loopback GET 200 / POST 204 with its sample
   record; NOT tested on Linux. Privacy draft: retention 90 days, consent basis (proposed); owner facts still open.
 - Re-verified at `d131396` (MSVC, Qt 6.12.1): full app build, PerfIntelligenceTests 103/103, server tests 21/21.
@@ -61,7 +62,6 @@ Observer + signed tuning profiles layered beside the wallpaper engine. The engin
 hour-rounded time, kind, allowlisted extension, size bucket, resolution bucket, codec/fps/origin (video),
 stage (download/apply/loaded/applied/failed/cancelled), ms, ok, `<stage>_failed`, profile version, gpu vendor, RAM GB, OS version, app version.
 Never: URL, filename, path, content, user/machine name, install ID.
-
 ## Known limits
 - Video codec/resolution/fps: collected passively via `VideoPlayer::videoMetadataAvailable` -> WallpaperManager -> `PerfProbe` (stage `loaded`, see "Video event model"). No CPU/GPU or buffering metrics. Server-side aggregation/canary is out of repo.
 - Only the three parameters above are tunable; no new processing strategies.
