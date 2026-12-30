@@ -1,5 +1,8 @@
 # Qt location changed (29 December 2026)
 
+**Current (30 December 2026):** Qt is at `E:\Tools\Frameworks\Qt` (`6.12.1\msvc2022_64`, CMake and Ninja under `Tools`);
+the project builds with MSVC. The `E:\sdktest` paths below no longer exist.
+
 Qt under `D:\Library\Qt6` was deleted. Update Qt paths in this project's configurations
 (CMake presets and cache, build and run scripts, IDE settings, tests, packaging).
 

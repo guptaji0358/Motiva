@@ -2,14 +2,15 @@
 
 ## Build (dev)
 
-```bash
-cmake -S . -B out/build -G Ninja -DCMAKE_PREFIX_PATH="C:/Qt/6.12.0/mingw_64" -DCMAKE_BUILD_TYPE=Release
-cmake --build out/build
+```bat
+set QT_ROOT=E:\Tools\Frameworks\Qt
+build-and-deploy.bat
 ```
 
-- Use the Qt-bundled MinGW (`C:\Qt\Tools\mingw1310_64\bin`), put it first on PATH.
-- LIAS automations find Qt through `_common.py` (`qt_root`/`qt_env`): env `MOTIVA_QT_ROOT` or `QT_ROOT`, else
-  `C:\Qt`; they add MinGW, the kit, CMake and Ninja to PATH. Do not hardcode Qt paths.
+- Toolchain: MSVC (Visual Studio C++ x64 tools, found with `vswhere`). By hand: in an x64 Native Tools prompt, configure
+  with `-DCMAKE_PREFIX_PATH=<QT_ROOT>/6.12.1/msvc2022_64`.
+- LIAS automations use `_common.py`: `qt_root()` = `MOTIVA_QT_ROOT`/`QT_ROOT` if the folder exists, else
+  `E:\Tools\Frameworks\Qt`; `qt_env()` applies `vcvars64.bat`, VS CMake/Ninja and the newest `msvc*_64` kit.
 - After moving the project folder, `out/build` must be reconfigured (`cmake --fresh ...`). Done 2026-11-26
   (Release, clean rebuild plus `--target MotivaLauncher`, both succeeded; not deployed or launched).
 - `build-and-deploy.bat` does: `taskkill /F /IM Motiva.exe`, picks the newest Qt kit, then
@@ -86,7 +87,7 @@ LIAS runs. LIAS `deploy-local` does not copy `motiva_native.dll`.
 `BackupHashTests` (`Sha256` and `LocalBackupProvider`): 12 passed, run alone 2026-11-27, not in the totals.
 
 Not covered: Settings UI, preview UI, desktop attach, real CPU/GPU cost. Browser extension:
-`node --test scripts/extension/tests`. Qt kit is `C:\Qt\6.12.0\mingw_64` (`D:\Apps\Qt6` is gone).
+`node --test scripts/extension/tests`. Qt kit: see "MSVC toolchain" below.
 
 ## Do not
 
@@ -112,22 +113,15 @@ Update the relevant file under `.claude/memory/` in the same task as any
 code change that alters behaviour, layout, or a verified/unverified status.
 Keep every file under 200 lines; see [[index]].
 
-## Qt moved to E: (2026-12-29)
+## MSVC toolchain (finished 2026-12-30)
 
-User moved Qt from `D:\Library\Qt6` to `E:\sdktest\Qt6` (removable drive). User env var `QT_ROOT=E:\sdktest\Qt6` set;
-`build-and-deploy.bat` defaults to it. **Motiva cannot build from it yet**: E: holds only `6.12.0\msvc2022_64`, with no
-Qt Multimedia, so the app cannot link yet. **Toolchain is now MSVC** (user decision): VS C++ tools with their CMake and
-Ninja; `build-and-deploy.bat`, `Deploy.ps1` and CMake are adapted. 31 test targets built with cl 19.52: 605 passed, 0 failed.
-Untested: app link, deploy, the bat past its Multimedia check. LIAS build automations still assume MinGW.
-`out/build` still caches D: (the bat deletes a stale cache itself). Older `C:\Qt` paths below are historical.
-
-## Qt location now (2026-12-30)
-
-`E:\sdktest\Qt6` is gone. Qt is at `E:\Tools\Frameworks\Qt` (`6.12.1\msvc2022_64`, with Qt Multimedia; CMake, Ninja
-and Qt Creator under `Tools`). `build-and-deploy.bat` defaults to it. The user env var `QT_ROOT` still says
-`E:\sdktest\Qt6` and overrides that default until changed. The section above is historical.
-MSVC app link verified (scratch build): `app.manifest` is a CMake source on MSVC, rc line MinGW-only (MinGW untested).
-All test targets build; PerfIntelligenceTests 100/0. Server contract and privacy draft: `docs/telemetry-*.md`.
+Qt is at `E:\Tools\Frameworks\Qt` (`6.12.1\msvc2022_64`, with Multimedia; removable drive). User env var `QT_ROOT` set
+to it. Verified: `build-and-deploy.bat` end to end (deployed and launched), `installer-build` (output in a custom
+folder), `build-env-check`, `build-compile`, the `motiva-regression` workflow (all but `test-vd-window`, which needs the
+`visible-desktop` grant), 33 test programs 644 passed/0 failed/5 skipped plus Occlusion 11, VdWindow 5, GlDropdown 7.
+`app.manifest` is a CMake source on MSVC; the rc manifest line is MinGW-only. Not run: MinGW build, `deploy-local`
+against a closed app, NativeBridgeTests. `deploy-local` refuses a tree without `vcruntime140.dll`.
+Server contract and privacy draft: `docs/telemetry-*.md`. MinGW paths in the sections below are historical.
 
 ## 2026-12-04 occlusion run
 
