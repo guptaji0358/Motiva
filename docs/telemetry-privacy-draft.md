@@ -64,7 +64,7 @@ Delete or keep only what is true for the deployed server.
 - Access and security logs containing IP addresses are used only to run and protect the service and are deleted
   after [OWNER: log retention period]. This includes logs of the web server, proxy, CDN and hosting provider.
 - We do not sell or share IP addresses except with processors who host the service, or where the law requires it:
-  [OWNER: list of processors].
+  Cloudflare, which runs the server and its database (proposed; [OWNER: any other processors]).
 
 ## Why we use this data
 
@@ -75,8 +75,10 @@ can withdraw it at any time by turning the option off.
 
 ## Storage, location and sharing
 
-- Statistics records are kept for 90 days, counted from the day the server receives them, then deleted.
-- Hosting region and any international transfers: [OWNER: hosting region and transfer safeguard].
+- Statistics records are kept for 90 days, counted from the day the server receives them, then deleted. The database keeps a restorable history, so deleted records can
+  still be recovered for up to 30 days.
+- Records are stored in a Cloudflare D1 database in the Asia-Pacific region; requests pass through Cloudflare's
+  worldwide network. [OWNER: international transfer safeguard].
 - Access is limited to [OWNER: who]. We do not sell the data.
 
 ## Your choices and rights
@@ -114,5 +116,8 @@ Open points:
    hourly). The deployed server must use the same value, and any backup of its data folder must expire too.
 6. The app stores consent as a single on/off value with no terms version, so it cannot ask again by itself. A release
    that adds data or a purpose must reset the option or add that prompt, or the proposed wording on changes must go.
+
+7. If the server is the Cloudflare Worker (`scripts/tools/perf-worker`, proposed address perf.roveuth.com):
+   name Cloudflare as a processor, and say deleted records can be restored for 7 days (Free) or 30 days (Paid).
 
 Consider asking users again for consent if the wording changes.
