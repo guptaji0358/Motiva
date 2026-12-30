@@ -1,6 +1,6 @@
 # Motiva — Project Progress
 
-- **Review ID:** `rev-20261230-213000`
+- **Review ID:** `rev-20261230-223000`
 - **Reviewed At:** `2026-12-30T21:00:00+05:30`
 - **Scope:** Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.
 - **Dashboard:** [progress.html](./progress.html)
@@ -54,7 +54,7 @@
 
 - [ ] **TASK-027: D1 Physical multi-monitor validation (S01-S10)** — Run 10-scenario multi-monitor occlusion and sync validation harness (mm_validate.py) with a second physical display (R1).
 - [ ] **TASK-028: D2 Independent-machine test of shipped build** — Test portable benchmark bundle and fresh MotivaSetup.exe installer on a second Windows PC (R2) with a different GPU vendor.
-- [ ] **TASK-030: Branch integration** — Merge into main: feat/occlusion-shuffle-native (69 ahead, 23 behind origin/main), plus the smaller fix, website and release branches (counts for those not rechecked).
+- [ ] **TASK-030: Branch integration** — Merge into main: feat/occlusion-shuffle-native (74 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 42 local branches in total hold commits not in origin/main; the others were not reviewed.
 
 ### Build toolchain
 
@@ -78,7 +78,7 @@
 
 ## Branch Breakdown
 
-- **`feat/occlusion-shuffle-native`** (local, `5b261f2`): 20/31 completed (64.5%), 2 needs verification, 9 remaining
+- **`feat/occlusion-shuffle-native`** (local, `067096b`): 20/31 completed (64.5%), 2 needs verification, 9 remaining
 - **`origin/main`** (remote, `9adafa3`): 1/2 completed (50.0%), 0 needs verification, 1 remaining
 - **`main`** (local, `9adafa3`): 0/1 completed (0.0%), 0 needs verification, 1 remaining
 - **`fix/cache-shell-website-polish`** (local, `49f1ef9`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
@@ -87,7 +87,7 @@
 
 ## This review (2026-12-30)
 
-- Targeted update for TASK-031; other tasks were not re-inspected.
+- Targeted update: branch state and commits since the last review; no application code changed since then.
 - Dashboard choices reused: detailed, equal weighting, latest review only.
-- No production server was tried.
 - MinGW was not built.
+- Only TASK-030 was re-inspected; unmerged branches outside those it names were counted, not reviewed.

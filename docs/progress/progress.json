@@ -6,19 +6,19 @@
     "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches."
   },
   "review": {
-    "review_id": "rev-20261230-213000",
-    "reviewed_at": "2026-12-30T21:30:00+05:30",
+    "review_id": "rev-20261230-223000",
+    "reviewed_at": "2026-12-30T22:30:00+05:30",
     "history_mode": "latest_only",
     "dashboard_complexity": "detailed",
     "theme": "auto",
     "interaction_mode": "asking_window",
     "assumptions": [
-      "Targeted update for TASK-031; other tasks were not re-inspected.",
+      "Targeted update: branch state and commits since the last review; no application code changed since then.",
       "Dashboard choices reused: detailed, equal weighting, latest review only."
     ],
     "limitations": [
-      "No production server was tried.",
-      "MinGW was not built."
+      "MinGW was not built.",
+      "Only TASK-030 was re-inspected; unmerged branches outside those it names were counted, not reviewed."
     ]
   },
   "calculation": {
@@ -1022,7 +1022,7 @@
     {
       "id": "TASK-030",
       "title": "Branch integration & dirty working-tree reconciliation",
-      "description": "Merge into main: feat/occlusion-shuffle-native (69 ahead, 23 behind origin/main), plus the smaller fix, website and release branches (counts for those not rechecked).",
+      "description": "Merge into main: feat/occlusion-shuffle-native (74 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 42 local branches in total hold commits not in origin/main; the others were not reviewed.",
       "status": "remaining",
       "category": "Deferred Validation & Branch Integration",
       "branch": "feat/occlusion-shuffle-native",
@@ -1031,7 +1031,7 @@
         {
           "type": "git",
           "location": "origin/main...HEAD",
-          "detail": "23 behind, 69 ahead at 5b261f2"
+          "detail": "23 behind, 74 ahead at 067096b; 15 unpushed"
         }
       ],
       "verification": {
@@ -1042,7 +1042,7 @@
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261230-210000"
+      "last_updated_review_id": "rev-20261230-223000"
     },
     {
       "id": "TASK-031",
@@ -1084,11 +1084,9 @@
     {
       "name": "feat/occlusion-shuffle-native",
       "ref_type": "local",
-      "commit_sha": "49629d0",
+      "commit_sha": "067096b",
       "is_default": false,
-      "synced_refs": [
-        "origin/feat/occlusion-shuffle-native"
-      ],
+      "synced_refs": [],
       "statistics": {
         "total_tasks": 31,
         "completed_count": 20,
@@ -2024,7 +2022,7 @@
         {
           "id": "TASK-030",
           "title": "Branch integration & dirty working-tree reconciliation",
-          "description": "Merge into main: feat/occlusion-shuffle-native (69 ahead, 23 behind origin/main), plus the smaller fix, website and release branches (counts for those not rechecked).",
+          "description": "Merge into main: feat/occlusion-shuffle-native (74 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 42 local branches in total hold commits not in origin/main; the others were not reviewed.",
           "status": "remaining",
           "category": "Deferred Validation & Branch Integration",
           "branch": "feat/occlusion-shuffle-native",
@@ -2033,7 +2031,7 @@
             {
               "type": "git",
               "location": "origin/main...HEAD",
-              "detail": "23 behind, 69 ahead at 5b261f2"
+              "detail": "23 behind, 74 ahead at 067096b; 15 unpushed"
             }
           ],
           "verification": {
@@ -2044,7 +2042,7 @@
           },
           "dependencies": [],
           "first_seen_review_id": "rev-20261227-204500",
-          "last_updated_review_id": "rev-20261230-210000"
+          "last_updated_review_id": "rev-20261230-223000"
         },
         {
           "id": "TASK-031",

@@ -4,8 +4,8 @@
   "history_mode": "latest_only",
   "reviews": [
     {
-      "review_id": "rev-20261230-213000",
-      "reviewed_at": "2026-12-30T21:30:00+05:30",
+      "review_id": "rev-20261230-223000",
+      "reviewed_at": "2026-12-30T22:30:00+05:30",
       "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.",
       "calculation_method": "equal",
       "statistics": {
@@ -15,15 +15,7 @@
         "needs_verification_count": 2,
         "verified_completion_pct": 64.5
       },
-      "status_changes": [
-        {
-          "task_id": "TASK-031",
-          "title": "Finish the MSVC build migration",
-          "from_status": "remaining",
-          "to_status": "completed",
-          "reason": "Verified with MSVC on 2026-12-30."
-        }
-      ]
+      "status_changes": []
     }
   ]
 }
