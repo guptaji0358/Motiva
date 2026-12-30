@@ -4,7 +4,7 @@ rem Uses the newest Qt msvc*_64 kit under QT_ROOT and the Visual Studio C++ tool
 rem reconfigures out\build when its cached compiler/Qt no longer matches.
 setlocal enabledelayedexpansion
 rem Qt root: the folder that holds the version folders. Override by setting QT_ROOT before running.
-if not defined QT_ROOT set "QT_ROOT=E:\sdktest\Qt6"
+if not defined QT_ROOT set "QT_ROOT=E:\Tools\Frameworks\Qt"
 
 set "QT_KIT="
 for /f "delims=" %%D in ('dir /b /ad /o:n "%QT_ROOT%\6.*" 2^>nul') do (
