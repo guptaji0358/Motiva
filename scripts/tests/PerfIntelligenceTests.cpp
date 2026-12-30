@@ -407,6 +407,96 @@ private slots:
         QCOMPARE(ProfileStore::value(Param::VerifyWaitMs), 700);
     }
 
+    void optout_storedProfileHasNoEffectAtStartupOrAfterToggle() {
+        const QString dir = fresh("optout1");
+        const QByteArray key = perf::placeholderPublicKey();
+        {
+            ProfileStore s;
+            s.init(dir, key, {});
+            QCOMPARE(s.install(prof("valid_v1.json")), ProfileStore::InstallResult::Activated);
+            QVERIFY(s.confirmHealthy());
+        }
+        ProfileStore s;
+        s.setOptedIn(false); // as the app does before init()
+        s.init(dir, key, {});
+        QCOMPARE(ProfileStore::value(Param::VerifyWaitMs), 700);
+        QCOMPARE(ProfileStore::value(Param::AttachRetryMs), 300);
+        s.setHardware({}); // late hardware detection must not bring the values back
+        QCOMPARE(ProfileStore::value(Param::VerifyWaitMs), 700);
+
+        // Follows the consent signal, wired as MainWindow does it.
+        PerfProbe& p = PerfProbe::instance();
+        p.init(fresh("optout1-p"), "1.0");
+        p.setConsent(false);
+        connect(&p, &PerfProbe::consentChanged, &s, &ProfileStore::setOptedIn);
+        p.setConsent(true);
+        QCOMPARE(ProfileStore::value(Param::VerifyWaitMs), 500);
+        QCOMPARE(ProfileStore::value(Param::AttachRetryMs), 200);
+        p.setConsent(false);
+        QCOMPARE(ProfileStore::value(Param::VerifyWaitMs), 700);
+        QCOMPARE(ProfileStore::value(Param::AttachRetryMs), 300);
+        QVERIFY(!s.trialPending()); // an already proven profile does not become a trial again
+    }
+
+    void optout_trialIsNeitherConfirmedNorMarkedBad() {
+        const QString dir = fresh("optout2");
+        const QByteArray key = perf::placeholderPublicKey();
+        {
+            ProfileStore s;
+            s.init(dir, key, {});
+            QCOMPARE(s.install(prof("valid_v1.json")), ProfileStore::InstallResult::Activated);
+            const quint64 begunOptedIn = s.generation();
+            s.setOptedIn(false);
+            const quint64 begunOptedOut = s.generation();
+            QVERIFY(!s.confirmHealthy(begunOptedIn));
+            QVERIFY(!s.confirmHealthy(begunOptedOut));
+            QVERIFY(!s.confirmHealthy());
+            s.setOptedIn(true);
+            QVERIFY(!s.confirmHealthy(begunOptedIn));
+            QVERIFY(!s.confirmHealthy(begunOptedOut));
+            QVERIFY(s.trialPending());
+            s.setOptedIn(false);
+            // killed while opted out: no noteCleanExit()
+        }
+        for (int run = 0; run < 2; ++run) { // later opted-out starts, the first also ending in a kill
+            ProfileStore s;
+            s.setOptedIn(false);
+            s.init(dir, key, {});
+            QCOMPARE(ProfileStore::value(Param::VerifyWaitMs), 700);
+            QVERIFY(s.trialPending());
+        }
+        ProfileStore s;
+        s.setOptedIn(false);
+        s.init(dir, key, {});
+        s.setOptedIn(true);
+        QCOMPARE(s.activeVersion(), 1);
+        QCOMPARE(ProfileStore::value(Param::VerifyWaitMs), 500);
+        QVERIFY(s.confirmHealthy(s.generation()));
+        QVERIFY(!s.trialPending());
+    }
+
+    void optout_trialResumedByOptInStillRollsBackOnCrash() {
+        const QString dir = fresh("optout3");
+        const QByteArray key = perf::placeholderPublicKey();
+        {
+            ProfileStore s;
+            s.init(dir, key, {});
+            QCOMPARE(s.install(prof("valid_v1.json")), ProfileStore::InstallResult::Activated);
+            s.setOptedIn(false);
+            QVERIFY(s.noteCleanExit());
+        }
+        {
+            ProfileStore s;
+            s.setOptedIn(false);
+            s.init(dir, key, {});
+            s.setOptedIn(true); // trial running again, then killed
+        }
+        ProfileStore next;
+        next.init(dir, key, {});
+        QCOMPARE(next.activeVersion(), 0);
+        QCOMPARE(next.install(prof("valid_v1.json")), ProfileStore::InstallResult::KnownBad);
+    }
+
     void probe_consentAndSanitisation() {
         const QString dir = fresh("probe");
         PerfProbe& p = PerfProbe::instance();

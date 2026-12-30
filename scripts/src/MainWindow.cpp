@@ -303,6 +303,9 @@ MainWindow::MainWindow(bool startMinimized, const QString& initialExplorerFile,
         const QString perfDir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/perf-intel");
         PerfProbe::instance().init(perfDir, QCoreApplication::applicationVersion());
         PerfProbe::instance().setConsent(m_settings.performanceIntelligenceOptIn());
+        // Opted out, a stored profile has no effect; follow every later change of the setting.
+        ProfileStore::instance().setOptedIn(m_settings.performanceIntelligenceOptIn());
+        connect(&PerfProbe::instance(), &PerfProbe::consentChanged, &ProfileStore::instance(), &ProfileStore::setOptedIn);
         ProfileStore::instance().init(perfDir, perf::activePublicKey(), perf::HardwareClass());
         (void)QtConcurrent::run([] {
             const perf::HardwareClass hw = PerfProbe::detectHardware();

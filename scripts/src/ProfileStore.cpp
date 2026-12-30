@@ -80,7 +80,7 @@ void ProfileStore::applyProfile(const perf::Profile* p, bool newIdentity) {
     if (newIdentity) {
         ++m_generation; // a verification begun under the previous profile must not confirm this one
     }
-    const QHash<int, int> resolved = p ? perf::resolve(*p, m_hw) : QHash<int, int>();
+    const QHash<int, int> resolved = p && m_optedIn ? perf::resolve(*p, m_hw) : QHash<int, int>();
     for (int i = 0; i < perf::paramCount(); ++i) {
         const perf::ParamSpec& s = perf::spec(static_cast<perf::Param>(i));
         const int v = resolved.value(i, s.def);
@@ -177,6 +177,13 @@ void ProfileStore::init(const QString& dir, const QByteArray& publicKey, const p
             saveState(); // failure is harmless: the same record is recognised as interrupted again next start
         }
     }
+    if (m_trial && m_cleanExit && !m_optedIn) {
+        perf::Profile t;
+        if (loadFile(QStringLiteral("active.json"), &t)) {
+            applyProfile(&t); // held but not in effect; the trial stays paused until opt-in
+            return;
+        }
+    }
     if (m_trial && m_cleanExit) {
         // Exited normally before any verified wallpaper: unproven, not failed. Keep trialling - but only if
         // clearing the clean-exit marker is durable. If it is not, a later crash would be mistaken for a clean
@@ -211,6 +218,26 @@ void ProfileStore::setHardware(const perf::HardwareClass& hw) {
     m_hw = hw;
     if (m_activeVersion > 0) {
         applyProfile(&m_active, false); // same profile, re-resolved: not a new identity
+    }
+}
+
+void ProfileStore::setOptedIn(bool optedIn) {
+    if (optedIn == m_optedIn) {
+        return;
+    }
+    m_optedIn = optedIn;
+    // Re-applied as a new identity: a verification begun before the toggle must not confirm anything after it.
+    applyProfile(m_activeVersion > 0 ? &m_active : nullptr);
+    if (m_dir.isEmpty() || !m_trial || m_rollbackPending) {
+        return;
+    }
+    m_cleanExit = !optedIn; // off: pause the trial, so a later crash is not blamed on the unused profile
+    if (!saveState()) {
+        if (optedIn) {
+            rollback(); // as in init(): never run an unproven profile that a crash could not mark
+        } else {
+            m_cleanExit = false;
+        }
     }
 }
 
@@ -384,7 +411,7 @@ bool ProfileStore::confirmHealthy() {
         finishPendingRestore(); // a failed rollback is completed, never turned into a confirmation
         return false;
     }
-    return m_trial && endTrial();
+    return m_optedIn && m_trial && endTrial();
 }
 
 bool ProfileStore::confirmHealthy(quint64 verificationGeneration) {
@@ -394,6 +421,9 @@ bool ProfileStore::confirmHealthy(quint64 verificationGeneration) {
     if (m_rollbackPending) {
         finishPendingRestore();
         return false;
+    }
+    if (!m_optedIn) {
+        return false; // the profile was not in effect
     }
     if (verificationGeneration != m_generation.load()) {
         qInfo() << "[Perf] ignoring a verification that began under profile generation" << verificationGeneration
