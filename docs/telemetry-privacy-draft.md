@@ -82,8 +82,9 @@ Legal basis: [OWNER: legal basis, for example consent].
 
 - Turn the option off at any time. Motiva stops sending, cancels a request in progress and deletes records not
   yet uploaded from your computer.
-- Turning it off does not delete records already uploaded, and a settings file already downloaded stays on your
-  computer and **keeps being used**.
+- Turning it off does not delete records already uploaded. A settings file already downloaded stays on your
+  computer but **is not used**: Motiva runs with its default timing until you turn the option on again, which may
+  bring that file back into use.
 - Because records carry no identifier, we generally cannot find which records are yours, so we may be unable to
   show, correct or delete them individually.
 - Rights you may have under local law, and how to complain: [OWNER: rights and supervisory authority].
@@ -94,23 +95,18 @@ Legal basis: [OWNER: legal basis, for example consent].
 
 ## Owner notes (remove before publishing)
 
-Current in-app text: "Off by default. When on, Motiva shares anonymous timing and hardware-class statistics
-(never your wallpapers, file names, web addresses or paths) and downloads signed performance tuning updates in
-the background. Wallpapers work the same with this off or when offline."
+The in-app text (tooltip on the option in `SettingsDialog.cpp`) lists the record fields, says the server sees the IP
+address and system language, and says that off means no upload, no download and default tuning. Keep it, this
+draft and `PerfProbe::buildLine` in step. The website states that statistics are opt-in and no server runs yet.
 
-Where it does not match actual behaviour (the code is unchanged):
+Open points:
 
-1. It says "timing and hardware-class statistics". Media type, format, size and resolution ranges, codec, frame
-   rate, outcomes and errors, how a video was loaded, OS, app and settings versions are sent too.
-2. "Anonymous": there is no ID in the records, but the server sees the IP address and system language.
-3. "Wallpapers work the same with this off": true only if no settings file was ever downloaded. After opt-out
-   the stored file still loads and still changes the timing values (`ProfileStore` does not check consent).
-4. Records collected while opted in are queued even with no server configured. A later build with a server would
+1. The option is still labelled "(anonymous)": records carry no ID, but the server sees the IP address and system
+   language.
+2. Records collected while opted in are queued even with no server configured. A later build with a server would
    upload that backlog (up to 500 records).
-5. No link to privacy terms is shown next to the option.
-6. No cleanup step was found that removes the `perf-intel` folder on opt-out or factory reset; it can keep the
-   downloaded settings file and sync timestamps.
-7. The project website (`scripts/website/index.html`) says "no telemetry, no tracking". That needs updating
-   before this feature goes live.
+3. No link to privacy terms is shown next to the option.
+4. No cleanup step was found that removes the `perf-intel` folder on opt-out or factory reset; it can keep the
+   downloaded settings file (unused while off) and sync timestamps.
 
 Consider asking users again for consent if the wording changes.

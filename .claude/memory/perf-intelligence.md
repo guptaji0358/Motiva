@@ -4,8 +4,7 @@ Status: client side implemented and live-verified 2026-11-19 (scratch build, see
 NOT production-ready: NO production backend and NO production signing key exist (verified: none in repo).
 
 ## What it is
-Observer + signed tuning profiles layered beside the wallpaper engine. The engine never waits on it; with
-the setting off, offline, or with no profile, behaviour is the pre-existing hard-coded defaults.
+Observer + signed tuning profiles layered beside the wallpaper engine. The engine never waits on it; with the setting off, offline, or with no profile, behaviour is the pre-existing hard-coded defaults.
 
 | File | Role |
 |---|---|
@@ -43,7 +42,10 @@ the setting off, offline, or with no profile, behaviour is the pre-existing hard
 - Consent off: `record()` no-op, `ProfileSync::syncNow` returns before any network call. Turning it off
   discards unsent records. Profile download is also gated on opt-in.
 - While the placeholder key is in use the endpoint comes from env `MOTIVA_PERF_ENDPOINT` (dev, loopback only; empty => off);
-  a configured production build uses the compiled URL. Opt-out does NOT deactivate an installed profile (open, see privacy draft).
+  a configured production build uses the compiled URL.
+- Opt-out (2026-12-30): `ProfileStore::setOptedIn` (MainWindow: before `init`, then on `PerfProbe::consentChanged`) makes `value()`
+  return built-in defaults (restored on opt-in). No trial confirmation while off; toggling bumps the generation; a pending trial is
+  paused (`cleanExit` persisted), so a kill while off does not mark it bad. Tests 103/103 (MSVC, Qt 6.12.1, offscreen); GUI toggle not clicked.
 - TASK-006 hardening 2026-12-29 (100/100; live loopback run of the real app OK, no real server): production is derived from
   `kProductionPublicKeyHex` + `kProductionEndpoint` (both empty; owner supplies), env override ignored then; no redirects,
   cookies or server ETag; 64 KB abort; opt-out aborts sync; versions must exceed the highest ever activated; validity <= 90 days.
@@ -55,8 +57,7 @@ stage (download/apply/loaded/applied/failed/cancelled), ms, ok, `<stage>_failed`
 Never: URL, filename, path, content, user/machine name, install ID.
 
 ## Known limits
-- Video codec/resolution/fps: collected passively via `VideoPlayer::videoMetadataAvailable` -> WallpaperManager -> `PerfProbe` (now stage `loaded`, see "Video event model"); no CPU/GPU or buffering metrics.
-- No CPU/GPU utilisation or buffering metrics yet. Server-side aggregation/canary is out of repo.
+- Video codec/resolution/fps: collected passively via `VideoPlayer::videoMetadataAvailable` -> WallpaperManager -> `PerfProbe` (stage `loaded`, see "Video event model"). No CPU/GPU or buffering metrics. Server-side aggregation/canary is out of repo.
 - Only the three parameters above are tunable; no new processing strategies.
 - `attachRetryMs`/`verifyWaitMs` apply to the next attach; the in-flight one keeps its value.
 
