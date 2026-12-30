@@ -1,6 +1,6 @@
 # Motiva performance telemetry: reference server
 
-Implements `docs/telemetry-server-contract.md`. **Nothing is deployed, and no production key exists.**
+Implements `docs/telemetry-server-contract.md`. **Nothing is deployed, and no production key is compiled in.**
 
 | File | Purpose |
 |---|---|
@@ -9,6 +9,7 @@ Implements `docs/telemetry-server-contract.md`. **Nothing is deployed, and no pr
 | `validation.py` | allowlists for records and profiles (change together with the client) |
 | `sign_profile.py` | offline signing; the only part that needs `cryptography` |
 | `test_*.py` | `python -m unittest -v` from this folder (tests need `cryptography`) |
+| `deploy/` | systemd unit, nginx site and step-by-step `DEPLOY.md` (not yet tested on Linux) |
 
 The server needs Python 3.9+ and nothing else. Copy `server.py`, `storage.py` and `validation.py`.
 The server never needs the profile signing key; do not put that key on the server.

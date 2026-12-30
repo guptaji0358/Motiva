@@ -1,0 +1,23 @@
+[Unit]
+Description=Motiva performance telemetry reference server
+After=network.target
+
+[Service]
+User=motiva-perf
+Group=motiva-perf
+# Creates /var/lib/motiva-perf, owned by the user above.
+StateDirectory=motiva-perf
+StateDirectoryMode=0750
+UMask=0027
+# Keep --retention-days equal to the published privacy terms.
+ExecStart=/usr/bin/python3 /opt/motiva-perf/server.py --data-dir /var/lib/motiva-perf/data --profile /var/lib/motiva-perf/profile.json --client-ip-header X-Forwarded-For --retention-days 90
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target
