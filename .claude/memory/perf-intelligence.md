@@ -42,16 +42,16 @@ the setting off, offline, or with no profile, behaviour is the pre-existing hard
   last known-good `previous.json` (or built-in defaults if none) and marks the version bad. Clean exit never confirms.
 - Consent off: `record()` no-op, `ProfileSync::syncNow` returns before any network call. Turning it off
   discards unsent records. Profile download is also gated on opt-in.
-- Endpoint comes only from env `MOTIVA_PERF_ENDPOINT` (dev). Empty => sync disabled. While the placeholder
-  key is in use only loopback endpoints are accepted.
+- While the placeholder key is in use the endpoint comes from env `MOTIVA_PERF_ENDPOINT` (dev, loopback only; empty => off);
+  a configured production build uses the compiled URL. Opt-out does NOT deactivate an installed profile (open, see privacy draft).
 - TASK-006 hardening 2026-12-29 (100/100; live loopback run of the real app OK, no real server): production is derived from
   `kProductionPublicKeyHex` + `kProductionEndpoint` (both empty; owner supplies), env override ignored then; no redirects,
   cookies or server ETag; 64 KB abort; opt-out aborts sync; versions must exceed the highest ever activated; validity <= 90 days.
   Live sync stays off until the server and real key exist.
 
 ## Collected per record (coarse only)
-hour-rounded time, kind, allowlisted extension, size bucket, resolution bucket (images, header read only),
-stage (download/apply), ms, ok, `<stage>_failed`, profile version, gpu vendor, RAM GB, OS version, app version.
+hour-rounded time, kind, allowlisted extension, size bucket, resolution bucket, codec/fps/origin (video),
+stage (download/apply/loaded/applied/failed/cancelled), ms, ok, `<stage>_failed`, profile version, gpu vendor, RAM GB, OS version, app version.
 Never: URL, filename, path, content, user/machine name, install ID.
 
 ## Known limits

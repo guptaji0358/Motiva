@@ -121,6 +121,14 @@ Ninja; `build-and-deploy.bat`, `Deploy.ps1` and CMake are adapted. 31 test targe
 Untested: app link, deploy, the bat past its Multimedia check. LIAS build automations still assume MinGW.
 `out/build` still caches D: (the bat deletes a stale cache itself). Older `C:\Qt` paths below are historical.
 
+## Qt location now (2026-12-30)
+
+`E:\sdktest\Qt6` is gone. Qt is at `E:\Tools\Frameworks\Qt` (`6.12.1\msvc2022_64`, with Qt Multimedia; CMake, Ninja
+and Qt Creator under `Tools`). `build-and-deploy.bat` defaults to it. The user env var `QT_ROOT` still says
+`E:\sdktest\Qt6` and overrides that default until changed. The section above is historical.
+MSVC app link verified (scratch build): `app.manifest` is a CMake source on MSVC, rc line MinGW-only (MinGW untested).
+All test targets build; PerfIntelligenceTests 100/0. Server contract and privacy draft: `docs/telemetry-*.md`.
+
 ## 2026-12-04 occlusion run
 
 Kit used: `C:\Qt\6.12.1\mingw_64` with `C:\Qt\Tools\mingw1510_64` (the 6.12.0 MinGW paths above no longer exist;
