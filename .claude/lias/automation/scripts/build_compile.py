@@ -19,13 +19,13 @@ if "refused" in res:
     print(json.dumps(dict(res, ok=False)))
     sys.exit(0)
 code, lines = res["exit_code"], res.pop("output").splitlines()
-pat = re.compile(r"\berror\b|undefined reference|ld returned|FAILED:|fatal", re.I)
+pat = re.compile(r"\berror\b|undefined reference|LNK\d+|FAILED:|fatal", re.I)
 errors = []
 for ln in lines:
     s = ln.strip()[:300]
     if pat.search(ln) and s not in errors:
         errors.append(s)
-res.update(ok=code == 0, warnings=sum(1 for ln in lines if "warning:" in ln))
+res.update(ok=code == 0, warnings=sum(1 for ln in lines if re.search(r"warning( [A-Z]+\d+)?:", ln)))
 if code:
     res["errors"] = errors[:80]
     res["tail"] = lines[-15:]

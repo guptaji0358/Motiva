@@ -43,19 +43,18 @@ def version_key(name):
     return None
 
 
-def toolchain_key(name):
-    m = re.fullmatch(r"mingw(\d+)_64", name)
-    return int(m.group(1)) if m else None
+def is_msvc_kit(name):
+    return re.fullmatch(r"msvc\d+_64", name.lower()) is not None
 
 
 def list_kits(qt_root):
-    """[(version_tuple, kit_dir)] for numeric <root>/<ver>/mingw_64, newest first."""
+    """[(version_tuple, kit_dir)] for numeric <root>/<ver>/msvc*_64, newest first."""
     kits = []
     for n in os.listdir(qt_root):
         k = version_key(n)
-        d = os.path.join(qt_root, n, "mingw_64")
-        if k and os.path.isdir(d):
-            kits.append((k, d))
+        vdir = os.path.join(qt_root, n)
+        if k and os.path.isdir(vdir):
+            kits += [(k, os.path.join(vdir, m)) for m in os.listdir(vdir) if is_msvc_kit(m)]
     return sorted(kits, reverse=True)
 
 
@@ -87,23 +86,21 @@ def select_qt(qt_root, build_dir, root):
     # Qt6_DIR = <kit>/lib/cmake/Qt6
     kit = os.path.normpath(os.path.join(c["Qt6_DIR"], "..", "..", ".."))
     compiler = os.path.normpath(c["CMAKE_CXX_COMPILER"])
-    tool_dir = os.path.dirname(os.path.dirname(compiler))  # <Tools>/mingwNNNN_64
+    tool_dir = os.path.dirname(compiler)  # <VS>/VC/Tools/MSVC/<ver>/bin/Hostx64/x64
     problems = []
     root_n = norm(qt_root) + os.sep
     if not (norm(kit) + os.sep).startswith(root_n):
         problems.append("cached Qt6_DIR kit %s is outside requested Qt root %s" % (kit, qt_root))
-    if not (norm(compiler)).startswith(root_n):
-        problems.append("cached C++ compiler %s is outside requested Qt root %s" % (compiler, qt_root))
-    if os.path.basename(kit).lower() != "mingw_64" or version_key(os.path.basename(os.path.dirname(kit))) is None:
-        problems.append("cached Qt kit %s is not a numeric-version mingw_64 kit" % kit)
-    if toolchain_key(os.path.basename(tool_dir).lower()) is None:
-        problems.append("cached compiler %s is not a Qt-bundled mingwNNNN_64 toolchain" % compiler)
+    if not is_msvc_kit(os.path.basename(kit)) or version_key(os.path.basename(os.path.dirname(kit))) is None:
+        problems.append("cached Qt kit %s is not a numeric-version msvc*_64 kit" % kit)
+    if os.path.basename(compiler).lower() != "cl.exe":
+        problems.append("cached compiler %s is not MSVC cl.exe" % compiler)
     if problems:
         raise DeployError("Qt kit/toolchain conflicts with existing out/build CMakeCache.txt; refusing to build "
                           "(not reconfiguring or overwriting the cache). Fix qt_root or reconfigure manually.",
                           mismatches=problems, cache_qt6_dir=c["Qt6_DIR"], cache_compiler=c["CMAKE_CXX_COMPILER"],
                           requested_qt_root=qt_root)
-    dirs = [os.path.join(tool_dir, "bin"), os.path.join(kit, "bin")]
+    dirs = [tool_dir, os.path.join(kit, "bin")]
     for d in dirs:
         if not os.path.isdir(d):
             raise DeployError("missing Qt directory: %s" % d)
