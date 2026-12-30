@@ -2,7 +2,8 @@
 
 > **DRAFT. Not legal advice. Not published and not in force.** Have a qualified person review it for the
 > countries where Motiva is offered. Fill every `[OWNER: ...]` placeholder, and only promise what the server
-> really does. No production server exists yet.
+> really does. The server at perf.roveuth.com is running since 2026-12-30: publish these terms before releasing a
+> build that points to it.
 
 Operator (data controller): [OWNER: legal entity name and address]
 Contact for privacy questions: [OWNER: contact]
