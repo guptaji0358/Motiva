@@ -1,7 +1,13 @@
 ﻿# Performance intelligence (opt-in, additive)
-
 Status: client side implemented and live-verified 2026-11-19 (scratch build, see "Verification" below).
-NOT production-ready: NO production backend and NO production signing key exist (verified: none in repo).
+NOT production-ready: no production backend is deployed and no production key is compiled in (see below).
+
+## 2026-12-30 deploy kit and recheck
+- Owner says they have their own server and domain; URL not yet given, nothing deployed.
+  `scripts/tools/perf-server/deploy/` (systemd unit, nginx site, `DEPLOY.md`): loopback GET 200 / POST 204 with its sample
+  record; NOT tested on Linux. Privacy draft: retention 90 days, consent basis (proposed); owner facts still open.
+- Re-verified at `d131396` (MSVC, Qt 6.12.1): full app build, PerfIntelligenceTests 103/103, server tests 21/21.
+- A production key pair is reported to exist outside the repo; `kProductionPublicKeyHex`/`kProductionEndpoint` still empty.
 
 ## What it is
 Observer + signed tuning profiles layered beside the wallpaper engine. The engine never waits on it; with the setting off, offline, or with no profile, behaviour is the pre-existing hard-coded defaults.
@@ -99,8 +105,7 @@ Browser: `MainWindow::recordPerf` skips stage `apply` for video (no duplicate wi
 Startup preview (`completeStartup`) and user selection emit `loaded` only. Playlist rotation while a wallpaper is
 active reloads the shared player (`loaded`, origin `playlist`) with no new attach, so it yields no `applied`.
 
-## Baseline (before implementation, from `%TEMP%\Motiva.log`, 16 browser applies, image requests, apply start -> confirmed)
-median 1027 ms, mean 1102 ms, min 926, max 1870 (includes the fixed 700 ms verify wait).
+Baseline before implementation (16 browser image applies): median 1027 ms, includes the fixed 700 ms verify wait.
 
 ## Verification (2026-11-19, scratch build in `%TEMP%\mp\appb`, executed)
 Verified by running: apply via real `MotivaBrowserHost.exe` (native-messaging framing); 8 images (PNG/JPG/WebP/BMP,
@@ -125,14 +130,9 @@ NOT verified: playlist rotation live (code review + unit tests only), Settings t
 Gotcha: Motiva has no data/settings override; live runs must back up `HKCU\Software\Motiva`, the Run key and `%LOCALAPPDATA%\Motiva\Motiva` first. The HKCU Run entry already pointed at the scratch exe before this session.
 Tests 2026-11-20: PerfIntelligenceTests 25/25, VideoPlayerRainTests 16/16 (lifecycle via `VideoApplyTelemetry` with a fake sink; WallpaperManager wiring itself is not unit-tested, needs a desktop).
 
-Tests 2026-11-20 (executed, scratch build outside the repo): PerfIntelligenceTests 38/38, VideoPlayerRainTests 17/17. New: stale error, bounded pending,
-loaded/applied ordering x3, queue trim/ack/concurrent append/legacy migration, trial deferral/quit/verified/recovery. WallpaperManager/MainWindow
-wiring compiled syntax-only (g++ -fsyntax-only), not linked or run. Not covered: the 120 s timer itself in WallpaperManager (needs a desktop; not injectable).
-2026-11-20 (later): PerfIntelligenceTests 39/39 (scratch build `%TEMP%\vt_tests_build`). Added `sync_mockServerFailUploadKeepsRecordsQueued`: mock `--fail-upload`
-=> HTTP 500, summary "upload failed", record stays queued, mock records file never written, profile poll still activates v1.
-2026-11-21 fixes (from code audit): `ProfileSync` rate limits allow a slack (min(300 s, period/20)) so the 6 h timer tick is not skipped
-(cadence was ~12 h upload / ~30 h poll); failed downloads (no file) now record `download`/`download_failed` with no format/size;
-`VideoApplyTelemetry` skips the file stat on the apply path unless consent is on (or a test sink is injected).
+Tests 2026-11-20/21 (scratch builds): totals superseded by later sections; the 120 s timer in WallpaperManager is not tested
+(needs a desktop). 2026-11-21 audit fixes: `ProfileSync` rate limits allow slack (min(300 s, period/20)); failed downloads record
+`download_failed`; `VideoApplyTelemetry` stats the file on apply only with consent on (or a test sink).
 
 ## 2026-11-21 gap closure (executed: scratch test build in %TEMP%\mt_build, out/build incremental build OK)
 - `VideoPlayer`: errors delivered by QMediaPlayer signals go through `emitPlayerError`. `loadFile` posts a queued fence
