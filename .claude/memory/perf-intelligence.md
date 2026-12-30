@@ -9,7 +9,7 @@ Status: client side implemented and live-verified 2026-11-19 (scratch build, see
 - Re-verified at `d131396` (MSVC, Qt 6.12.1): full app build, PerfIntelligenceTests 103/103, server tests 21/21.
 - Key pair: private half outside the repo (`~/.motiva-keys/`, never read into the repo). Tests 103/103 with it compiled in
   (`ProfileSync::useLoopbackForTest` keeps mock tests on loopback). Live: app sync code uploaded 1 record, activated v1 (defaults, expires ~2027-01-29), then got unchanged (304).
-  NOT verified: full app GUI opt-in against the server, trial confirmation by a verified wallpaper. Owner plans to remove the live setup after verification.
+  Full app run 2026-12-30 (backup/restore): v1 activated, confirmed healthy after a verified apply. Owner: remove the live setup now.
 
 ## What it is
 Observer + signed tuning profiles layered beside the wallpaper engine. The engine never waits on it; with the setting off, offline, or with no profile, behaviour is the pre-existing hard-coded defaults.
