@@ -1,7 +1,7 @@
 # Telemetry server as a Cloudflare Worker (https://perf.roveuth.com)
 
 Same contract as `../perf-server` (`docs/telemetry-server-contract.md`). **Deployed 2026-12-30
-(steps 1-4 done, no profile published yet).** The signing private key never goes to Cloudflare or
+(steps 1-4 done, profile version 1 published, expires about 2027-01-29).** The signing private key never goes to Cloudflare or
 into the repository. Needs Node 22.13+, Wrangler 4.36+, and the `roveuth.com` zone in your Cloudflare account.
 
 Run in PowerShell from `scripts/tools/perf-worker`:
