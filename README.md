@@ -115,15 +115,14 @@ If attaching fails, the render window stays hidden rather than becoming a fake f
 
 ## Building
 
-Requires Qt 6 (Widgets, Multimedia, OpenGL, OpenGLWidgets, SQL), the MinGW toolchain bundled with your Qt install, CMake and Ninja.
+Requires Qt 6 (Widgets, Multimedia, OpenGL, OpenGLWidgets, SQL), the Visual Studio 2022 (or newer) C++ x64 tools, CMake and Ninja.
+On Windows the simplest way is `build-and-deploy.bat`; set `QT_ROOT` to the folder holding the Qt version folders.
+To build by hand, use an "x64 Native Tools Command Prompt":
 
 ```bash
-cmake -S . -B out/build -G Ninja -DCMAKE_PREFIX_PATH="<path-to-Qt>/6.x/mingw_64" -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B out/build -G Ninja -DCMAKE_PREFIX_PATH="<path-to-Qt>/6.x/msvc2022_64" -DCMAKE_BUILD_TYPE=Release
 cmake --build out/build
 ```
-
-> Use the MinGW that ships with Qt (e.g. `<Qt>/Tools/mingw1310_64`), not an unrelated MSYS2 install.
-> Mixed CRTs cause `__imp___argc` link errors.
 
 Installer (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
