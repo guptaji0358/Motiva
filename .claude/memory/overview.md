@@ -45,7 +45,7 @@ OneDrive build-lock caveat).
 - **Theme**: Dark/Light Aurora and Onyx, plus one app-wide Accent Color picker.
 - **Binary Rain**: procedural wallpaper (runtime behaviour unverified).
 - **Virtual Desktop Preview**: simulated desktop for previewing a wallpaper; never touches the real one.
-- **Performance intelligence**: opt-in, off by default; server live at perf.roveuth.com since 2026-12-30, no profile published
+- **Performance intelligence**: opt-in, off by default; no production backend or signing key
   ([[perf-intelligence]]).
 
 ## Current maturity (honest summary)

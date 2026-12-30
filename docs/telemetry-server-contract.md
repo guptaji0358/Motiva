@@ -2,7 +2,7 @@
 
 What a production server must do to work with the Motiva client, taken from the source
 (`scripts/src/ProfileSync.cpp`, `PerfProfile.cpp`, `ProfileStore.cpp`, `PerfProbe.cpp`).
-**Production: `https://perf.roveuth.com` (Cloudflare Worker, since 2026-12-30); profile version 1 published.** "Required" means the client depends on it;
+**No production server or signing key exists yet.** "Required" means the client depends on it;
 "Recommended" is advice the client does not enforce.
 
 ## 1. Transport

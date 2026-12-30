@@ -86,7 +86,7 @@ class PerfIntelligenceTests : public QObject {
         }
         ProfileStore store;
         store.init(fresh((QByteArray(name) + "-s").constData()), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl(QString("http://127.0.0.1:") + port), fresh((QByteArray(name) + "-st").constData()));
         QSignalSpy spy(&sync, &ProfileSync::finished);
         sync.syncNow(true);
@@ -133,9 +133,8 @@ private slots:
     void cfg_productionGateNeedsRealKeyAndHttps() {
         const QByteArray real(128, 'a');
         const QByteArray dev(perf::kPlaceholderPublicKeyHex);
-        QVERIFY(perf::kProductionKeyConfigured);
-        QCOMPARE(perf::activePublicKey(), QByteArray::fromHex(perf::kProductionPublicKeyHex));
-        QCOMPARE(QString::fromLatin1(perf::kProductionEndpoint), QStringLiteral("https://perf.roveuth.com"));
+        QVERIFY(!perf::kProductionKeyConfigured);
+        QCOMPARE(perf::activePublicKey(), perf::placeholderPublicKey());
         QVERIFY(perf::validProductionConfig(real.constData(), "https://perf.example.com"));
         QVERIFY(!perf::validProductionConfig("", ""));
         QVERIFY(!perf::validProductionConfig(dev.constData(), "https://perf.example.com"));
@@ -165,7 +164,7 @@ private slots:
         p.setConsent(true);
         ProfileStore store;
         store.init(fresh("cfg-e-s"), QByteArray(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl(), fresh("cfg-e-st"));
         sync.syncNow(true);
         QVERIFY(!sync.busy());
@@ -236,7 +235,7 @@ private slots:
         p.setConsent(true);
         ProfileStore store;
         store.init(fresh("big2-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl("http://127.0.0.1:18776/"), fresh("big2-st"));
         QSignalSpy spy(&sync, &ProfileSync::finished);
         sync.syncNow(true);
@@ -267,7 +266,7 @@ private slots:
         queueOne(p, "redir");
         ProfileStore store;
         store.init(fresh("redir-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl("http://127.0.0.1:18770"), fresh("redir-st"));
         QSignalSpy spy(&sync, &ProfileSync::finished);
         sync.syncNow(true);
@@ -294,7 +293,7 @@ private slots:
         queueOne(p, "track");
         ProfileStore store;
         store.init(fresh("track-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl("http://127.0.0.1:18774"), fresh("track-st"));
         QSignalSpy spy(&sync, &ProfileSync::finished);
         sync.syncNow(true);
@@ -326,7 +325,7 @@ private slots:
         p.setConsent(true);
         ProfileStore store;
         store.init(fresh("big-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl("http://127.0.0.1:18775"), fresh("big-st"));
         QSignalSpy spy(&sync, &ProfileSync::finished);
         sync.syncNow(true);
@@ -896,7 +895,7 @@ private slots:
         p.setConsent(true);
         ProfileStore store;
         store.init(fresh("sync-off-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl("http://127.0.0.1:1"), fresh("sync-off-st")); // nothing listens
         sync.setTimeoutMs(2000);
         QSignalSpy spy(&sync, &ProfileSync::finished);
@@ -914,7 +913,7 @@ private slots:
         p.init(fresh("sync-g"), "1.0");
         ProfileStore store;
         store.init(fresh("sync-g-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl("http://127.0.0.1:1"), fresh("sync-g-st"));
         QSignalSpy spy(&sync, &ProfileSync::finished);
         p.setConsent(false);
@@ -953,7 +952,7 @@ private slots:
 
         ProfileStore store;
         store.init(fresh("sync-ok-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl("http://127.0.0.1:18765"), fresh("sync-ok-st"));
         QSignalSpy spy(&sync, &ProfileSync::finished);
         sync.syncNow(true);
@@ -998,7 +997,7 @@ private slots:
         QCOMPARE(p.pendingCount(), 1);
         ProfileStore store;
         store.init(fresh("sync-fu-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl("http://127.0.0.1:18767"), fresh("sync-fu-st"));
         QSignalSpy spy(&sync, &ProfileSync::finished);
         sync.syncNow(true);
@@ -1023,7 +1022,7 @@ private slots:
         p.setConsent(true);
         ProfileStore store;
         store.init(fresh("sync-bad-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         sync.configure(QUrl("http://127.0.0.1:18766"), fresh("sync-bad-st"));
         QSignalSpy spy(&sync, &ProfileSync::finished);
         sync.syncNow(true);
@@ -1185,7 +1184,7 @@ private slots:
         PerfProbe& p = PerfProbe::instance();
         p.init(fresh("cad"), "1.0"); p.setConsent(true);
         ProfileStore store; store.init(fresh("cad-s"), perf::placeholderPublicKey(), {});
-        ProfileSync sync(&store, &p); sync.useLoopbackForTest();
+        ProfileSync sync(&store, &p);
         qint64 clk = 1800000000;
         sync.setClock([&clk] { return clk; });
         sync.configure(QUrl("http://127.0.0.1:18768"), fresh("cad-st"));

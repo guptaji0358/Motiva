@@ -1,15 +1,15 @@
 ﻿# Performance intelligence (opt-in, additive)
-Status: client side implemented and live-verified 2026-11-19 (scratch build, see "Verification" below). Since 2026-12-30 the production key and `https://perf.roveuth.com` are compiled in (server live; profile v1 published).
+Status: client side implemented and live-verified 2026-11-19 (scratch build, see "Verification" below).
+NOT production-ready: no production backend is deployed and no production key is compiled in (see below).
 
 ## 2026-12-30 deploy kit and recheck
-- Owner chose a Cloudflare Worker at `https://perf.roveuth.com` (`scripts/tools/perf-worker/`, D1; `node --test` 8/8 and
-  `wrangler dev` local OK). DEPLOYED 2026-12-30: POST 204 + row stored, GET profile 404 (none published). Python server + `deploy/` remain the alternative.
-  `scripts/tools/perf-server/deploy/` (systemd unit, nginx site, `DEPLOY.md`): loopback GET 200 / POST 204 with its sample
-  record; NOT tested on Linux. Privacy draft: retention 90 days, consent basis (proposed); owner facts still open.
+- 2026-12-30 live check, then removed at the owner's request: a Cloudflare Worker version ran at perf.roveuth.com with the
+  production key compiled in; the full app activated signed profile v1 and confirmed it after a verified apply. Worker, D1
+  database, DNS name, app URL/key and Worker code were then removed (code: git history, commits `f38b2f7`..`287d199`).
+  `kProductionPublicKeyHex`/`kProductionEndpoint` are empty again. Private key stays outside the repo.
+- `scripts/tools/perf-server/deploy/` (systemd unit, nginx site, `DEPLOY.md`): loopback checked, NOT tested on Linux.
+  Privacy draft: retention 90 days, consent basis (proposed); owner facts still open.
 - Re-verified at `d131396` (MSVC, Qt 6.12.1): full app build, PerfIntelligenceTests 103/103, server tests 21/21.
-- Key pair: private half outside the repo (`~/.motiva-keys/`, never read into the repo). Tests 103/103 with it compiled in
-  (`ProfileSync::useLoopbackForTest` keeps mock tests on loopback). Live: app sync code uploaded 1 record, activated v1 (defaults, expires ~2027-01-29), then got unchanged (304).
-  Full app run 2026-12-30 (backup/restore): v1 activated, confirmed healthy after a verified apply. Owner: remove the live setup now.
 
 ## What it is
 Observer + signed tuning profiles layered beside the wallpaper engine. The engine never waits on it; with the setting off, offline, or with no profile, behaviour is the pre-existing hard-coded defaults.
@@ -63,11 +63,11 @@ Observer + signed tuning profiles layered beside the wallpaper engine. The engin
 hour-rounded time, kind, allowlisted extension, size bucket, resolution bucket, codec/fps/origin (video),
 stage (download/apply/loaded/applied/failed/cancelled), ms, ok, `<stage>_failed`, profile version, gpu vendor, RAM GB, OS version, app version.
 Never: URL, filename, path, content, user/machine name, install ID.
+
 ## Known limits
 - Video codec/resolution/fps: collected passively via `VideoPlayer::videoMetadataAvailable` -> WallpaperManager -> `PerfProbe` (stage `loaded`, see "Video event model"). No CPU/GPU or buffering metrics. Server-side aggregation/canary is out of repo.
 - Only the three parameters above are tunable; no new processing strategies.
 - `attachRetryMs`/`verifyWaitMs` apply to the next attach; the in-flight one keeps its value.
-
 ## Video event model (implemented 2026-11-20; unit-tested, NOT yet live-verified - see Verification below)
 Four stages, all via `PerfProbe` (consent-gated, async). `meta` is legacy (accepted by the sanitiser, no longer emitted).
 - `loaded`: video decoded far enough to read metadata. Fields: codec/fps/res buckets, `origin`

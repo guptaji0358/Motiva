@@ -11,8 +11,6 @@ Implements `docs/telemetry-server-contract.md`. **Nothing is deployed, and no pr
 | `test_*.py` | `python -m unittest -v` from this folder (tests need `cryptography`) |
 | `deploy/` | systemd unit, nginx site and step-by-step `DEPLOY.md` (not yet tested on Linux) |
 
-A Cloudflare Worker version of the same API is in `../perf-worker/`.
-
 The server needs Python 3.9+ and nothing else. Copy `server.py`, `storage.py` and `validation.py`.
 The server never needs the profile signing key; do not put that key on the server.
 
