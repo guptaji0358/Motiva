@@ -236,6 +236,7 @@ endif()
 # placement on multiple monitors with different scale factors is correct.
 if(MSVC)
     target_link_options(Motiva PRIVATE "/MANIFESTUAC:level='asInvoker' uiAccess='false'")
+    target_sources(Motiva PRIVATE scripts/resources/app.manifest)
 endif()
 
 # --- Explorer helper DLL (v2.1: folder "Motiva" menu only for folders that
