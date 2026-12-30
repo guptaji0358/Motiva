@@ -1,11 +1,11 @@
 {
   "schema_version": "2.0.0",
   "project_name": "Motiva",
-  "history_mode": "latest",
+  "history_mode": "latest_only",
   "reviews": [
     {
-      "review_id": "rev-20261229-230000",
-      "reviewed_at": "2026-12-29T23:00:00+05:30",
+      "review_id": "rev-20261230-210000",
+      "reviewed_at": "2026-12-30T21:00:00+05:30",
       "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.",
       "calculation_method": "equal",
       "statistics": {
@@ -15,14 +15,7 @@
         "needs_verification_count": 2,
         "verified_completion_pct": 61.3
       },
-      "status_changes": [
-        {
-          "task_id": "TASK-031",
-          "from_status": null,
-          "to_status": "remaining",
-          "reason": "New: toolchain moved to MSVC."
-        }
-      ]
+      "status_changes": []
     }
   ]
 }

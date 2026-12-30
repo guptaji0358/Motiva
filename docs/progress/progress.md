@@ -1,7 +1,7 @@
 # Motiva — Project Progress
 
-- **Review ID:** `rev-20261229-230000`
-- **Reviewed At:** `2026-12-29T23:00:00+05:30`
+- **Review ID:** `rev-20261230-210000`
+- **Reviewed At:** `2026-12-30T21:00:00+05:30`
 - **Scope:** Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.
 - **Dashboard:** [progress.html](./progress.html)
 
@@ -53,15 +53,15 @@
 
 - [ ] **TASK-027: D1 Physical multi-monitor validation (S01-S10)** — Run 10-scenario multi-monitor occlusion and sync validation harness (mm_validate.py) with a second physical display (R1).
 - [ ] **TASK-028: D2 Independent-machine test of shipped build** — Test portable benchmark bundle and fresh MotivaSetup.exe installer on a second Windows PC (R2) with a different GPU vendor.
-- [ ] **TASK-030: Branch integration** — Merge into main: feat/occlusion-shuffle-native (58 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead).
+- [ ] **TASK-030: Branch integration** — Merge into main: feat/occlusion-shuffle-native (69 ahead, 23 behind origin/main), plus the smaller fix, website and release branches (counts for those not rechecked).
 
 ### Build toolchain
 
-- [ ] **TASK-031: Finish the MSVC build migration** — Add Qt Multimedia to the MSVC kit, link and deploy Motiva with MSVC, run the remaining tests, and convert the LIAS build automations from MinGW.
+- [ ] **TASK-031: Finish the MSVC build migration** — Convert the LIAS build automations from MinGW to MSVC, run build-and-deploy.bat end to end, and run the three desktop-only test programs.
 
 ## Needs Verification
 
-- [ ] **Blocked: TASK-006: Performance intelligence & opt-in telemetry pipeline** — Still blocked on owner infrastructure: kProductionPublicKeyHex and kProductionEndpoint are empty (scripts/include/PerfProfile.h), so sync accepts only loopback endpoints. Client-side hardening committed in 1df9fd0; PerfIntelligenceTests 100 passed, 0 failed on 2026-12-29. Live loopback run of the real app on 2026-12-29 passed (upload, signed profile activated and confirmed, conditional re-fetch). Not tried against a real server. Supply a production ECDSA P-256 public key and https endpoint (private key kept outside the repo) and server-side privacy terms, then run a live end-to-end check.
+- [ ] **Blocked: TASK-006: Performance intelligence & opt-in telemetry pipeline** — Blocked on owner hosting: no production https endpoint. A production key pair exists outside the repository but is not compiled in. Loopback check of the real app passed on 2026-12-30; no real server was tried. Host the reference server, set the https URL and public key together, fill in the privacy draft placeholders, then run a live check against that server.
 - [ ] **Partially verified: TASK-011: Cloud storage read-only browsing via rclone** — Evidence (2026-12-28): Google Drive sign-in, folder listing and small download work. OneDrive and Dropbox are not verified. Google grants full Drive scope instead of the read-only scope requested; cause not found. Client secrets pasted in chat must be rotated.
 - [x] **Verified: TASK-016: M02 Desktop ShellWorker check at 100% DPI & multi-monitor** — Run flagged Motiva build with workspace/enabled=true at 100% DPI and on a multi-monitor setup. Evidence (2026-12-27, scratch run 22:39:19): `[Workspace] ShellWorker started (read-only)` logged at 100% scale with two monitors. Motiva must be started again manually.
 - [x] **Verified: TASK-029: Real-desktop GUI & occlusion unit suites (VdWindowTests, OcclusionTests)** — Execute VdWindowTests.exe and OcclusionTests.exe in an interactive Windows desktop session. Evidence (2026-12-27, Qt 6.12.1 mingw runtime, no offscreen): VdWindowTests 5 passed, 0 failed, 0 skipped; OcclusionTests 11 passed, 0 failed, 0 skipped.
@@ -78,19 +78,17 @@
 
 ## Branch Breakdown
 
-- **`feat/occlusion-shuffle-native`** (local, `33a6ab5`): 19/31 completed (61.3%), 2 needs verification, 10 remaining
+- **`feat/occlusion-shuffle-native`** (local, `5b261f2`): 19/31 completed (61.3%), 2 needs verification, 10 remaining
 - **`origin/main`** (remote, `9adafa3`): 1/2 completed (50.0%), 0 needs verification, 1 remaining
 - **`main`** (local, `9adafa3`): 0/1 completed (0.0%), 0 needs verification, 1 remaining
 - **`fix/cache-shell-website-polish`** (local, `49f1ef9`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 - **`integrate/restore-website-svgs`** (local, `c49dd93`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 - **`Claude/m06-t07-release-41304c`** (local, `7a6c1e3`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 
-## This review (2026-12-29)
+## This review (2026-12-30)
 
-- Targeted update after the toolchain moved to MSVC; other tasks were not re-inspected.
+- Targeted update for TASK-006, TASK-030 and TASK-031; other tasks were not re-inspected.
 - Dashboard choices reused: detailed, equal weighting, latest review only.
-- Built with cl 19.52 and Qt 6.12.0 msvc2022_64 earlier on 2026-12-29: 31 test programs, 605 passed, 0 failed. Explorer menu DLL, browser helper and launcher link.
-- The Motiva app has not been linked or deployed with MSVC: the Qt kit on E: has no Qt Multimedia.
-- Tests needing Qt Multimedia were not built with MSVC. Completed tasks rest on earlier MinGW builds and runs.
-- LIAS build automations still expect MinGW.
-- Multi-monitor, second-PC, live cloud sign-in and desktop icon-write tests were not executed.
+- No production server was tried.
+- OcclusionTests, VdWindowTests and GlDropdownTests were not run.
+- build-and-deploy.bat was not run end to end; MinGW was not built.
