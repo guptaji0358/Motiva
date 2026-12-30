@@ -41,6 +41,7 @@ public:
 
     void configure(const QUrl& endpoint, const QString& stateDir);
     void setTimeoutMs(int ms) { m_timeoutMs = ms; }
+    void useLoopbackForTest() { m_production = false; } // accept only loopback, as an unconfigured build does
     bool endpointAllowed(const QUrl& u) const;
     // The policy behind endpointAllowed, with the build's production settings as parameters.
     static bool endpointAllowedFor(const QUrl& u, bool production, const QString& productionUrl);
@@ -76,5 +77,6 @@ private:
     int m_pollSecs = kPollPeriodSecs;
     int m_timeoutMs = 15000;
     bool m_busy = false;
+    bool m_production; // from perf::kProductionKeyConfigured
     QString m_summary;
 };

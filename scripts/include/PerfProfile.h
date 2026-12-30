@@ -75,8 +75,10 @@ inline constexpr char kPlaceholderPublicKeyHex[] =
 
 // PRODUCTION CONFIGURATION (owner supplies both, or neither). Public key: 128 hex characters (x||y) of the
 // production P-256 key; the private key never goes into the repository. Endpoint: https base URL of the service.
-inline constexpr char kProductionPublicKeyHex[] = "";
-inline constexpr char kProductionEndpoint[] = "";
+inline constexpr char kProductionPublicKeyHex[] =
+    "04beb8e9dd517dd17e4255c375f57382da8a031749e0a4c5eaf0b0bdc4b0514e"
+    "c9510861c74371a509c8afc28794d486b2a09d172a6473a5a56fbf35f72fa6cb";
+inline constexpr char kProductionEndpoint[] = "https://perf.roveuth.com";
 
 constexpr bool validProductionConfig(const char* keyHex, const char* endpoint) {
     int n = 0;

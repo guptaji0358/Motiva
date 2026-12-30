@@ -15,7 +15,7 @@
 #include <QSaveFile>
 
 ProfileSync::ProfileSync(ProfileStore* store, PerfProbe* probe, QObject* parent)
-    : QObject(parent), m_store(store), m_probe(probe) {
+    : QObject(parent), m_store(store), m_probe(probe), m_production(perf::kProductionKeyConfigured) {
     connect(m_probe, &PerfProbe::consentChanged, this, [this](bool optedIn) {
         if (!optedIn && m_reply) {
             m_reply->abort(); // emits finished, whose handler sees the withdrawn consent and stops
@@ -30,7 +30,7 @@ void ProfileSync::configure(const QUrl& endpoint, const QString& stateDir) {
 }
 
 bool ProfileSync::endpointAllowed(const QUrl& u) const {
-    return endpointAllowedFor(u, perf::kProductionKeyConfigured, QString::fromLatin1(perf::kProductionEndpoint));
+    return endpointAllowedFor(u, m_production, QString::fromLatin1(perf::kProductionEndpoint));
 }
 
 QUrl ProfileSync::resolveEndpoint(const QString& devOverride, bool production, const QString& productionUrl) {
