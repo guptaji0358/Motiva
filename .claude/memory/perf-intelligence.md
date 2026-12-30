@@ -1,6 +1,5 @@
 ﻿# Performance intelligence (opt-in, additive)
-Status: client side implemented and live-verified 2026-11-19 (scratch build, see "Verification" below).
-NOT production-ready: no production backend is deployed and no production key is compiled in (see below).
+Status: client side implemented and live-verified 2026-11-19 (scratch build, see "Verification" below). Since 2026-12-30 the production key and `https://perf.roveuth.com` are compiled in (server live, no profile published).
 
 ## 2026-12-30 deploy kit and recheck
 - Owner chose a Cloudflare Worker at `https://perf.roveuth.com` (`scripts/tools/perf-worker/`, D1; `node --test` 8/8 and
@@ -8,7 +7,9 @@ NOT production-ready: no production backend is deployed and no production key is
   `scripts/tools/perf-server/deploy/` (systemd unit, nginx site, `DEPLOY.md`): loopback GET 200 / POST 204 with its sample
   record; NOT tested on Linux. Privacy draft: retention 90 days, consent basis (proposed); owner facts still open.
 - Re-verified at `d131396` (MSVC, Qt 6.12.1): full app build, PerfIntelligenceTests 103/103, server tests 21/21.
-- A production key pair is reported to exist outside the repo; `kProductionPublicKeyHex`/`kProductionEndpoint` still empty.
+- Key pair: private half outside the repo (`~/.motiva-keys/`, never read into the repo). Tests 103/103 with it compiled in
+  (`ProfileSync::useLoopbackForTest` keeps mock tests on loopback). Live: app sync code uploaded 1 record; profile 404.
+  NOT verified: full app GUI opt-in against the server, live signed-profile activation.
 
 ## What it is
 Observer + signed tuning profiles layered beside the wallpaper engine. The engine never waits on it; with the setting off, offline, or with no profile, behaviour is the pre-existing hard-coded defaults.
@@ -174,7 +175,6 @@ Tests 2026-11-20/21 (scratch builds): totals superseded by later sections; the 1
 - Review fix: after a failed rollback `m_rollbackPending` blocks `confirmHealthy`/`noteCleanExit` from ending the trial; they retry the
   restore of active.json instead (`finishPendingRestore`). A stale previous.json that cannot be removed fails install (`StoreFailed`).
 - Tests: PerfIntelligenceTests 77/77 (f3_*, f4_*, f6_*), VideoPlayerRainTests 22/22. Full app builds (scratch dir, 70 targets).
-
 ## 2026-11-23 round 2: operation-scoped F6, F4 ordering, F3 decision (verified: scratch builds + tests; no live run)
 - Operation-scoped F6 (`AttachProfileEvidence.h`, Core header-only): `WallpaperManager` calls `beginOperation(ProfileStore::generation())`
   at the START of an apply (`setWallpaper`, after `loadFile` succeeds), Explorer-restart recovery, IPC `recoverOrActivate`, and
