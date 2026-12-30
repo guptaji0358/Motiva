@@ -70,11 +70,12 @@ Delete or keep only what is true for the deployed server.
 
 To find slow or failing steps and to tune three timing settings: how long Motiva waits to check a wallpaper,
 how often it retries, and the download time limit. We do not use it for advertising.
-Legal basis: [OWNER: legal basis, for example consent].
+Legal basis (proposed, to be confirmed by a qualified person): your consent, given by turning the option on. You
+can withdraw it at any time by turning the option off.
 
 ## Storage, location and sharing
 
-- Statistics records are kept for [OWNER: retention period], then deleted or aggregated.
+- Statistics records are kept for 90 days, counted from the day the server receives them, then deleted.
 - Hosting region and any international transfers: [OWNER: hosting region and transfer safeguard].
 - Access is limited to [OWNER: who]. We do not sell the data.
 
@@ -89,7 +90,8 @@ Legal basis: [OWNER: legal basis, for example consent].
   show, correct or delete them individually.
 - Rights you may have under local law, and how to complain: [OWNER: rights and supervisory authority].
 - Children: [OWNER: age position].
-- Changes to these terms: [OWNER: how users are told, and whether consent is asked again].
+- Changes to these terms (proposed, to be confirmed): if a change adds data or a new purpose, we ask for your consent
+  again before it applies to you. [OWNER: how users are told].
 
 ---
 
@@ -108,5 +110,9 @@ Open points:
 3. No link to privacy terms is shown next to the option.
 4. No cleanup step was found that removes the `perf-intel` folder on opt-out or factory reset; it can keep the
    downloaded settings file (unused while off) and sync timestamps.
+5. The 90 days is the reference server's default (`--retention-days 90`, whole day files, purged at start and
+   hourly). The deployed server must use the same value, and any backup of its data folder must expire too.
+6. The app stores consent as a single on/off value with no terms version, so it cannot ask again by itself. A release
+   that adds data or a purpose must reset the option or add that prompt, or the proposed wording on changes must go.
 
 Consider asking users again for consent if the wording changes.
