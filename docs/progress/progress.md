@@ -1,7 +1,7 @@
 # Motiva — Project Progress
 
-- **Review ID:** `rev-20261230-223000`
-- **Reviewed At:** `2026-12-30T21:00:00+05:30`
+- **Review ID:** `rev-20261230-235735`
+- **Reviewed At:** `2026-12-30T23:57:35+05:30`
 - **Scope:** Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.
 - **Dashboard:** [progress.html](./progress.html)
 
@@ -10,8 +10,8 @@
 | Metric | Value |
 | :--- | :--- |
 | **Total Tasks** | 31 |
-| **Completed (Verified)** | 20 (64.5%) |
-| **Needs Verification** | 2 (6.5%) |
+| **Completed (Verified)** | 21 (67.7%) |
+| **Needs Verification** | 1 (3.2%) |
 | **Remaining** | 9 (29.0%) |
 | **Calculation Method** | `equal` |
 
@@ -22,6 +22,7 @@
 - [x] **TASK-003: Virtual Desktop preview & multi-display surface model** — VdDesktopTests.exe exited 0 in an earlier review (VdWindowTests.exe compiled cleanly; skipped offscreen). (`scripts/src/VirtualDesktopWindow.cpp`; `scripts/tests/VdDesktopTests.cpp`)
 - [x] **TASK-004: Desktop occlusion monitor & pause/resume policy** — OcclusionTests.exe compiled cleanly in an earlier review; single-monitor validation documented in readiness reports. (`scripts/src/OcclusionMonitor.cpp`; `INCOMPLETE-TESTS-BY-BUDGET.md`)
 - [x] **TASK-005: GL-drawn UI toolkit, themes, & settings dialogs** — GlDropdownTests.exe exited 0 in an earlier review; dropdown popup fix committed at 008d325. (`scripts/src/GlUi.cpp`; `scripts/tests/GlDropdownTests.cpp`)
+- [x] **TASK-006: Performance intelligence & opt-in telemetry pipeline** — Verified live on 2026-12-30: the full app activated signed profile v1 from a Cloudflare Worker and confirmed it after a wallpaper apply. The live setup, production URL and key were then removed at the owner's request, so the shipped build does not sync.
 - [x] **TASK-007: SQLite playlist library, categories, shuffle rotation & Flow** — PlaylistShuffleTests.exe exited 0 in an earlier review. (`scripts/src/PlaylistLibrary.cpp`; `scripts/tests/PlaylistShuffleTests.cpp`)
 - [x] **TASK-008: Local media backup, SHA-256 verification & media recovery** — BackupHashTests.exe exited 0 in an earlier review. (`scripts/src/LocalBackupProvider.cpp`; `scripts/tests/BackupHashTests.cpp`)
 - [x] **TASK-009: Windows Explorer IExplorerCommand shell menu** — Implemented in MotivaShell.cpp and wired in CMakeLists.txt (additional polish on fix/cache-shell-website-polish). (`scripts/shell/MotivaShell.cpp`; `CMakeLists.txt`)
@@ -61,7 +62,6 @@
 
 ## Needs Verification
 
-- [ ] **Blocked: TASK-006: Performance intelligence & opt-in telemetry pipeline** — Blocked on owner hosting: no production https endpoint. A production key pair exists outside the repository but is not compiled in. Loopback check of the real app passed on 2026-12-30; no real server was tried. Host the reference server, set the https URL and public key together, fill in the privacy draft placeholders, then run a live check against that server.
 - [ ] **Partially verified: TASK-011: Cloud storage read-only browsing via rclone** — Evidence (2026-12-28): Google Drive sign-in, folder listing and small download work. OneDrive and Dropbox are not verified. Google grants full Drive scope instead of the read-only scope requested; cause not found. Client secrets pasted in chat must be rotated.
 - [x] **Verified: TASK-016: M02 Desktop ShellWorker check at 100% DPI & multi-monitor** — Run flagged Motiva build with workspace/enabled=true at 100% DPI and on a multi-monitor setup. Evidence (2026-12-27, scratch run 22:39:19): `[Workspace] ShellWorker started (read-only)` logged at 100% scale with two monitors. Motiva must be started again manually.
 - [x] **Verified: TASK-029: Real-desktop GUI & occlusion unit suites (VdWindowTests, OcclusionTests)** — Execute VdWindowTests.exe and OcclusionTests.exe in an interactive Windows desktop session. Evidence (2026-12-27, Qt 6.12.1 mingw runtime, no offscreen): VdWindowTests 5 passed, 0 failed, 0 skipped; OcclusionTests 11 passed, 0 failed, 0 skipped.
@@ -78,7 +78,7 @@
 
 ## Branch Breakdown
 
-- **`feat/occlusion-shuffle-native`** (local, `067096b`): 20/31 completed (64.5%), 2 needs verification, 9 remaining
+- **`feat/occlusion-shuffle-native`** (local, `273f52a`): 21/31 completed (67.7%), 1 needs verification, 9 remaining
 - **`origin/main`** (remote, `9adafa3`): 1/2 completed (50.0%), 0 needs verification, 1 remaining
 - **`main`** (local, `9adafa3`): 0/1 completed (0.0%), 0 needs verification, 1 remaining
 - **`fix/cache-shell-website-polish`** (local, `49f1ef9`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
@@ -87,7 +87,5 @@
 
 ## This review (2026-12-30)
 
-- Targeted update: branch state and commits since the last review; no application code changed since then.
-- Dashboard choices reused: detailed, equal weighting, latest review only.
-- MinGW was not built.
-- Only TASK-030 was re-inspected; unmerged branches outside those it names were counted, not reviewed.
+- Targeted update: only TASK-006 was changed, from the live verification of 2026-12-30.
+- No other task was re-inspected.

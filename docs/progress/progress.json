@@ -6,43 +6,41 @@
     "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches."
   },
   "review": {
-    "review_id": "rev-20261230-223000",
-    "reviewed_at": "2026-12-30T22:30:00+05:30",
+    "review_id": "rev-20261230-235735",
+    "reviewed_at": "2026-12-30T23:57:35+05:30",
     "history_mode": "latest_only",
     "dashboard_complexity": "detailed",
     "theme": "auto",
     "interaction_mode": "asking_window",
     "assumptions": [
-      "Targeted update: branch state and commits since the last review; no application code changed since then.",
-      "Dashboard choices reused: detailed, equal weighting, latest review only."
+      "Targeted update: only TASK-006 was changed, from the live verification of 2026-12-30."
     ],
     "limitations": [
-      "MinGW was not built.",
-      "Only TASK-030 was re-inspected; unmerged branches outside those it names were counted, not reviewed."
+      "No other task was re-inspected."
     ]
   },
   "calculation": {
     "method": "equal",
-    "verified_completion_pct": 64.5,
+    "verified_completion_pct": 67.7,
     "estimated_progress_pct": null,
-    "needs_verification_pct": 6.5,
+    "needs_verification_pct": 3.2,
     "remaining_pct": 29.0,
     "weights_source": "none",
     "notes": "Equal task weighting: each task contributes 1 / total_tasks. Needs-verification tasks are never counted as verified completion."
   },
   "statistics": {
     "total_tasks": 31,
-    "completed_count": 20,
+    "completed_count": 21,
     "remaining_count": 9,
-    "needs_verification_count": 2,
+    "needs_verification_count": 1,
     "categories": [
       {
         "name": "Core App & Wallpaper Engine",
         "total": 6,
-        "completed": 5,
+        "completed": 6,
         "remaining": 0,
-        "needs_verification": 1,
-        "verified_completion_pct": 83.3
+        "needs_verification": 0,
+        "verified_completion_pct": 100.0
       },
       {
         "name": "Playlists, Library & Media Tools",
@@ -264,7 +262,7 @@
       "id": "TASK-006",
       "title": "Performance intelligence & opt-in telemetry pipeline",
       "description": "PerfProfile, ProfileStore, PerfProbe, and ProfileSync for signed performance profiles and opt-in anonymous telemetry.",
-      "status": "needs_verification",
+      "status": "completed",
       "category": "Core App & Wallpaper Engine",
       "branch": "feat/occlusion-shuffle-native",
       "weight": null,
@@ -272,7 +270,7 @@
         {
           "type": "code",
           "location": "scripts/include/PerfProfile.h",
-          "detail": "Production key and https URL still empty"
+          "detail": "Production key and URL empty again (273f52a)"
         },
         {
           "type": "code",
@@ -282,28 +280,28 @@
         {
           "type": "code",
           "location": "scripts/tools/perf-server",
-          "detail": "Reference server, not deployed (93f9eee); 21 tests passed on 2026-12-30"
+          "detail": "Reference server and Linux deploy kit; 21 tests passed on 2026-12-30"
         },
         {
           "type": "test",
           "location": "scripts/tests/PerfIntelligenceTests.cpp",
-          "detail": "103 passed, 0 failed on 2026-12-30 (MSVC, Qt 6.12.1)"
+          "detail": "103 passed, 0 failed after the removal (MSVC, Qt 6.12.1)"
         },
         {
           "type": "runtime",
-          "location": "live loopback run",
-          "detail": "Real app and reference server: 100 records uploaded, profile v1 activated and confirmed; opted out, 0 new records"
+          "location": "live full-app run",
+          "detail": "Profile v1 activated (trial), then confirmed healthy after a verified apply; settings restored"
         }
       ],
       "verification": {
-        "verified": false,
-        "method": "blocked",
-        "detail": "Blocked on owner hosting: no production https endpoint. A production key pair exists outside the repository but is not compiled in. Loopback check of the real app passed on 2026-12-30; no real server was tried.",
-        "what_needs_checking": "Host the reference server, set the https URL and public key together, fill in the privacy draft placeholders, then run a live check against that server."
+        "verified": true,
+        "method": "runtime",
+        "detail": "Verified live on 2026-12-30: the full app activated signed profile v1 from a Cloudflare Worker and confirmed it after a wallpaper apply. The live setup, production URL and key were then removed at the owner's request, so the shipped build does not sync.",
+        "what_needs_checking": "Nothing for this task. Before any release with live telemetry: host a server again, compile in the URL and key, and fill the privacy draft placeholders."
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261230-210000"
+      "last_updated_review_id": "rev-20261230-235735"
     },
     {
       "id": "TASK-007",
@@ -1084,15 +1082,15 @@
     {
       "name": "feat/occlusion-shuffle-native",
       "ref_type": "local",
-      "commit_sha": "067096b",
+      "commit_sha": "273f52a",
       "is_default": false,
       "synced_refs": [],
       "statistics": {
         "total_tasks": 31,
-        "completed_count": 20,
+        "completed_count": 21,
         "remaining_count": 9,
-        "needs_verification_count": 2,
-        "verified_completion_pct": 64.5
+        "needs_verification_count": 1,
+        "verified_completion_pct": 67.7
       },
       "tasks": [
         {
@@ -1264,7 +1262,7 @@
           "id": "TASK-006",
           "title": "Performance intelligence & opt-in telemetry pipeline",
           "description": "PerfProfile, ProfileStore, PerfProbe, and ProfileSync for signed performance profiles and opt-in anonymous telemetry.",
-          "status": "needs_verification",
+          "status": "completed",
           "category": "Core App & Wallpaper Engine",
           "branch": "feat/occlusion-shuffle-native",
           "weight": null,
@@ -1272,7 +1270,7 @@
             {
               "type": "code",
               "location": "scripts/include/PerfProfile.h",
-              "detail": "Production key and https URL still empty"
+              "detail": "Production key and URL empty again (273f52a)"
             },
             {
               "type": "code",
@@ -1282,28 +1280,28 @@
             {
               "type": "code",
               "location": "scripts/tools/perf-server",
-              "detail": "Reference server, not deployed (93f9eee); 21 tests passed on 2026-12-30"
+              "detail": "Reference server and Linux deploy kit; 21 tests passed on 2026-12-30"
             },
             {
               "type": "test",
               "location": "scripts/tests/PerfIntelligenceTests.cpp",
-              "detail": "103 passed, 0 failed on 2026-12-30 (MSVC, Qt 6.12.1)"
+              "detail": "103 passed, 0 failed after the removal (MSVC, Qt 6.12.1)"
             },
             {
               "type": "runtime",
-              "location": "live loopback run",
-              "detail": "Real app and reference server: 100 records uploaded, profile v1 activated and confirmed; opted out, 0 new records"
+              "location": "live full-app run",
+              "detail": "Profile v1 activated (trial), then confirmed healthy after a verified apply; settings restored"
             }
           ],
           "verification": {
-            "verified": false,
-            "method": "blocked",
-            "detail": "Blocked on owner hosting: no production https endpoint. A production key pair exists outside the repository but is not compiled in. Loopback check of the real app passed on 2026-12-30; no real server was tried.",
-            "what_needs_checking": "Host the reference server, set the https URL and public key together, fill in the privacy draft placeholders, then run a live check against that server."
+            "verified": true,
+            "method": "runtime",
+            "detail": "Verified live on 2026-12-30: the full app activated signed profile v1 from a Cloudflare Worker and confirmed it after a wallpaper apply. The live setup, production URL and key were then removed at the owner's request, so the shipped build does not sync.",
+            "what_needs_checking": "Nothing for this task. Before any release with live telemetry: host a server again, compile in the URL and key, and fill the privacy draft placeholders."
           },
           "dependencies": [],
           "first_seen_review_id": "rev-20261227-204500",
-          "last_updated_review_id": "rev-20261230-210000"
+          "last_updated_review_id": "rev-20261230-235735"
         },
         {
           "id": "TASK-007",
