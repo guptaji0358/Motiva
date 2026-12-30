@@ -9,6 +9,10 @@ project(MotivaTests LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+# Same as the root CMakeLists: windows.h's min/max macros break std::min/std::max under MSVC.
+if(MSVC)
+    add_compile_definitions(NOMINMAX)
+endif()
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Test)
 
 qt_add_executable(BinaryRainTests

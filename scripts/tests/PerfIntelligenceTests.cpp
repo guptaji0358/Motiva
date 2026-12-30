@@ -871,8 +871,11 @@ private slots:
         QCOMPARE(store.activeVersion(), 1);
         QCOMPARE(ProfileStore::value(Param::VerifyWaitMs), 500);
         QCOMPARE(p.pendingCount(), 0); // acknowledged after the server accepted the batch
-        QVERIFY(QFile(recs).size() > 0);
-        QVERIFY(!QFile(recs).readAll().contains("mock"));
+        QFile uploaded(recs);
+        QVERIFY(uploaded.open(QIODevice::ReadOnly));
+        const QByteArray body = uploaded.readAll();
+        QVERIFY(!body.isEmpty());
+        QVERIFY(!body.contains("mock"));
 
         // Second pass: ETag matches -> unchanged, nothing re-uploaded.
         spy.clear();
