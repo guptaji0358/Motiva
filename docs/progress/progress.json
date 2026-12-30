@@ -6,35 +6,34 @@
     "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches."
   },
   "review": {
-    "review_id": "rev-20261230-210000",
-    "reviewed_at": "2026-12-30T21:00:00+05:30",
+    "review_id": "rev-20261230-213000",
+    "reviewed_at": "2026-12-30T21:30:00+05:30",
     "history_mode": "latest_only",
     "dashboard_complexity": "detailed",
     "theme": "auto",
     "interaction_mode": "asking_window",
     "assumptions": [
-      "Targeted update for TASK-006, TASK-030 and TASK-031; other tasks were not re-inspected.",
+      "Targeted update for TASK-031; other tasks were not re-inspected.",
       "Dashboard choices reused: detailed, equal weighting, latest review only."
     ],
     "limitations": [
       "No production server was tried.",
-      "OcclusionTests, VdWindowTests and GlDropdownTests were not run.",
-      "build-and-deploy.bat was not run end to end; MinGW was not built."
+      "MinGW was not built."
     ]
   },
   "calculation": {
     "method": "equal",
-    "verified_completion_pct": 61.3,
+    "verified_completion_pct": 64.5,
     "estimated_progress_pct": null,
     "needs_verification_pct": 6.5,
-    "remaining_pct": 32.3,
+    "remaining_pct": 29.0,
     "weights_source": "none",
     "notes": "Equal task weighting: each task contributes 1 / total_tasks. Needs-verification tasks are never counted as verified completion."
   },
   "statistics": {
     "total_tasks": 31,
-    "completed_count": 19,
-    "remaining_count": 10,
+    "completed_count": 20,
+    "remaining_count": 9,
     "needs_verification_count": 2,
     "categories": [
       {
@@ -56,10 +55,10 @@
       {
         "name": "Integrations & Distribution",
         "total": 6,
-        "completed": 4,
-        "remaining": 1,
+        "completed": 5,
+        "remaining": 0,
         "needs_verification": 1,
-        "verified_completion_pct": 66.7
+        "verified_completion_pct": 83.3
       },
       {
         "name": "Living Workspace — M01 & M02",
@@ -1049,53 +1048,53 @@
       "id": "TASK-031",
       "title": "Finish the MSVC build migration",
       "description": "Convert the LIAS build automations from MinGW to MSVC, run build-and-deploy.bat end to end, and run the three desktop-only test programs.",
-      "status": "remaining",
+      "status": "completed",
       "category": "Integrations & Distribution",
       "branch": "feat/occlusion-shuffle-native",
       "weight": null,
       "evidence": [
         {
           "type": "build",
-          "location": "Motiva.exe",
-          "detail": "App links with MSVC and Qt 6.12.1 (70c8fbe)"
+          "location": "build-and-deploy.bat",
+          "detail": "Built, deployed and launched with MSVC on 2026-12-30"
         },
         {
           "type": "build",
-          "location": "scripts/deploy/Deploy.ps1",
-          "detail": "Deploys into a scratch folder, exit 0"
+          "location": ".claude/lias",
+          "detail": "Automations converted; build-compile, installer-build, build-env-check succeeded"
         },
         {
           "type": "test",
           "location": "scripts/tests",
-          "detail": "33 programs: 641 passed, 0 failed, 5 skipped on 2026-12-30, before the opt-out change"
+          "detail": "33 programs 644 passed, 0 failed, 5 skipped; Occlusion 11, VdWindow 5, GlDropdown 7 passed"
         }
       ],
       "verification": {
-        "verified": false,
+        "verified": true,
         "method": "test_run",
-        "detail": "App link and deploy script verified. Not run: build-and-deploy.bat end to end, OcclusionTests, VdWindowTests, GlDropdownTests. LIAS build automations still assume MinGW.",
+        "detail": "MSVC build, deploy, installer and regression workflow verified on 2026-12-30. MinGW not built.",
         "what_needs_checking": null
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261229-230000",
-      "last_updated_review_id": "rev-20261230-210000"
+      "last_updated_review_id": "rev-20261230-213000"
     }
   ],
   "branches": [
     {
       "name": "feat/occlusion-shuffle-native",
       "ref_type": "local",
-      "commit_sha": "5b261f2",
+      "commit_sha": "49629d0",
       "is_default": false,
       "synced_refs": [
         "origin/feat/occlusion-shuffle-native"
       ],
       "statistics": {
         "total_tasks": 31,
-        "completed_count": 19,
-        "remaining_count": 10,
+        "completed_count": 20,
+        "remaining_count": 9,
         "needs_verification_count": 2,
-        "verified_completion_pct": 61.3
+        "verified_completion_pct": 64.5
       },
       "tasks": [
         {
@@ -2051,36 +2050,36 @@
           "id": "TASK-031",
           "title": "Finish the MSVC build migration",
           "description": "Convert the LIAS build automations from MinGW to MSVC, run build-and-deploy.bat end to end, and run the three desktop-only test programs.",
-          "status": "remaining",
+          "status": "completed",
           "category": "Integrations & Distribution",
           "branch": "feat/occlusion-shuffle-native",
           "weight": null,
           "evidence": [
             {
               "type": "build",
-              "location": "Motiva.exe",
-              "detail": "App links with MSVC and Qt 6.12.1 (70c8fbe)"
+              "location": "build-and-deploy.bat",
+              "detail": "Built, deployed and launched with MSVC on 2026-12-30"
             },
             {
               "type": "build",
-              "location": "scripts/deploy/Deploy.ps1",
-              "detail": "Deploys into a scratch folder, exit 0"
+              "location": ".claude/lias",
+              "detail": "Automations converted; build-compile, installer-build, build-env-check succeeded"
             },
             {
               "type": "test",
               "location": "scripts/tests",
-              "detail": "33 programs: 641 passed, 0 failed, 5 skipped on 2026-12-30, before the opt-out change"
+              "detail": "33 programs 644 passed, 0 failed, 5 skipped; Occlusion 11, VdWindow 5, GlDropdown 7 passed"
             }
           ],
           "verification": {
-            "verified": false,
+            "verified": true,
             "method": "test_run",
-            "detail": "App link and deploy script verified. Not run: build-and-deploy.bat end to end, OcclusionTests, VdWindowTests, GlDropdownTests. LIAS build automations still assume MinGW.",
+            "detail": "MSVC build, deploy, installer and regression workflow verified on 2026-12-30. MinGW not built.",
             "what_needs_checking": null
           },
           "dependencies": [],
           "first_seen_review_id": "rev-20261229-230000",
-          "last_updated_review_id": "rev-20261230-210000"
+          "last_updated_review_id": "rev-20261230-213000"
         }
       ]
     },

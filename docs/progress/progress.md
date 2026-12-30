@@ -1,6 +1,6 @@
 # Motiva — Project Progress
 
-- **Review ID:** `rev-20261230-210000`
+- **Review ID:** `rev-20261230-213000`
 - **Reviewed At:** `2026-12-30T21:00:00+05:30`
 - **Scope:** Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.
 - **Dashboard:** [progress.html](./progress.html)
@@ -10,9 +10,9 @@
 | Metric | Value |
 | :--- | :--- |
 | **Total Tasks** | 31 |
-| **Completed (Verified)** | 19 (61.3%) |
+| **Completed (Verified)** | 20 (64.5%) |
 | **Needs Verification** | 2 (6.5%) |
-| **Remaining** | 10 (32.3%) |
+| **Remaining** | 9 (29.0%) |
 | **Calculation Method** | `equal` |
 
 ## Completed
@@ -34,6 +34,7 @@
 - [x] **TASK-019: M04 Organization engines & interaction bridge** — WorkspaceSnapTests, WorkspaceLayoutEngineTests, WorkspaceRegionTests, WorkspaceGroupTests, WorkspaceGroupMoveTests, WorkspaceConflictTests, and WorkspaceInteractionTests all exited 0. (`scripts/src/workspace/organization/SnapEngine.cpp`; `scripts/tests/WorkspaceSnapTests.cpp`)
 - [x] **TASK-021: M05-T01..T04 Ambient scene engine, sink, overlay & coordinator** — WorkspaceAmbientTests, WorkspaceAmbientSinkTests, WorkspaceAmbientOverlayTests, and WorkspaceVisualCoordinatorTests all exited 0. (`scripts/src/WallpaperManager.cpp`; `scripts/tests/WorkspaceAmbientTests.cpp`)
 - [x] **TASK-024: M06-T02 Corruption & fault-injection drill** — File-level drill 59/59 PASS and WorkspaceRecoveryTests.exe exited 0 in an earlier review. (`new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md`; `scripts/tests/WorkspaceRecoveryTests.cpp`)
+- [x] **TASK-031: Finish the MSVC build migration** — Built, deployed, packaged and tested with MSVC on 2026-12-30; automations converted. MinGW not built. (`build-and-deploy.bat`; `.claude/lias`)
 
 ## Remaining Tasks
 
@@ -57,7 +58,6 @@
 
 ### Build toolchain
 
-- [ ] **TASK-031: Finish the MSVC build migration** — Convert the LIAS build automations from MinGW to MSVC, run build-and-deploy.bat end to end, and run the three desktop-only test programs.
 
 ## Needs Verification
 
@@ -78,7 +78,7 @@
 
 ## Branch Breakdown
 
-- **`feat/occlusion-shuffle-native`** (local, `5b261f2`): 19/31 completed (61.3%), 2 needs verification, 10 remaining
+- **`feat/occlusion-shuffle-native`** (local, `5b261f2`): 20/31 completed (64.5%), 2 needs verification, 9 remaining
 - **`origin/main`** (remote, `9adafa3`): 1/2 completed (50.0%), 0 needs verification, 1 remaining
 - **`main`** (local, `9adafa3`): 0/1 completed (0.0%), 0 needs verification, 1 remaining
 - **`fix/cache-shell-website-polish`** (local, `49f1ef9`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
@@ -87,8 +87,7 @@
 
 ## This review (2026-12-30)
 
-- Targeted update for TASK-006, TASK-030 and TASK-031; other tasks were not re-inspected.
+- Targeted update for TASK-031; other tasks were not re-inspected.
 - Dashboard choices reused: detailed, equal weighting, latest review only.
 - No production server was tried.
-- OcclusionTests, VdWindowTests and GlDropdownTests were not run.
-- build-and-deploy.bat was not run end to end; MinGW was not built.
+- MinGW was not built.
