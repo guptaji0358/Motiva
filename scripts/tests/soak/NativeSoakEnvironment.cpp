@@ -103,18 +103,20 @@ bool NativeSoakEnvironment::restartExplorer()
 {
     m_port.invalidate();
     const DWORD pid = shellPid();
-    if (pid == 0) return false;
-    HANDLE h = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
-    if (!h) return false;
-    const BOOL ok = TerminateProcess(h, 1);
-    WaitForSingleObject(h, 10000);
-    CloseHandle(h);
-    if (!ok) return false;
+    // With no shell at all, skip straight to starting one: never leave the user without a desktop.
+    if (pid != 0) {
+        HANDLE h = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
+        if (!h) return false;
+        const bool ended = TerminateProcess(h, 1) && WaitForSingleObject(h, 10000) == WAIT_OBJECT_0;
+        CloseHandle(h);
+        if (!ended) return false;
 
-    // Windows normally restarts the shell itself (AutoRestartShell). Start it if it does not.
-    for (int i = 0; i < 40; ++i) {
-        Sleep(250);
-        if (GetShellWindow()) return true;
+        // Windows normally restarts the shell itself (AutoRestartShell). Start it if it does not.
+        for (int i = 0; i < 40; ++i) {
+            Sleep(250);
+            const DWORD now = shellPid();
+            if (now != 0 && now != pid) return true;
+        }
     }
     wchar_t exe[MAX_PATH];
     GetWindowsDirectoryW(exe, MAX_PATH);

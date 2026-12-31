@@ -28,6 +28,11 @@ struct FakeDesktop {
     std::set<int> loseTestItemOn;          // first test item disappears
     std::set<int> moveForeignOn;           // first non-test item is moved by "Explorer"
     std::set<std::string> writeRejected;   // writes to these keys fail (E_FAIL)
+    std::set<std::string> writeRedirected; // writes land one row (75 px) lower
+    std::set<std::string> revertOnce;      // the first write is undone during the next sleep
+    bool moveForeignOnCreate = false;      // creating test files displaces a user item
+    bool moveForeignOnRemove = false;      // removing test files displaces a user item
+    std::map<std::string, ShellPoint> pendingRevert;
     int restartLatencyMs = 2000;
 
     // Counters for assertions
@@ -71,6 +76,8 @@ public:
             t.x = (t.x / m_d.gridPx) * m_d.gridPx;
             t.y = (t.y / m_d.gridPx) * m_d.gridPx;
         }
+        if (m_d.writeRedirected.count(key)) t.y += 75;
+        if (m_d.revertOnce.erase(key)) m_d.pendingRevert[key] = f->second.pos;
         f->second.pos = t;
         f->second.known = true;
         ++m_d.writes;
@@ -106,6 +113,7 @@ public:
             keys.push_back(k);
             m_created.push_back(k);
         }
+        if (m_d.moveForeignOnCreate) moveFirstForeign();
         return true;
     }
     int removeTestItems(std::vector<std::string>& failures) override
@@ -120,6 +128,7 @@ public:
             ++n;
         }
         m_created.clear();
+        if (m_d.moveForeignOnRemove) moveFirstForeign();
         return n;
     }
     bool restartExplorer() override
@@ -139,7 +148,7 @@ public:
             }
         }
         if (m_d.moveForeignOn.count(m_d.cycle)) {
-            for (auto& [k, it] : m_d.items) if (!it.ownedByRun) { it.pos.x += 300; break; }
+            moveFirstForeign();
         }
         return true;
     }
@@ -148,12 +157,18 @@ public:
     void sleepMs(int ms) override
     {
         m_d.now += ms;
+        for (const auto& [k, pos] : m_d.pendingRevert) m_d.items[k].pos = pos;
+        m_d.pendingRevert.clear();
     }
     bool stopRequested() override { return stopAtCycle >= 0 && m_d.cycle + 1 >= stopAtCycle; }
 
     int invalidations = 0;
 
 private:
+    void moveFirstForeign()
+    {
+        for (auto& [k, it] : m_d.items) if (!it.ownedByRun) { it.pos.x += 300; break; }
+    }
     FakeDesktop& m_d;
     std::vector<std::string> m_created;
 };
