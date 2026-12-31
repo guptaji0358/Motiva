@@ -113,3 +113,18 @@ path) and is not repeated per frame. Panning a scene many times per second would
 must rate-limit scene pushes. Labels use the default QFont (font choice still open in M05).
 Evidence: new-feature/milestones/M05_AMBIENT_RENDERING.md (M05 T03); scripts/tests/WorkspaceAmbientOverlayTests.cpp.
 User decision (2026-12-25): option A accepted. The overlay stays hidden under video frames; the limitation is documented. Option C (GPU alpha-blend in the presentation path, roughly 80–150 lines plus a shader change) was NOT chosen. Option B (CPU blend in the playback path) is rejected. Recorded from the M05 coordinator-session report; the change is local to that session's branch until merged.
+
+## D-020 · accepted · Conflict resolver open rules O-T06-1 to 5 (user decision, 2026-12-31)
+- O-T06-1: two items on one cell: both verified, move nothing and report; neither verified, lower item ID keeps it.
+- O-T06-2: a rename is auto-matched only by NTFS file ID; otherwise the old item stays missing and is reported.
+- O-T06-3: region boundaries are half-open (left and top edges are inside).
+- O-T06-4: a group member that would land outside bounds fails and the group is marked partial.
+- O-T06-5: a placement overlapping a region is allowed with a warning; nothing is moved for it.
+
+## D-021 · accepted · v1 release positions (user decision, 2026-12-31)
+- The tray/keyboard ViewportInputController is out of scope for v1.
+- M06-T03 budgets (recorded targets, not automated gates): 500 items: read 250 ms, write 1 s. 5,000 items: read 2 s,
+  write 4 s. The 0.45-0.95 s host stall at 5,000 items is accepted as a stress-size limit.
+- M06-T04 topology stays PARTIAL (one monitor available).
+- Supported Windows builds (Q-08): only Windows 11 builds actually tested.
+- The feature ships off by default; gate G6 stays BLOCKED.
