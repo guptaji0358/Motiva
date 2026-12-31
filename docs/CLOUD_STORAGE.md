@@ -8,8 +8,11 @@ with `QProcess` and reads its output (`lsjson`, `--use-json-log`).
 Cloud access is **read-only and media-only**. Motiva has no upload, sync, backup, restore, folder-creation or
 cloud-delete function. (Older versions of this document described such features; they were removed.)
 
-Status: checked against the source on 2026-11-27. No sign-in, listing or download against a real
-Google, OneDrive or Dropbox account has been verified, and the repository has no cloud tests.
+Status: checked against the source on 2026-11-27. Live check on 2026-12-27 (Windows, Motiva build with
+bundled rclone 1.75.2, the user's own client IDs): Google Drive sign-in succeeded and a folder listing
+appeared in Browse, and downloading a small picture worked (both verified by the user). Google needed the
+account added as a test user on the OAuth consent screen. OneDrive and Dropbox are not verified, and the
+repository has no cloud tests.
 
 Open it from **Playlists → Cloud…**.
 
@@ -31,7 +34,9 @@ Open it from **Playlists → Cloud…**.
   fetched. Folders are never copied whole.
 * Download to folder uses `--immutable`: an existing, different local file is reported, not replaced.
 * Connecting asks for read-only access where the service allows the client to choose: Google
-  `scope=drive.readonly`; OneDrive `Files.Read Files.Read.All Sites.Read.All offline_access`.
+  `scope=drive.readonly` is sent, but the live check on 2026-12-27 showed Google asking for **full** Drive
+  access ("See, edit, create, and delete all of your Google Drive files"). The scope is therefore not yet
+  enforced; the cause is not found (the bundled rclone accepts `drive.readonly`). OneDrive `Files.Read Files.Read.All Sites.Read.All offline_access`.
   Dropbox fixes permissions in the app registration, so register that app with read scopes only.
 * Cancel sends Ctrl+C to rclone, then hard-kills it after 4 s; `*.partial` leftovers in the plan's destination
   folders are removed.

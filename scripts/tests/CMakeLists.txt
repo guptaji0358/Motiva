@@ -365,6 +365,13 @@ qt_add_executable(WorkspaceRecoveryTests WorkspaceRecoveryTests.cpp
 target_include_directories(WorkspaceRecoveryTests PRIVATE ../include)
 target_link_libraries(WorkspaceRecoveryTests PRIVATE Qt6::Core Qt6::Test)
 
+# Living Workspace (M06-T05): upgrade drill, older-schema file through the migration hook.
+qt_add_executable(WorkspaceUpgradeDrillTests WorkspaceUpgradeDrillTests.cpp
+    ../src/workspace/WorkspaceRecoveryManager.cpp ../src/workspace/LayoutPersistence.cpp
+    ../src/workspace/WorkspaceModel.cpp ../src/workspace/CoordinateEngine.cpp)
+target_include_directories(WorkspaceUpgradeDrillTests PRIVATE ../include)
+target_link_libraries(WorkspaceUpgradeDrillTests PRIVATE Qt6::Core Qt6::Test)
+
 # Living Workspace (M02-T05): identity keys (normalized parsing name + type) and rename candidates. Pure, no Win32.
 qt_add_executable(WorkspaceIdentityTests WorkspaceIdentityTests.cpp
     ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
@@ -415,3 +422,29 @@ if(TARGET Qt6::Gui AND TARGET Qt6::Test AND TARGET Qt6::Multimedia AND TARGET Qt
     target_link_libraries(StillOverlayTests PRIVATE Qt6::Core Qt6::Gui Qt6::Test Qt6::Multimedia Qt6::Concurrent
         d3d11 dxgi dcomp d3dcompiler ole32 User32 Gdi32 Dwmapi)
 endif()
+
+# Living Workspace (M06-T01): Explorer restart soak harness. Unit tests use the in-memory desktop
+# (soak/SoakFakes.h) only. WorkspaceSoakTool runs a dry-run by default; its --live mode touches the
+# real desktop and needs explicit user approval per run (D-018).
+set(WS_SOAK_CORE soak/ExplorerRestartSoak.cpp soak/ExplorerRestartSoak.h soak/SoakFakes.h
+    ../src/workspace/NativeIconPositionController.cpp ../include/workspace/NativeIconPositionController.h
+    ../include/workspace/ShellPort.h ../include/workspace/ShellStateReconciler.h ../include/workspace/Types.h)
+qt_add_executable(WorkspaceSoakTests WorkspaceSoakTests.cpp ${WS_SOAK_CORE})
+target_include_directories(WorkspaceSoakTests PRIVATE ../include .)
+target_link_libraries(WorkspaceSoakTests PRIVATE Qt6::Core Qt6::Test)
+
+qt_add_executable(WorkspaceSoakTool soak/WorkspaceSoakTool.cpp ${WS_SOAK_CORE}
+    soak/NativeSoakEnvironment.cpp soak/NativeSoakEnvironment.h
+    ../src/workspace/NativeDesktopPort.cpp ../include/workspace/NativeDesktopPort.h
+    ../src/workspace/IdentityResolver.cpp ../include/workspace/IdentityResolver.h)
+target_include_directories(WorkspaceSoakTool PRIVATE ../include .)
+target_link_libraries(WorkspaceSoakTool PRIVATE Qt6::Core ole32 oleaut32 shell32 shlwapi uuid)
+
+# Living Workspace (M06-T02): corruption drill (truncation, bit flips, wrong schema, file locks, read-only folder). Temp dirs only.
+qt_add_executable(WorkspaceCorruptionTests WorkspaceCorruptionTests.cpp
+    ../src/workspace/WorkspaceRecoveryManager.cpp ../include/workspace/WorkspaceRecoveryManager.h
+    ../src/workspace/LayoutPersistence.cpp ../include/workspace/LayoutPersistence.h
+    ../src/workspace/WorkspaceModel.cpp ../include/workspace/WorkspaceModel.h
+    ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
+target_include_directories(WorkspaceCorruptionTests PRIVATE ../include)
+target_link_libraries(WorkspaceCorruptionTests PRIVATE Qt6::Core Qt6::Test)

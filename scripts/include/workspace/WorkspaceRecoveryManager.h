@@ -18,7 +18,9 @@ namespace motiva::workspace {
 //   backups/layout-<UTC>.json    rotated, newest kKeepBackups kept
 //   quarantine/layout-<UTC>.corrupt  files that failed validation; never deleted automatically
 //
-// Load order: current -> last-known-good -> newest valid backup -> empty (with warning).
+// Load order: current -> the newer of last-known-good and the newest valid backup -> empty (with warning).
+// last-known-good wins unless a valid backup with different bytes has a later modification time
+// (that is what a failed promotion leaves behind).
 // A file that fails validation is copied into quarantine/ before anything else touches it.
 
 inline constexpr int kKeepBackups = 10;
@@ -54,9 +56,11 @@ public:
     QString backupDir() const;
     QString quarantineDir() const;
 
-    // Saves `snapshot` as current. On success, rotates backups and then refreshes last-known-good
-    // from the file just written (verified by re-reading it). On failure nothing else changes:
-    // last-known-good and backups are untouched.
+    // Saves `snapshot` as current, then writes a backup and refreshes last-known-good from the file
+    // just written (verified by re-reading it). The two recovery points are independent; if neither
+    // can be written the result is RecoveryPointError.
+    // Before anything is replaced: refuses if current or last-known-good is SchemaTooNew, and copies
+    // an invalid current to quarantine (refusing with QuarantineError if that copy fails).
     SaveStatus save(const LayoutSnapshot& snapshot, SaveFault fault = SaveFault::None);
 
     // Loads with the fallback order above. Never deletes files.
@@ -76,6 +80,8 @@ private:
     void rotateBackups();
     std::vector<QString> listBackupsNewestFirst() const;
     bool promoteLastKnownGood(const QString& fromPath);
+    bool preserveBeforeOverwrite(const QString& path, const QByteArray& bytes);
+    QString nextBackupPath() const;
 
     QString m_root;
     std::vector<std::pair<int, MigrationFn>> m_migrations;

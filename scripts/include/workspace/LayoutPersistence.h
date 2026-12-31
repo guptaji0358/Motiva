@@ -54,7 +54,12 @@ enum class SaveStatus {
     TargetReadOnly,    // existing target is read-only; nothing was changed
     TempWriteError,    // temp file could not be written; target unchanged
     CommitError,       // temp written but swap into place failed; target unchanged
-    InjectedFault      // SaveFault used in a test; target unchanged
+    InjectedFault,     // SaveFault used in a test; target unchanged
+    InvalidSnapshot,   // the snapshot would not load back (duplicate keys, wrong schema); nothing was changed
+    // Returned only by WorkspaceRecoveryManager::save():
+    TargetSchemaTooNew, // current or last-known-good was written by a newer Motiva; nothing was changed
+    QuarantineError,   // current is invalid and could not be copied to quarantine; current unchanged
+    RecoveryPointError // current WAS saved, but neither a backup nor last-known-good could be written
 };
 
 const char* toString(SaveStatus s);
