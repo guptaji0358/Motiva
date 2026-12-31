@@ -10,9 +10,9 @@
 | Metric | Value |
 | :--- | :--- |
 | **Total Tasks** | 31 |
-| **Completed (Verified)** | 21 (67.7%) |
-| **Needs Verification** | 2 (6.5%) |
-| **Remaining** | 8 (25.8%) |
+| **Completed (Verified)** | 22 (71.0%) |
+| **Needs Verification** | 3 (9.7%) |
+| **Remaining** | 6 (19.4%) |
 | **Calculation Method** | `equal` |
 
 ## Completed
@@ -95,3 +95,8 @@
 - **TASK-026** (remaining): Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed).
 - **TASK-030** (needs_verification): All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main.
 - Other tasks were not re-inspected.
+
+## Live ambient run (2026-12-31)
+
+- **TASK-020** (completed): Conflict rules O-T06-1..5 implemented with passing tests (NTFS file ID not wired into the app). Region outline observed live on 2026-12-31 with a seeded test region.
+- **TASK-022** (needs_verification): 2026-12-31 live run: overlay shown with gate on (also after one Explorer restart), absent with gate off, icons unchanged, settings restored. NOT RUN: click, rubber-band, right-click and drag checks, detach, video, Binary Rain.

@@ -13,7 +13,7 @@
     "theme": "auto",
     "interaction_mode": "asking_window",
     "assumptions": [
-      "Updated tasks: 018, 020, 022, 023, 025, 026, 030."
+      "Updated tasks: 020, 022 after the live ambient run."
     ],
     "limitations": [
       "Other tasks were not re-inspected."
@@ -21,18 +21,18 @@
   },
   "calculation": {
     "method": "equal",
-    "verified_completion_pct": 67.7,
+    "verified_completion_pct": 71.0,
     "estimated_progress_pct": null,
-    "needs_verification_pct": 6.5,
-    "remaining_pct": 25.8,
+    "needs_verification_pct": 9.7,
+    "remaining_pct": 19.4,
     "weights_source": "none",
     "notes": "Equal task weighting: each task contributes 1 / total_tasks. Needs-verification tasks are never counted as verified completion."
   },
   "statistics": {
     "total_tasks": 31,
-    "completed_count": 21,
-    "remaining_count": 8,
-    "needs_verification_count": 2,
+    "completed_count": 22,
+    "remaining_count": 6,
+    "needs_verification_count": 3,
     "categories": [
       {
         "name": "Core App & Wallpaper Engine",
@@ -69,17 +69,17 @@
       {
         "name": "Living Workspace — M03 & M04",
         "total": 4,
-        "completed": 2,
-        "remaining": 2,
+        "completed": 3,
+        "remaining": 1,
         "needs_verification": 0,
-        "verified_completion_pct": 50.0
+        "verified_completion_pct": 75.0
       },
       {
         "name": "Living Workspace — M05 & M06",
         "total": 6,
         "completed": 2,
-        "remaining": 4,
-        "needs_verification": 0,
+        "remaining": 3,
+        "needs_verification": 1,
         "verified_completion_pct": 33.3
       },
       {
@@ -722,7 +722,7 @@
       "id": "TASK-020",
       "title": "M04-T06 open conflict rules & M04-T08 scenario 2 region live check",
       "description": "Resolve open conflict rules (O-T06-1 to 5, skipped rows in WorkspaceConflictTests) and verify live region outline rendering (M04-T08 scenario 2, NOT OBSERVED at ad5f822).",
-      "status": "remaining",
+      "status": "completed",
       "category": "Living Workspace — M03 & M04",
       "branch": "feat/occlusion-shuffle-native",
       "weight": null,
@@ -741,12 +741,17 @@
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
           "detail": "Conflict rules O-T06-1..5 decided (D-020) and implemented, unit tests pass; NTFS file ID is not wired into the app. Still open: live region outline check."
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Conflict rules O-T06-1..5 implemented with passing tests (NTFS file ID not wired into the app). Region outline observed live on 2026-12-31 with a seeded test region."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "Conflict rules O-T06-1..5 decided (D-020) and implemented, unit tests pass; NTFS file ID is not wired into the app. Still open: live region outline check.",
+        "detail": "Conflict rules O-T06-1..5 implemented with passing tests (NTFS file ID not wired into the app). Region outline observed live on 2026-12-31 with a seeded test region.",
         "what_needs_checking": null
       },
       "dependencies": [
@@ -792,7 +797,7 @@
       "id": "TASK-022",
       "title": "M05-T05/T06 Live ambient regression, hit-test & video overlay",
       "description": "Complete live desktop regression (T05 gate-off check), rubber-band/right-click hit-test verification (T06), and D-019 overlay-under-video decision.",
-      "status": "remaining",
+      "status": "needs_verification",
       "category": "Living Workspace — M05 & M06",
       "branch": "feat/occlusion-shuffle-native",
       "weight": null,
@@ -806,12 +811,17 @@
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
           "detail": "Still-wallpaper overlay fix brought into integrate/remaining-tasks (2026-12-31). Live T05/T06 NOT RUN: the settings backup was blocked by a permission check."
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "2026-12-31 live run: overlay shown with gate on (also after one Explorer restart), absent with gate off, icons unchanged, settings restored. NOT RUN: click, rubber-band, right-click and drag checks, detach, video, Binary Rain."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "Still-wallpaper overlay fix brought into integrate/remaining-tasks (2026-12-31). Live T05/T06 NOT RUN: the settings backup was blocked by a permission check.",
+        "detail": "2026-12-31 live run: overlay shown with gate on (also after one Explorer restart), absent with gate off, icons unchanged, settings restored. NOT RUN: click, rubber-band, right-click and drag checks, detach, video, Binary Rain.",
         "what_needs_checking": null
       },
       "dependencies": [

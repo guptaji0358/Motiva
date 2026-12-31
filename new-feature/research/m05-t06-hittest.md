@@ -88,3 +88,20 @@ Video wallpaper (overlay is hidden by design, D-019), attach/detach, Explorer re
 - Approve or decline a real-desktop run. If yes, name the scratch build folder, and say whether the ON run should use a still image wallpaper only.
 - Decide whether to merge `Claude/m05-wire-coordinator` into a branch that is tested (the milestone's G3/G4 gates are still not met).
 - Ask for a visual check to settle B7 (does the dark fill appear on a still wallpaper with the setting on?) before recording T06 as a true "overlay on" result.
+
+## Live run of 2026-12-31 (branch integrate/remaining-tasks, MSVC build, user approval in chat)
+
+Still-image wallpaper, one monitor, `workspace/ambientTestRegions=100,100,300,200`.
+
+| Check | Result |
+|---|---|
+| Gate on: overlay after "Set as background" | SEEN: opaque dark fill and the `test` region outline with label |
+| Gate on: after one forced Explorer restart | SEEN again |
+| Gate off: after "Set as background" | Normal wallpaper, no overlay |
+| Icon positions (independent watcher, 26 icons) | Unchanged |
+| Registry and installed app restored | `workspace` key removed; Run entry and browser host path as before |
+| C2-C6 (click, rubber-band, right-click, drag), detach, video, Binary Rain | NOT RUN |
+
+- With the gate on, the opaque fill hides the user's wallpaper completely. Decide before this feature is enabled.
+- A fresh launch never attaches the wallpaper, so earlier "no overlay" results without a set-wallpaper action
+  did not test the overlay.
