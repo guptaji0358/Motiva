@@ -115,3 +115,5 @@ Organization → WorkspaceStateManager (M02), IconSpatialLayoutEngine → SnapEn
 
 ## Dependencies on subsequent milestones
 M05 draws regions from `SpatialRegionManager` data. M06 performance tests use group moves.
+
+**2026-12-31:** O-T06-1 to 5 are decided (D-020) and implemented; `WorkspaceConflictTests` has no skips. Earlier text listing them as open is superseded. The NTFS file ID is not wired into the app.

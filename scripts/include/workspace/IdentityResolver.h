@@ -14,10 +14,11 @@
 // Commas, apostrophes and other punctuation inside a name are kept as-is: the hash input
 // has a fixed "|" separator and Windows paths cannot contain '|', so no ambiguity arises.
 //
-// Rename rule (DATA_MODEL §Identity):
-//   A previously known key that is no longer present is matched to a new item only when
-//   exactly one unmatched new item of the same type shares its target path or its parent
-//   folder. Zero or several candidates produce no match (the caller asks or removes).
+// Rename rule (DATA_MODEL §Identity, conflict rule O-T06-2, user decision 2026-12-31):
+//   A previously known key that is no longer present is matched to a new item only by NTFS file
+//   ID equality: exactly one unmatched new item of the same type has the same non-empty fileId.
+//   Path, folder and target never match. No ID, a different ID, or several equal IDs (hard links)
+//   give no match: the caller keeps the old item as missing and reports it. No dialog.
 //   Keys that occur more than once in one observation are ambiguous and never match.
 
 #include <QList>
@@ -36,6 +37,9 @@ struct ShellItemIdentity {
     QString parsingName;   // full path of the source file or shortcut
     QString targetPath;    // resolved .lnk target for matching only; empty if unknown
     ItemType type = ItemType::Unknown;
+    // NTFS file ID as an opaque token; empty if unknown. It must include the volume serial number,
+    // because a file ID is only unique per volume. Compared exactly; not part of the key.
+    QString fileId;
 };
 
 // A previously stored item whose key may need a rename match.
@@ -62,14 +66,14 @@ QSet<QString> duplicateKeys(const QList<ShellItemIdentity>& items);
 enum class RenameStatus {
     Unique,            // exactly one candidate: `candidateIndex` is valid
     NoCandidate,       // nothing matches
-    Ambiguous,         // more than one candidate: caller must ask
+    Ambiguous,         // more than one candidate: no match; report, do not ask
     OldKeyStillPresent // old key is still observed, so it is not a rename at all
 };
 
 struct RenameResult {
     RenameStatus status = RenameStatus::NoCandidate;
     int candidateIndex = -1;   // index into `unmatchedNew` when status == Unique
-    QList<int> candidates;     // all candidate indexes (diagnostics, ask-the-user UI)
+    QList<int> candidates;     // all candidate indexes (diagnostics and reporting)
 };
 
 // Finds the rename candidate for `missing` among `unmatchedNew`.

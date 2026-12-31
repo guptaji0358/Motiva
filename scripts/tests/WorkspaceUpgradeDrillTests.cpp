@@ -6,8 +6,8 @@
 // these tests exercise the migration hook and what happens to the files around it. They say nothing
 // about a real v0 -> v1 translation.
 //
-// Gaps against new-feature/PERSISTENCE_AND_RECOVERY.md section 7 are kept as QEXPECT_FAIL, so each
-// one turns into an XPASS as soon as it is fixed.
+// Section 7 gaps (pre-migration backup, migration output validation) are implemented and checked
+// directly; no expected failures remain.
 
 #include "workspace/LayoutPersistence.h"
 #include "workspace/WorkspaceRecoveryManager.h"
@@ -286,7 +286,6 @@ void WorkspaceUpgradeDrillTests::preMigrationBackupIsPresent()
     m_mgr->setMigration(0, migrateFromZero);
     QCOMPARE(static_cast<int>(m_mgr->load().source), static_cast<int>(LoadSource::Current));
     const QString path = QDir(m_mgr->backupDir()).filePath(QStringLiteral("pre-migrate-v0.json"));
-    QEXPECT_FAIL("", "GAP: section 7 pre-migrate-vN.json backup is not implemented", Abort);
     QVERIFY(QFile::exists(path));
     QCOMPARE(readAll(path), m_old);
 }
@@ -307,7 +306,6 @@ void WorkspaceUpgradeDrillTests::invalidMigrationResultIsNotAccepted()
         return true;
     });
     const RecoveryLoadResult r = m_mgr->load();
-    QEXPECT_FAIL("", "GAP: hook output is not validated, duplicate keys are returned as Current", Abort);
     QCOMPARE(static_cast<int>(r.source), static_cast<int>(LoadSource::Empty));
     QCOMPARE(r.quarantined.size(), std::size_t(1));
 }

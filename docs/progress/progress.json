@@ -6,33 +6,33 @@
     "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches."
   },
   "review": {
-    "review_id": "rev-20261231-202630",
+    "review_id": "rev-20261231-final",
     "reviewed_at": "2026-12-31T20:26:30+05:30",
     "history_mode": "latest_only",
     "dashboard_complexity": "detailed",
     "theme": "auto",
     "interaction_mode": "asking_window",
     "assumptions": [
-      "Targeted update: only branch integration (TASK-030 and branch entries) was changed, after PR #12 merged."
+      "Updated tasks: 020, 022 after the live ambient run."
     ],
     "limitations": [
-      "No other task was re-inspected."
+      "Other tasks were not re-inspected."
     ]
   },
   "calculation": {
     "method": "equal",
-    "verified_completion_pct": 67.7,
+    "verified_completion_pct": 71.0,
     "estimated_progress_pct": null,
-    "needs_verification_pct": 3.2,
-    "remaining_pct": 29.0,
+    "needs_verification_pct": 9.7,
+    "remaining_pct": 19.4,
     "weights_source": "none",
     "notes": "Equal task weighting: each task contributes 1 / total_tasks. Needs-verification tasks are never counted as verified completion."
   },
   "statistics": {
     "total_tasks": 31,
-    "completed_count": 21,
-    "remaining_count": 9,
-    "needs_verification_count": 1,
+    "completed_count": 22,
+    "remaining_count": 6,
+    "needs_verification_count": 3,
     "categories": [
       {
         "name": "Core App & Wallpaper Engine",
@@ -69,25 +69,25 @@
       {
         "name": "Living Workspace — M03 & M04",
         "total": 4,
-        "completed": 2,
-        "remaining": 2,
+        "completed": 3,
+        "remaining": 1,
         "needs_verification": 0,
-        "verified_completion_pct": 50.0
+        "verified_completion_pct": 75.0
       },
       {
         "name": "Living Workspace — M05 & M06",
         "total": 6,
         "completed": 2,
-        "remaining": 4,
-        "needs_verification": 0,
+        "remaining": 3,
+        "needs_verification": 1,
         "verified_completion_pct": 33.3
       },
       {
         "name": "Deferred Validation & Branch Integration",
         "total": 4,
         "completed": 1,
-        "remaining": 3,
-        "needs_verification": 0,
+        "remaining": 2,
+        "needs_verification": 1,
         "verified_completion_pct": 25.0
       }
     ]
@@ -666,12 +666,17 @@
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
           "detail": "M03-T07 unplug/primary NOT RUN (single monitor); ViewportInputController has no task definition"
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "ViewportInputController is out of scope for v1 (D-021). The M03-T07 unplug/primary drill still needs a second monitor."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "Unplug/primary swap not run and ViewportInputController not implemented.",
+        "detail": "ViewportInputController is out of scope for v1 (D-021). The M03-T07 unplug/primary drill still needs a second monitor.",
         "what_needs_checking": null
       },
       "dependencies": [
@@ -681,7 +686,7 @@
         }
       ],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261227-204500"
+      "last_updated_review_id": "rev-20261231-final"
     },
     {
       "id": "TASK-019",
@@ -717,7 +722,7 @@
       "id": "TASK-020",
       "title": "M04-T06 open conflict rules & M04-T08 scenario 2 region live check",
       "description": "Resolve open conflict rules (O-T06-1 to 5, skipped rows in WorkspaceConflictTests) and verify live region outline rendering (M04-T08 scenario 2, NOT OBSERVED at ad5f822).",
-      "status": "remaining",
+      "status": "completed",
       "category": "Living Workspace — M03 & M04",
       "branch": "feat/occlusion-shuffle-native",
       "weight": null,
@@ -731,12 +736,22 @@
           "type": "code",
           "location": "scripts/tests/CMakeLists.txt",
           "detail": "WorkspaceConflictTests notes row 4 and three missing rows skipped"
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Conflict rules O-T06-1..5 decided (D-020) and implemented, unit tests pass; NTFS file ID is not wired into the app. Still open: live region outline check."
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Conflict rules O-T06-1..5 implemented with passing tests (NTFS file ID not wired into the app). Region outline observed live on 2026-12-31 with a seeded test region."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "Conflict rules partially skipped in tests and live region outline not observed on desktop.",
+        "detail": "Conflict rules O-T06-1..5 implemented with passing tests (NTFS file ID not wired into the app). Region outline observed live on 2026-12-31 with a seeded test region.",
         "what_needs_checking": null
       },
       "dependencies": [
@@ -746,7 +761,7 @@
         }
       ],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261227-204500"
+      "last_updated_review_id": "rev-20261231-final"
     },
     {
       "id": "TASK-021",
@@ -782,7 +797,7 @@
       "id": "TASK-022",
       "title": "M05-T05/T06 Live ambient regression, hit-test & video overlay",
       "description": "Complete live desktop regression (T05 gate-off check), rubber-band/right-click hit-test verification (T06), and D-019 overlay-under-video decision.",
-      "status": "remaining",
+      "status": "needs_verification",
       "category": "Living Workspace — M05 & M06",
       "branch": "feat/occlusion-shuffle-native",
       "weight": null,
@@ -791,12 +806,22 @@
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
           "detail": "T05 still overlay observed with gate on only; T06 rubber-band/right-click refused; overlay hidden under video (D-019)"
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Still-wallpaper overlay fix brought into integrate/remaining-tasks (2026-12-31). Live T05/T06 NOT RUN: the settings backup was blocked by a permission check."
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "2026-12-31 live run: overlay shown with gate on (also after one Explorer restart), absent with gate off, icons unchanged, settings restored. NOT RUN: click, rubber-band, right-click and drag checks, detach, video, Binary Rain."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "Live desktop T05/T06 runs incomplete and require per-run approval (D-018).",
+        "detail": "2026-12-31 live run: overlay shown with gate on (also after one Explorer restart), absent with gate off, icons unchanged, settings restored. NOT RUN: click, rubber-band, right-click and drag checks, detach, video, Binary Rain.",
         "what_needs_checking": null
       },
       "dependencies": [
@@ -806,7 +831,7 @@
         }
       ],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261227-204500"
+      "last_updated_review_id": "rev-20261231-final"
     },
     {
       "id": "TASK-023",
@@ -821,17 +846,22 @@
           "type": "doc",
           "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md",
           "detail": "NOT PASSED: 50/50 position drift per cycle; 2026-12-25 run3 aborted at cycle 1"
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "2026-12-31: probe (1x1) and short (3x5) passed. Full 100x50 aborted at cycle 1: one own icon moved; the tool reported it restored but it was not, and the watcher put it back. The tool does not track the 3 icons without a file path. NOT PASSED."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "Soak test failed/aborted; requires recovery/re-apply decision and D-018 approval.",
+        "detail": "2026-12-31: probe (1x1) and short (3x5) passed. Full 100x50 aborted at cycle 1: one own icon moved; the tool reported it restored but it was not, and the watcher put it back. The tool does not track the 3 icons without a file path. NOT PASSED.",
         "what_needs_checking": null
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261227-204500"
+      "last_updated_review_id": "rev-20261231-final"
     },
     {
       "id": "TASK-024",
@@ -876,17 +906,22 @@
           "type": "doc",
           "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md",
           "detail": "T03 PARTIAL (budgets open), T04 PARTIAL (1 monitor), T05 PARTIAL (2 XFAIL gaps on origin/main)"
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "T03 budgets accepted (D-021); T05 upgrade drill done (merged, tests pass); T04 topology stays PARTIAL (one monitor)."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "Scale budgets unagreed, multi-monitor hardware unavailable, and T05 migration backup fix only on unmerged branch.",
+        "detail": "T03 budgets accepted (D-021); T05 upgrade drill done (merged, tests pass); T04 topology stays PARTIAL (one monitor).",
         "what_needs_checking": null
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261227-204500"
+      "last_updated_review_id": "rev-20261231-final"
     },
     {
       "id": "TASK-026",
@@ -901,12 +936,17 @@
           "type": "doc",
           "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md",
           "detail": "T07 BLOCKED on T01, T05, Q-08, and branch integration"
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed)."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "Gate G6 blocked until M06-T01, T05, and Q-08 are resolved.",
+        "detail": "Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed).",
         "what_needs_checking": null
       },
       "dependencies": [
@@ -920,7 +960,7 @@
         }
       ],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261227-204500"
+      "last_updated_review_id": "rev-20261231-final"
     },
     {
       "id": "TASK-027",
@@ -1021,7 +1061,7 @@
       "id": "TASK-030",
       "title": "Branch integration & dirty working-tree reconciliation",
       "description": "feat/occlusion-shuffle-native is merged into main (PR #12, 5adde87). Still to merge: fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 41 local branches hold commits not in main; the others were not reviewed. main also carries website/Assets/icons/scaling.svg and startup.svg outside scripts/website; no reference to them was found in scripts/website.",
-      "status": "remaining",
+      "status": "needs_verification",
       "category": "Deferred Validation & Branch Integration",
       "branch": "main",
       "weight": null,
@@ -1030,17 +1070,22 @@
           "type": "git",
           "location": "main",
           "detail": "PR #12 merged as 5adde87; git branch --no-merged main lists 41 branches"
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main."
         }
       ],
       "verification": {
         "verified": false,
         "method": "static_inspection",
-        "detail": "Branch comparison after PR #12 merged.",
+        "detail": "All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main.",
         "what_needs_checking": null
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261231-202630"
+      "last_updated_review_id": "rev-20261231-final"
     },
     {
       "id": "TASK-031",

@@ -1,13 +1,14 @@
 # Data model
 
-Layout metadata lives in a JSON file, not in `.mtv`. Reason: playlist data is relational and migrated
-(schema 9); layout is a small, whole-document value that must be recoverable from a single backup.
-Decision D-010.
+**Decision D-010 (accepted 2026-12-23): layout is stored in SQLite.** The earlier JSON-file design below is
+superseded. Not decided: the database file (the existing `.mtv` library or a separate SQLite file) and the
+table schema. Design them from the existing database code (`scripts/src/LibraryDatabase.cpp`, `.mtv` migrations
+up to v9) before M02-T05. The JSON document, file location and migration text below are historical and must
+be rewritten.
 
-## File location
+## File location (SUPERSEDED, historical)
 
-`%APPDATA%\Motiva\workspace\workspace-layout.json` (folder created by Motiva on first save; not created
-by this planning step). Backups in `workspace\backups\` (see PERSISTENCE §2).
+Former design: `%APPDATA%\Motiva\workspace\workspace-layout.json`. Replaced by D-010. Backups location to be redesigned.
 
 ## Top-level document (schema v1 — proposed)
 
@@ -55,10 +56,11 @@ Notes:
 - Key = `k-` + hex(SHA-256(normalize(parsingName) + "|" + itemType)).
 - Normalization: resolve `.lnk` target only for matching (not for the key), lower-case, collapse
   separators, strip trailing separator.
-- Rename candidate: same target path or same `lastKnownParsingName` folder + same type, with the
-  old key missing and exactly one new candidate. Otherwise not matched.
-- Open question O-ID-2: whether to add the NTFS file ID (`GetFileInformationByHandleEx`) as a second
-  matching signal. Decide after M01 evidence.
+- Rename candidate (user decision 2026-12-31): equal non-empty NTFS file ID (including the volume
+  serial) + same type, with the old key missing and exactly one new candidate. Path, folder and
+  target never match. Otherwise the old item stays `missing` and is reported.
+- Not wired (2026-12-31): nothing reads the file ID from the shell or stores it in the layout file,
+  so no rename is auto-matched in the running code. This settles O-ID-2 as the match signal.
 
 ## Versioning and migration
 

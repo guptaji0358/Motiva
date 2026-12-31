@@ -19,7 +19,7 @@ reconciler that compares desired layout with shell snapshots — without yet man
 
 ## Prerequisites
 - M01 gate G1 closed: **bounded-workspace fallback accepted (D-011, 2026-12-12).** Findings in `research/`.
-- Decision D-010 (JSON file) and D-014 (identity) still to be confirmed by the user before T03 and T05 start.
+- Decision D-010 (layout in SQLite, accepted 2026-12-23) and D-014 (identity, accepted 2026-12-23). The SQLite schema and location are still to be designed before T03 and T05 start (see DECISIONS D-010).
 - D-011 consequences: workspace bounds are data; positions clamped before any write (R-11); visible-only native writes; align-to-grid and auto-arrange are reported, not changed (D-008).
 - The M01 probe is Rust and non-production. M02 adapters are new C++ code (see Exact tasks T07).
 

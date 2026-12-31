@@ -491,8 +491,16 @@ void D3DWallpaperRenderer::presentFrame(std::shared_ptr<const QImage> frame) {
     if (!m_initialized || !frame || frame->isNull()) {
         return;
     }
-    if (frame != m_ambientFrame) {
+    // Only video/GIF frames (untagged) hide the overlay for good (D-019). Still images are tagged in
+    // VideoPlayer, so a still wallpaper leaves the overlay free to draw on its own.
+    if (frame != m_ambientFrame && !isTaggedStill(*frame)) {
         m_videoFrameSeen = true;
+    }
+    // While the overlay is on its own (no video seen), a still image from the playlist must not replace
+    // it: VideoPlayer publishes the still after setAmbientOverlay() and it would overwrite the overlay.
+    // The still is dropped here; m_lastFrame keeps the overlay, so presentLastFrame() re-presents it.
+    if (m_ambientScene && m_ambientFrame && !m_videoFrameSeen && frame != m_ambientFrame && isTaggedStill(*frame)) {
+        return;
     }
     StartupDiagnostics::instance().mark("firstFrameSubmitted");
     // The very first frame is always presented, occluded or not.

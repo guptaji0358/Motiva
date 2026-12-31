@@ -166,3 +166,19 @@ A short `--restarts 3 --items 5` live run first is recommended.
 > are lost on every forced Explorer restart (50/50 drift, 100/100 cycles); re-apply after ready recovered all
 > 5000 writes. Restart-to-ready median 12.0 s, max 24.4 s. Clean-exit restart not tested. Harness:
 > `scripts/tests/soak/`, `WorkspaceSoakTests` 19/0/0. Report: `research/m06-t01-soak.md`.
+
+## Run of 2026-12-31 (MSVC build, user approval in chat)
+
+Tool: `run_watched.ps1` with the independent `desktop_watcher.py` (26 own icons; the tool tracks 23).
+
+| Stage | Result |
+|---|---|
+| 1 restart x 1 item | exit 0, watcher diff 0 moved |
+| 3 restarts x 5 items | exit 0, watcher diff 0 moved |
+| 100 restarts x 50 items | aborted after cycle 1: "non-test items moved: 1". 50/50 test drift, 0 test items lost, 50 removed |
+
+- The tool reported restore OK (1 restored, 22 in place), but 10 s later the watcher still saw that icon one grid row
+  lower. The watcher's `restore` put it back (26 icons, 0 moved). Why the tool's restore did not hold is not known.
+- `NativeDesktopPort` skips items without a file-system path, so the tool neither watches nor restores them.
+- Why the icon moved is not known.
+

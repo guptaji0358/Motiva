@@ -64,7 +64,6 @@ private slots:
         qInfo() << "presentedFrameCount before overlay:" << beforeOverlay
                 << "after overlay:" << afterOverlay;
 
-        QEXPECT_FAIL("", "Known defect: a still frame sets m_videoFrameSeen, so the overlay is stored but not presented (D3DWallpaperRenderer.cpp:468).", Continue);
         QVERIFY2(afterOverlay > beforeOverlay, "the overlay was not presented after a still image");
 
         renderer.shutdown();

@@ -1,5 +1,33 @@
 # Progress
 
+## Live run of 2026-12-31 (branch integrate/remaining-tasks, MSVC build, user approval in chat)
+
+Still-image wallpaper, one monitor, `workspace/ambientTestRegions=100,100,300,200`.
+
+| Check | Result |
+|---|---|
+| Gate on: overlay after "Set as background" | SEEN: opaque dark fill and the `test` region outline with label |
+| Gate on: after one forced Explorer restart | SEEN again |
+| Gate off: after "Set as background" | Normal wallpaper, no overlay |
+| Icon positions (independent watcher, 26 icons) | Unchanged |
+| Registry and installed app restored | `workspace` key removed; Run entry and browser host path as before |
+| C2-C6 (click, rubber-band, right-click, drag), detach, video, Binary Rain | NOT RUN |
+
+- With the gate on, the opaque fill hides the user's wallpaper completely. Decide before this feature is enabled.
+- A fresh launch never attaches the wallpaper, so earlier "no overlay" results without a set-wallpaper action
+  did not test the overlay.
+
+## Run of 2026-12-31 (branch integrate/remaining-tasks, local)
+
+- TASK-018: ViewportInputController is out of scope for v1 (D-021). The M03-T07 unplug/primary drill still needs a second monitor.
+- TASK-020: Conflict rules O-T06-1..5 decided (D-020) and implemented, unit tests pass; NTFS file ID is not wired into the app. Region outline since observed (see above).
+- TASK-023: 2026-12-31: probe (1x1) and short (3x5) passed. Full 100x50 aborted at cycle 1: one own icon moved; the tool reported it restored but it was not, and the watcher put it back. The tool does not track the 3 icons without a file path. NOT PASSED.
+- TASK-025: T03 budgets accepted (D-021); T05 upgrade drill done (merged, tests pass); T04 topology stays PARTIAL (one monitor).
+- TASK-026: Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed).
+- TASK-030: All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main.
+- Soak run folders: D:\MotivaSoakRuns (not in the repository).
+- Sections below are older and may be superseded by this one.
+
 Last updated: 2026-12-27 (final status of the 2026-12-25 to 2026-12-27 live-run sessions; see "Final status (2026-12-27)").
 
 ## Final status (2026-12-27)
@@ -112,6 +140,18 @@ Evidence for M06 rows is in the commits named above (on `origin/main` and on the
 - Integration candidate: `Claude/m06-integration` vs `integrate/m01-m06-session-results` vs the M06 release branch; website SVG deletions (`scaling.svg`, `startup.svg`) on `m06-integration`.
 - Commit approach: LIAS `git-commit-push` refuses with PROJECT_MISMATCH; approve `--rebind` or continue with plain git.
 - Overlay under video (D-019): decided, option A (see below).
+
+## User decisions (2026-12-23), recorded in DECISIONS.md
+
+Recorded as accepted by the user. Acceptance is not implementation: none of the design below is built here.
+- D-010 layout in SQLite (schema and location still to design; see DECISIONS).
+- D-012 accepted; D-013 accepted (hybrid = switch, not a third layout).
+- D-014 accepted (identity and candidate rename). O-ID-1 and O-ID-2 remain open.
+- D-015 accepted (one smart group per item in v1). Q-07 answered.
+- D-016 accepted (off by default until G6). D-017 accepted (place new items only when enabled).
+- Q-06 accepted (never change Auto arrange or Align to grid without consent).
+- G6 policy: BLOCKED until blockers are resolved (RISKS_AND_LIMITATIONS "G6 blockers").
+
 
 ## M01 result and Gate G1 recommendation (2026-12-12)
 - T01 PASS, T02 PASS (24 items), T03 PASS (auto-arrange OFF, align-to-grid ON), T08 PASS (own items removed).

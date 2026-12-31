@@ -1,6 +1,6 @@
 # Motiva — Project Progress
 
-- **Review ID:** `rev-20261231-202630`
+- **Review ID:** `rev-20261231-final`
 - **Reviewed At:** `2026-12-31T20:26:30+05:30`
 - **Scope:** Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.
 - **Dashboard:** [progress.html](./progress.html)
@@ -10,9 +10,9 @@
 | Metric | Value |
 | :--- | :--- |
 | **Total Tasks** | 31 |
-| **Completed (Verified)** | 21 (67.7%) |
-| **Needs Verification** | 1 (3.2%) |
-| **Remaining** | 9 (29.0%) |
+| **Completed (Verified)** | 22 (71.0%) |
+| **Needs Verification** | 3 (9.7%) |
+| **Remaining** | 6 (19.4%) |
 | **Calculation Method** | `equal` |
 
 ## Completed
@@ -85,7 +85,18 @@
 - **`integrate/restore-website-svgs`** (local, `c49dd93`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 - **`Claude/m06-t07-release-41304c`** (local, `7a6c1e3`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 
-## This review (2026-12-31)
+## This review (2026-12-31, final)
 
-- Targeted update: only branch integration (TASK-030 and branch entries) was changed, after PR #12 merged.
-- No other task was re-inspected.
+- **TASK-018** (remaining): ViewportInputController is out of scope for v1 (D-021). The M03-T07 unplug/primary drill still needs a second monitor.
+- **TASK-020** (remaining): Conflict rules O-T06-1..5 decided (D-020) and implemented, unit tests pass; NTFS file ID is not wired into the app. Still open: live region outline check.
+- **TASK-022** (remaining): Still-wallpaper overlay fix brought into integrate/remaining-tasks (2026-12-31). Live T05/T06 NOT RUN: the settings backup was blocked by a permission check.
+- **TASK-023** (remaining): 2026-12-31: probe (1x1) and short (3x5) passed. Full 100x50 aborted at cycle 1: one own icon moved; the tool reported it restored but it was not, and the watcher put it back. The tool does not track the 3 icons without a file path. NOT PASSED.
+- **TASK-025** (remaining): T03 budgets accepted (D-021); T05 upgrade drill done (merged, tests pass); T04 topology stays PARTIAL (one monitor).
+- **TASK-026** (remaining): Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed).
+- **TASK-030** (needs_verification): All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main.
+- Other tasks were not re-inspected.
+
+## Live ambient run (2026-12-31)
+
+- **TASK-020** (completed): Conflict rules O-T06-1..5 implemented with passing tests (NTFS file ID not wired into the app). Region outline observed live on 2026-12-31 with a seeded test region.
+- **TASK-022** (needs_verification): 2026-12-31 live run: overlay shown with gate on (also after one Explorer restart), absent with gate off, icons unchanged, settings restored. NOT RUN: click, rubber-band, right-click and drag checks, detach, video, Binary Rain.

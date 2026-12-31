@@ -29,6 +29,11 @@ bool SpatialRegionManager::overlaps(const WorkspaceBounds& a, const WorkspaceBou
     return a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY;
 }
 
+bool SpatialRegionManager::contains(const WorkspaceBounds& rect, WorkspacePoint point)
+{
+    return point.x >= rect.minX && point.x < rect.maxX && point.y >= rect.minY && point.y < rect.maxY;
+}
+
 RegionResult SpatialRegionManager::create(std::string label, WorkspaceBounds bounds)
 {
     RegionResult result;

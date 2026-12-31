@@ -72,6 +72,10 @@ public:
     // Half-open overlap test, the rule above. Zero-area rectangles never overlap anything.
     static bool overlaps(const WorkspaceBounds& a, const WorkspaceBounds& b);
 
+    // Half-open point test (conflict rule O-T06-3): the left and top edges are inside, the right
+    // and bottom edges are not. A zero-area rectangle contains nothing.
+    static bool contains(const WorkspaceBounds& rect, WorkspacePoint point);
+
     // True when width and height are both greater than 0.
     static bool hasPositiveArea(const WorkspaceBounds& rect);
 

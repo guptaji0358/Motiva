@@ -104,8 +104,11 @@ RenameResult findRenameCandidate(const KnownItemIdentity& missing,
         return result;
     }
 
-    const QString oldTarget = normalizePathForMatch(missing.last.targetPath);
-    const QString oldParent = parentFolderOf(normalizePathForMatch(missing.last.parsingName));
+    if (missing.last.fileId.isEmpty()) {
+        result.status = RenameStatus::NoCandidate; // no ID: never guessed from paths
+        return result;
+    }
+
     const QSet<QString> ambiguousNew = duplicateKeys(unmatchedNew);
 
     for (int i = 0; i < unmatchedNew.size(); ++i) {
@@ -116,11 +119,7 @@ RenameResult findRenameCandidate(const KnownItemIdentity& missing,
         if (ambiguousNew.contains(identityKey(cand))) {
             continue; // duplicate keys never auto-match
         }
-        const QString newTarget = normalizePathForMatch(cand.targetPath);
-        const QString newParent = parentFolderOf(normalizePathForMatch(cand.parsingName));
-        const bool targetMatch = !oldTarget.isEmpty() && newTarget == oldTarget;
-        const bool folderMatch = !oldParent.isEmpty() && newParent == oldParent;
-        if (targetMatch || folderMatch) {
+        if (cand.fileId == missing.last.fileId) {
             result.candidates.append(i);
         }
     }
