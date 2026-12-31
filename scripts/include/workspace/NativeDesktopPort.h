@@ -26,7 +26,8 @@ namespace motiva::workspace {
 
 class NativeDesktopPort final : public IShellPort {
 public:
-    NativeDesktopPort();
+    // includeVirtualItems: also track items without a file path. Only the soak tool sets it.
+    explicit NativeDesktopPort(bool includeVirtualItems = false);
     ~NativeDesktopPort() override;
 
     NativeDesktopPort(const NativeDesktopPort&) = delete;
@@ -40,6 +41,11 @@ public:
     bool alignToGridEnabled() override;
     DesktopMetrics desktopMetrics() override;
 
+    // Desktop items the last snapshot left out. 0 means everything on the desktop is tracked.
+    int skippedItems() const { return m_skipped; }
+    // Explorer's icon cell size in shell px. False if the view cannot tell.
+    bool itemSpacing(ShellPoint& out);
+
     // Drops every cached COM object and PIDL. Call on TaskbarCreated.
     void invalidate();
 
@@ -48,6 +54,9 @@ private:
         std::string key;
         PITEMID_CHILD childPidl = nullptr;  // owned, freed with CoTaskMemFree
     };
+
+    bool m_includeVirtual = false;
+    int m_skipped = 0;
 
     bool ensureView();
     ShellCallResult rebuildCache();

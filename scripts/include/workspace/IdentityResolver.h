@@ -57,6 +57,10 @@ QString normalizePathForMatch(const QString& raw);
 // Parent folder of a normalized path ("" if none). Input must already be normalized.
 QString parentFolderOf(const QString& normalizedPath);
 
+// Name to identify a shell item by. Items without a file-system path (Recycle Bin, This PC) have
+// none unless `includeVirtual`, which makes their shell parsing name ("::{CLSID}") count.
+QString identityNameFor(const QString& fsPath, const QString& parsingName, bool includeVirtual);
+
 // Stable key for an item. Always "k-" followed by 64 lowercase hex characters.
 QString identityKey(const ShellItemIdentity& item);
 
