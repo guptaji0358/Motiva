@@ -693,9 +693,18 @@ private:
 
 } // namespace
 
+// MSVC: the Windows headers already declare these two without dllexport, so they are exported by the linker.
+#ifdef _MSC_VER
+#pragma comment(linker, "/EXPORT:DllGetClassObject,PRIVATE")
+#pragma comment(linker, "/EXPORT:DllCanUnloadNow,PRIVATE")
+#define MOTIVA_SHELL_EXPORT
+#else
+#define MOTIVA_SHELL_EXPORT __declspec(dllexport)
+#endif
+
 extern "C" {
 
-__declspec(dllexport) HRESULT STDAPICALLTYPE DllGetClassObject(REFCLSID clsid, REFIID riid, void** ppv) {
+MOTIVA_SHELL_EXPORT HRESULT STDAPICALLTYPE DllGetClassObject(REFCLSID clsid, REFIID riid, void** ppv) {
     if (!ppv) {
         return E_POINTER;
     }
@@ -712,7 +721,7 @@ __declspec(dllexport) HRESULT STDAPICALLTYPE DllGetClassObject(REFCLSID clsid, R
     return hr;
 }
 
-__declspec(dllexport) HRESULT STDAPICALLTYPE DllCanUnloadNow() {
+MOTIVA_SHELL_EXPORT HRESULT STDAPICALLTYPE DllCanUnloadNow() {
     return g_dllRefs == 0 ? S_OK : S_FALSE;
 }
 

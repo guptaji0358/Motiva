@@ -1,6 +1,6 @@
 # M04 — Organization engine
 
-**Status:** not started. Blocked by M02; viewport-aware placement also needs M03.
+**Status (2026-12-26):** T01-T07 done; T08 done. Scenario 2 (region) closed as test-only by user decision (G4 fallback); live overlay check NOT VERIFIED (2026-12-25 and 2026-12-26 attempts, see EXPERIMENT_LOG). Scenarios 1, 3, 4 PASS; conflict observed only. G4 closed on fallback 2026-12-15: free placement only.
 
 ## Objective
 Free positioning, visual region model, smart groups with atomic-as-possible group moves, optional
@@ -83,7 +83,7 @@ controller.
   Test shortcuts only; user approval.
   - **Result (run 2026-12-14, Windows 11, desktop folder `C:\Users\lenovo\OneDrive\Desktop`):**
     - Scenario 1, free move: **PASS.** `MotivaT08-test-A` moved from (17,734) to (1537,490) via `LVM_SETITEMPOSITION`; re-read confirmed.
-    - Scenario 2, region create over test-shortcut area: **NOT RUN.** `SpatialRegionManager` is test-only and has no desktop side effect or production call site, so there is nothing to observe on the desktop. Region data was not exercised live.
+    - Scenario 2, region create over test-shortcut area: **NOT VERIFIED; closed as test-only (user decision 2026-12-26).** Live attempts 2026-12-25 and 2026-12-26: no `[Ambient]` log line, no visible overlay; icons unchanged. `SpatialRegionManager` has no desktop write path; its only production consumer is `AmbientSceneEngine` (wallpaper overlay drawing, no icon moves), so there is no icon position to observe. Region data was not exercised live. 2026-12-26 Option A re-run: NOT RUN, blocked at step 1 (no production on/off path; the gate `workspace/ambientEnabled` has no caller, and regions come only from the test seed). See EXPERIMENT_LOG. Later the same day: real run with `out\build-ws\Motiva.exe` (workspace ON) — NOT OBSERVED (no overlay in the region rect; keys and wallpaper restored). Scenario 2 stays NOT VERIFIED. 2026-12-27 rerun on `out\build-ws\Motiva.exe` with the still PNG confirmed active by Motiva's own log (`Wallpaper Active`) and the ambient flags set: NOT OBSERVED (no overlay in the region rect; see EXPERIMENT_LOG 2026-12-27).
     - Scenario 3, group move of 3: **PASS.** `B`, `C`, `D` moved as a block to x=1537 (y 124, 246, 368); re-read confirmed all three.
     - Scenario 4, conflict (two test shortcuts on one cell): **PASS as observation only, not a T06 verification.** `D` was sent onto `B`'s cell (1537,124). Explorer did not keep both claims: `D` ended at (1537,246) and `C` was shifted from 246 to 368. No item was lost and no cell was shared at the end. Explorer's own rule differs from the T06 row 1 rule; this run does not verify T06.
   - **Explorer side effects:** the moves above were the only changes made by this run. No other item moved.

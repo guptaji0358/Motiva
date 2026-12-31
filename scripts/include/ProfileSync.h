@@ -1,20 +1,26 @@
 #pragma once
 // Background, best-effort sync with the performance-intelligence service:
 //   POST <endpoint>/v1/records   uploads the opted-in anonymous batch
-//   GET  <endpoint>/v1/profile   conditional fetch (ETag) of a signed profile
+//   GET  <endpoint>/v1/profile   conditional fetch of a signed profile. If-None-Match is derived from the
+//        profile bytes we hold ("<first 16 hex of SHA-256>"); a server-chosen ETag is never stored or echoed.
+// No cookies are stored or sent, redirects are never followed, responses over 64 KB are aborted, and
+// opting out aborts the request in flight.
 // Fully asynchronous (QNetworkAccessManager), short timeouts, rate-limited, and
 // every failure is silent: the wallpaper engine never waits for or depends on it.
 // Disabled unless the user opted in AND an endpoint is configured. Until a real
-// signing key is configured (perf::kProductionKeyConfigured) only loopback
-// endpoints are accepted, so production distribution cannot be turned on by accident.
+// signing key and URL are configured (perf::kProductionKeyConfigured) only loopback
+// endpoints are accepted; afterwards only the compiled-in https endpoint is.
 
 #include <QNetworkAccessManager>
 #include <QObject>
+#include <QPointer>
 #include <QUrl>
 #include <functional>
 
 class ProfileStore;
 class PerfProbe;
+class QNetworkReply;
+class QNetworkRequest;
 
 class ProfileSync : public QObject {
     Q_OBJECT
@@ -36,6 +42,10 @@ public:
     void configure(const QUrl& endpoint, const QString& stateDir);
     void setTimeoutMs(int ms) { m_timeoutMs = ms; }
     bool endpointAllowed(const QUrl& u) const;
+    // The policy behind endpointAllowed, with the build's production settings as parameters.
+    static bool endpointAllowedFor(const QUrl& u, bool production, const QString& productionUrl);
+    // The URL to configure: the compiled-in one in production (the developer override is ignored), else the override.
+    static QUrl resolveEndpoint(const QString& devOverride, bool production, const QString& productionUrl);
 
     // Starts a sync pass if allowed; returns immediately.
     void syncNow(bool force = false);
@@ -48,12 +58,16 @@ private:
     void uploadStep(bool force);
     void fetchStep(bool force);
     void done(const QString& summary);
+    QUrl serviceUrl(const QString& route) const;
+    void prepare(QNetworkRequest& req) const;
+    void track(QNetworkReply* reply);
     qint64 stateValue(const QString& key) const;
     void setState(const QString& key, const QVariant& v);
 
     ProfileStore* m_store;
     PerfProbe* m_probe;
     QNetworkAccessManager m_net;
+    QPointer<QNetworkReply> m_reply;
     QUrl m_endpoint;
     QString m_stateDir;
     qint64 nowSecs() const;

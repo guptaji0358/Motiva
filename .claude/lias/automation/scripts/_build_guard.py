@@ -70,7 +70,7 @@ def safe_build(root, build_dir, env, timeout=540):
                                                "and retry (nothing was killed)")
     cmake = shutil.which("cmake", path=env.get("PATH"))
     if not cmake:
-        return dict(res, refused="cmake not found; check the Qt root (MOTIVA_QT_ROOT, default C:\\Qt)")
+        return dict(res, refused="cmake not found; check the Qt root (MOTIVA_QT_ROOT, default E:\\Tools\\Frameworks\\Qt)")
     try:
         code, text = run_capture([cmake, "--build", bdir], root, timeout, env)
     except subprocess.TimeoutExpired:

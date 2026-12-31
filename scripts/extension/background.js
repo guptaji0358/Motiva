@@ -120,6 +120,37 @@ function nameFromUrl(url) {
   }
 }
 
+// Content-Disposition: prefers RFC 5987 filename*=UTF-8''... over filename="...".
+// Returns '' when absent or unparsable. Motiva sanitizes the result again.
+function nameFromDisposition(header) {
+  if (!header) return '';
+  const star = /filename\*\s*=\s*([^']*)'[^']*'([^;]+)/i.exec(header);
+  if (star) {
+    try {
+      return decodeURIComponent(star[2].trim().replace(/^"|"$/g, ''));
+    } catch (e) { /* fall through */ }
+  }
+  const plain = /filename\s*=\s*("([^"]*)"|[^;]+)/i.exec(header);
+  if (plain) return (plain[2] !== undefined ? plain[2] : plain[1]).trim();
+  return '';
+}
+
+// URL segments that are never a file name (CDN and search endpoints).
+const GENERIC_URL_NAMES = /^(images?|img|image-?proxy|imgres|media|file|files|download|get|view|content|index|photo|thumb|thumbnail|blob|resize|render|preview|asset|data)$/i;
+
+// Best file name for a fetched file: server-declared name, then the URL's
+// last segment when it looks like a real name (has an extension, not generic).
+// Never the page title. Returns '' when nothing usable is found.
+function pickFileName(disposition, src) {
+  const fromServer = nameFromDisposition(disposition);
+  if (fromServer) return fromServer;
+  const fromUrl = nameFromUrl(src);
+  if (fromUrl && /\.[A-Za-z0-9]{2,5}$/.test(fromUrl) && !GENERIC_URL_NAMES.test(fromUrl.replace(/\.[^.]*$/, ''))) {
+    return fromUrl;
+  }
+  return '';
+}
+
 async function sendChunk(uploadId, seq, bytes) {
   // Generous timeout: when Motiva has to be started, its first answer comes after its (slow) cold start.
   const reply = await call({ type: 'chunk', uploadId, seq, data: bytesToBase64(bytes) }, 180000);
@@ -149,7 +180,8 @@ async function uploadConvertedImage(resp, src) {
       call({ type: 'abort', uploadId }).catch(() => {});
       throw e;
     }
-    const base = nameFromUrl(src).replace(/\.[^.]*$/, '') || 'web-image';
+    const picked = pickFileName(resp.headers.get('content-disposition'), src);
+    const base = picked.replace(/\.[^.]*$/, '') || 'web-image';
     return { uploadId, mime: 'image/webp', name: base + '.webp' };
   } finally {
     bitmap.close();
@@ -209,7 +241,7 @@ async function uploadViaBrowser(src, kind) {
     call({ type: 'abort', uploadId }).catch(() => {});
     throw new Error('The file was empty');
   }
-  return { uploadId, mime, name: nameFromUrl(src) };
+  return { uploadId, mime, name: pickFileName(resp.headers.get('content-disposition'), src) };
 }
 
 // blob:/data: addresses only exist inside the page that made them, so that
@@ -284,7 +316,7 @@ async function sendMedia({ action, playlistId, src, pageUrl, kind, tabId, frameI
         kind: kind || '',
         uploadId: upload ? upload.uploadId : '',
         mime: upload ? upload.mime : '',
-        name: upload ? upload.name : nameFromUrl(src),
+        name: upload ? upload.name : pickFileName('', src),
       },
       MEDIA_IDLE_TIMEOUT_MS,
       onProgress

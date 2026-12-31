@@ -9,6 +9,10 @@ project(MotivaTests LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+# Same as the root CMakeLists: windows.h's min/max macros break std::min/std::max under MSVC.
+if(MSVC)
+    add_compile_definitions(NOMINMAX)
+endif()
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Test)
 
 qt_add_executable(BinaryRainTests
@@ -73,6 +77,32 @@ if(TARGET Qt6::OpenGLWidgets AND TARGET Qt6::Multimedia AND TARGET Qt6::Widgets 
         ${MOTIVA_SRC}/BinaryRainEngine.cpp ${MOTIVA_INC}/BinaryRainEngine.h)
     target_include_directories(VdWindowTests PRIVATE ${MOTIVA_INC})
     target_link_libraries(VdWindowTests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets
+        Qt6::Multimedia Qt6::Concurrent Qt6::Svg Qt6::Sql Qt6::Network Qt6::Test
+        d3d11 dxgi dcomp d3dcompiler ole32 User32 Gdi32 Dwmapi)
+endif()
+
+# GlDropdown selection regression: headless GlCanvas + synthetic mouse events.
+# Links the same GlUi sources as VdWindowTests; no window is shown.
+find_package(Qt6 QUIET COMPONENTS OpenGL OpenGLWidgets Svg Sql Network)
+if(TARGET Qt6::OpenGLWidgets AND TARGET Qt6::Multimedia AND TARGET Qt6::Widgets AND TARGET Qt6::Concurrent
+   AND TARGET Qt6::Svg AND TARGET Qt6::Sql AND TARGET Qt6::Network)
+    set(MOTIVA_SRC ../src)
+    set(MOTIVA_INC ../include)
+    qt_add_executable(GlDropdownTests
+        GlDropdownTests.cpp
+        ${MOTIVA_SRC}/GlUi.cpp ${MOTIVA_INC}/GlUi.h
+        ${MOTIVA_SRC}/GlWindow.cpp ${MOTIVA_INC}/GlWindow.h
+        ${MOTIVA_SRC}/GlPopups.cpp ${MOTIVA_INC}/GlPopups.h
+        ${MOTIVA_SRC}/GlColor.cpp ${MOTIVA_INC}/GlColor.h
+        ${MOTIVA_SRC}/Theme.cpp ${MOTIVA_INC}/Theme.h
+        ${MOTIVA_SRC}/ThemeCustomization.cpp
+        ${MOTIVA_SRC}/PreviewSource.cpp ${MOTIVA_INC}/PreviewSource.h
+        ${MOTIVA_SRC}/VideoPlayer.cpp ${MOTIVA_INC}/VideoPlayer.h
+        ${MOTIVA_SRC}/D3DWallpaperRenderer.cpp ${MOTIVA_INC}/D3DWallpaperRenderer.h
+        ${MOTIVA_SRC}/BinaryRainConfig.cpp ${MOTIVA_INC}/BinaryRainConfig.h
+        ${MOTIVA_SRC}/BinaryRainEngine.cpp ${MOTIVA_INC}/BinaryRainEngine.h)
+    target_include_directories(GlDropdownTests PRIVATE ${MOTIVA_INC})
+    target_link_libraries(GlDropdownTests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets
         Qt6::Multimedia Qt6::Concurrent Qt6::Svg Qt6::Sql Qt6::Network Qt6::Test
         d3d11 dxgi dcomp d3dcompiler ole32 User32 Gdi32 Dwmapi)
 endif()
@@ -376,6 +406,22 @@ qt_add_executable(WorkspaceInteractionTests WorkspaceInteractionTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceInteractionTests PRIVATE ../include)
 target_link_libraries(WorkspaceInteractionTests PRIVATE Qt6::Core Qt6::Test)
+
+# M04-T08 still-image overlay follow-up: real D3D11/DComp renderer on a hidden window. Skips when no
+# device. Known defect is marked QEXPECT_FAIL (see StillOverlayTests.cpp).
+find_package(Qt6 QUIET COMPONENTS Gui Test Multimedia Concurrent)
+if(TARGET Qt6::Gui AND TARGET Qt6::Test AND TARGET Qt6::Multimedia AND TARGET Qt6::Concurrent)
+    qt_add_executable(StillOverlayTests
+        StillOverlayTests.cpp
+        ../src/D3DWallpaperRenderer.cpp ../include/D3DWallpaperRenderer.h
+        ../src/workspace/ambient/AmbientSceneEngine.cpp ../include/workspace/ambient/AmbientSceneEngine.h
+        ../src/workspace/organization/SpatialRegionManager.cpp ../include/workspace/organization/SpatialRegionManager.h
+        ../src/workspace/viewport/MonitorViewportManager.cpp ../src/workspace/viewport/ViewportCamera.cpp
+        ../src/workspace/viewport/MonitorTopologyManager.cpp)
+    target_include_directories(StillOverlayTests PRIVATE ../include)
+    target_link_libraries(StillOverlayTests PRIVATE Qt6::Core Qt6::Gui Qt6::Test Qt6::Multimedia Qt6::Concurrent
+        d3d11 dxgi dcomp d3dcompiler ole32 User32 Gdi32 Dwmapi)
+endif()
 
 # Living Workspace (M06-T01): Explorer restart soak harness. Unit tests use the in-memory desktop
 # (soak/SoakFakes.h) only. WorkspaceSoakTool runs a dry-run by default; its --live mode touches the

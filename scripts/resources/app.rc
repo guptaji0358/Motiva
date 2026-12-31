@@ -2,7 +2,11 @@
 #include <winuser.h>
 #include <winver.h>
 
+// MinGW only: MSVC embeds its own manifest as resource 1, so CMakeLists.txt hands it
+// app.manifest as a source instead (a second one here fails the link with LNK1123).
+#ifdef __MINGW32__
 1 RT_MANIFEST "app.manifest"
+#endif
 
 // The application's own icon (Explorer file icon, taskbar, Alt-Tab).
 // Resource ID 1 is also what QIcon(":/...")-free Qt apps commonly assume

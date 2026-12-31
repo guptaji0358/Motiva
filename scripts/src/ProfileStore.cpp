@@ -14,6 +14,18 @@ namespace {
 std::atomic<int> g_values[static_cast<int>(perf::Param::Count)];
 std::atomic<bool> g_valuesInit{false};
 
+// Version named by a stored envelope, without signature or expiry checks; -1 when it cannot be read.
+// Only used to decide whether a trial version ever reached active.json.
+int storedVersion(const QString& path) {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        return -1;
+    }
+    const QJsonObject env = QJsonDocument::fromJson(f.readAll()).object();
+    const QByteArray payload = QByteArray::fromBase64(env.value(QStringLiteral("payload")).toString().toLatin1());
+    return QJsonDocument::fromJson(payload).object().value(QStringLiteral("version")).toInt(-1);
+}
+
 void ensureDefaults() {
     bool expected = false;
     if (g_valuesInit.compare_exchange_strong(expected, true)) {
@@ -68,7 +80,7 @@ void ProfileStore::applyProfile(const perf::Profile* p, bool newIdentity) {
     if (newIdentity) {
         ++m_generation; // a verification begun under the previous profile must not confirm this one
     }
-    const QHash<int, int> resolved = p ? perf::resolve(*p, m_hw) : QHash<int, int>();
+    const QHash<int, int> resolved = p && m_optedIn ? perf::resolve(*p, m_hw) : QHash<int, int>();
     for (int i = 0; i < perf::paramCount(); ++i) {
         const perf::ParamSpec& s = perf::spec(static_cast<perf::Param>(i));
         const int v = resolved.value(i, s.def);
@@ -76,6 +88,7 @@ void ProfileStore::applyProfile(const perf::Profile* p, bool newIdentity) {
         g_values[i].store(qBound(s.min, v, s.max), std::memory_order_relaxed);
     }
     m_activeVersion = p ? p->version : 0;
+    m_highestVersion = qMax(m_highestVersion, p ? p->version : 0);
     if (p) {
         m_active = *p;
     } else {
@@ -105,6 +118,8 @@ void ProfileStore::loadState() {
     m_trial = false;
     m_cleanExit = false;
     m_trialVersion = 0;
+    m_highestVersion = 0;
+    m_savedHighest = 0;
     m_badVersions.clear();
     QFile f(m_dir + QStringLiteral("/state.json"));
     if (!f.open(QIODevice::ReadOnly)) {
@@ -114,6 +129,8 @@ void ProfileStore::loadState() {
     m_trial = o.value(QStringLiteral("trial")).toBool();
     m_cleanExit = o.value(QStringLiteral("cleanExit")).toBool();
     m_trialVersion = o.value(QStringLiteral("trialVersion")).toInt();
+    m_savedHighest = o.value(QStringLiteral("highest")).toInt();
+    m_highestVersion = qMax(m_savedHighest, m_trialVersion);
     for (const QJsonValue& v : o.value(QStringLiteral("bad")).toArray()) {
         m_badVersions.insert(v.toInt());
     }
@@ -125,7 +142,8 @@ bool ProfileStore::saveState() {
         bad.append(v);
     }
     QJsonObject o{{QStringLiteral("trial"), m_trial}, {QStringLiteral("cleanExit"), m_cleanExit},
-                {QStringLiteral("trialVersion"), m_trialVersion}, {QStringLiteral("bad"), bad}};
+                {QStringLiteral("trialVersion"), m_trialVersion}, {QStringLiteral("highest"), m_highestVersion},
+                {QStringLiteral("bad"), bad}};
     if (!write(m_dir + QStringLiteral("/state.json"), QJsonDocument(o).toJson(QJsonDocument::Compact))) {
         m_lastError = QStringLiteral("could not write state.json");
         qWarning() << "[Perf]" << m_lastError;
@@ -146,10 +164,24 @@ void ProfileStore::init(const QString& dir, const QByteArray& publicKey, const p
             // install() persisted the trial first and was interrupted before the new profile became active:
             // nothing was trialled, so nothing is rolled back or marked bad.
             qWarning() << "[Perf] interrupted install of version" << m_trialVersion << "- no trial was running";
+            const QString activePath = m_dir + QStringLiteral("/active.json");
+            const int onDisk = storedVersion(activePath);
+            const bool neverActivated = !QFile::exists(activePath) || (onDisk >= 0 && onDisk != m_trialVersion);
+            // An activated profile that has merely expired (or an unreadable file) keeps the floor.
+            if (neverActivated && !m_badVersions.contains(m_trialVersion)) {
+                m_highestVersion = m_savedHighest; // never activated: it must stay installable
+            }
             m_trial = false;
             m_cleanExit = false;
             m_trialVersion = 0;
             saveState(); // failure is harmless: the same record is recognised as interrupted again next start
+        }
+    }
+    if (m_trial && m_cleanExit && !m_optedIn) {
+        perf::Profile t;
+        if (loadFile(QStringLiteral("active.json"), &t)) {
+            applyProfile(&t); // held but not in effect; the trial stays paused until opt-in
+            return;
         }
     }
     if (m_trial && m_cleanExit) {
@@ -189,6 +221,26 @@ void ProfileStore::setHardware(const perf::HardwareClass& hw) {
     }
 }
 
+void ProfileStore::setOptedIn(bool optedIn) {
+    if (optedIn == m_optedIn) {
+        return;
+    }
+    m_optedIn = optedIn;
+    // Re-applied as a new identity: a verification begun before the toggle must not confirm anything after it.
+    applyProfile(m_activeVersion > 0 ? &m_active : nullptr);
+    if (m_dir.isEmpty() || !m_trial || m_rollbackPending) {
+        return;
+    }
+    m_cleanExit = !optedIn; // off: pause the trial, so a later crash is not blamed on the unused profile
+    if (!saveState()) {
+        if (optedIn) {
+            rollback(); // as in init(): never run an unproven profile that a crash could not mark
+        } else {
+            m_cleanExit = false;
+        }
+    }
+}
+
 ProfileStore::InstallResult ProfileStore::install(const QByteArray& envelope, QString* error) {
     const perf::ParseResult r = perf::verifyAndParse(envelope, m_key, now());
     if (!r.ok) {
@@ -210,7 +262,7 @@ ProfileStore::InstallResult ProfileStore::install(const QByteArray& envelope, QS
         }
         return InstallResult::TrialActive; // previous.json (last known-good) stays untouched
     }
-    if (r.profile.version <= m_activeVersion) {
+    if (r.profile.version <= qMax(m_activeVersion.load(), m_highestVersion)) {
         if (error) {
             *error = QStringLiteral("not newer");
         }
@@ -359,7 +411,7 @@ bool ProfileStore::confirmHealthy() {
         finishPendingRestore(); // a failed rollback is completed, never turned into a confirmation
         return false;
     }
-    return m_trial && endTrial();
+    return m_optedIn && m_trial && endTrial();
 }
 
 bool ProfileStore::confirmHealthy(quint64 verificationGeneration) {
@@ -369,6 +421,9 @@ bool ProfileStore::confirmHealthy(quint64 verificationGeneration) {
     if (m_rollbackPending) {
         finishPendingRestore();
         return false;
+    }
+    if (!m_optedIn) {
+        return false; // the profile was not in effect
     }
     if (verificationGeneration != m_generation.load()) {
         qInfo() << "[Perf] ignoring a verification that began under profile generation" << verificationGeneration

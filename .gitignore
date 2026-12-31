@@ -20,3 +20,6 @@ scripts/tools/mock-perf/*.pem
 # machine files
 desktop.ini
 .claude/scheduled_tasks.lock
+
+# regression matrix run logs (generated)
+new-feature/research/logs/regression-*.log

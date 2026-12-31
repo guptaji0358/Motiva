@@ -1,8 +1,9 @@
 r"""Build, then deploy Motiva.exe, MotivaBrowserHost.exe and scripts/extension/ (no tests) to out/deployment/resources/bin.
 
-Input JSON (all optional, real JSON types only): {"dry_run": bool, "qt_root": "C:\Qt", "skip_build": bool,
-"allow_stale_artifacts": bool}. Qt root: input qt_root > env MOTIVA_QT_ROOT / QT_ROOT > installed C:\Qt. The Qt kit and MinGW toolchain are
-taken from the existing out/build/CMakeCache.txt (never reconfigured) and must lie under the Qt root.
+Input JSON (all optional, real JSON types only): {"dry_run": bool, "qt_root": "E:\Tools\Frameworks\Qt", "skip_build": bool,
+"allow_stale_artifacts": bool}. Qt root: input qt_root > env MOTIVA_QT_ROOT / QT_ROOT > E:\Tools\Frameworks\Qt. The Qt kit and MSVC compiler are
+taken from the existing out/build/CMakeCache.txt (never reconfigured) and the kit must lie under the Qt root.
+Refuses a deployment tree without the MSVC runtime (MSVC exes cannot run in a MinGW tree).
 skip_build deploys existing artifacts only if EACH exe is newer than its own build inputs (per-target, from build.ninja, see
 _deploy_fresh.py); otherwise it refuses unless
 allow_stale_artifacts is true. Never kills processes: refuses if Motiva.exe / MotivaBrowserHost.exe run from out/.
@@ -18,7 +19,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import qt_root as default_qt_root  # noqa: E402
+from _common import msvc_env, qt_root as default_qt_root  # noqa: E402
 from _deploy_qt import DeployError, freshness, run_capture, select_qt  # noqa: E402
 from _deploy_txn import Deployment  # noqa: E402
 
@@ -123,6 +124,8 @@ def main():
         fail("cannot read Qt/CMake configuration: %s" % ex, path=getattr(ex, "filename", None))
     if not os.path.isdir(bindir):
         fail("deployment bin directory missing: %s" % bindir)
+    if not glob.glob(os.path.join(root, "out", "deployment", "resources", "**", "vcruntime140.dll"), recursive=True):
+        fail("out/deployment is not an MSVC deployment (no vcruntime140.dll); run build-and-deploy.bat first")
     if not os.path.isfile(os.path.join(ext_src, "manifest.json")):
         fail("extension source invalid (no manifest.json): %s" % ext_src)
     leftovers = glob.glob(os.path.join(bindir, ".deploy-stage-*"))
@@ -141,7 +144,7 @@ def main():
                  "skip_build, or pass allow_stale_artifacts=true to deploy them anyway." % fresh["reason"],
                  freshness=fresh)
 
-    env = dict(os.environ)
+    env = msvc_env()
     # Qt's bundled CMake is a fallback after the parent PATH. The program is resolved against this PATH here because
     # Windows would otherwise look "cmake" up on the PARENT's PATH only.
     bundled = os.path.join(qt_root, "Tools", "CMake_64", "bin")

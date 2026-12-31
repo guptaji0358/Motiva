@@ -818,6 +818,21 @@ void WallpaperManager::wireAmbientLayer() {
     m_ambientViewports = std::make_unique<viewport::MonitorViewportManager>(config);
     m_ambientViewports->sync(screens);
     m_ambientRegions = std::make_unique<motiva::workspace::organization::SpatialRegionManager>();
+    // Live-check seed (see SettingsManager::workspaceAmbientTestRegions): "x,y,w,h;..." in workspace units.
+    for (const QString& entry : settings.workspaceAmbientTestRegions().split(';', Qt::SkipEmptyParts)) {
+        const QStringList parts = entry.split(',');
+        if (parts.size() != 4) {
+            continue;
+        }
+        const int x = parts[0].trimmed().toInt();
+        const int y = parts[1].trimmed().toInt();
+        const int w = parts[2].trimmed().toInt();
+        const int h = parts[3].trimmed().toInt();
+        if (w <= 0 || h <= 0) {
+            continue;
+        }
+        m_ambientRegions->create("test", motiva::workspace::WorkspaceBounds{x, y, x + w, y + h});
+    }
     m_ambientCoordinator = std::make_unique<ambient::WorkspaceVisualCoordinator>();
     for (const auto& target : m_ambientTargets) {
         m_ambientCoordinator->bindSink(target.first.id, target.second);

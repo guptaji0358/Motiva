@@ -46,6 +46,9 @@ void PerfProbe::setConsent(bool optedIn) {
     if (was && !optedIn) {
         clearAll(); // withdrawing consent discards anything not yet uploaded
     }
+    if (was != optedIn) {
+        emit consentChanged(optedIn);
+    }
 }
 
 QString PerfProbe::sanitizeFormat(const QString& ext) {

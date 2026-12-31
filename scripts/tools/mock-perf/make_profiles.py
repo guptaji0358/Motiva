@@ -40,6 +40,7 @@ def make(outdir):
         "out_of_range.json": envelope(payload(7, {"verifyWaitMs": 5})),
         "unknown_param.json": envelope(payload(8, {"verifyWaitMs": 500, "killProcess": 1})),
         "garbage.json": "not json at all",
+        "long_lived.json": envelope(payload(9, expires=now + 86400 * 200)),
     }
     for name, text in files.items():
         (out / name).write_text(text)

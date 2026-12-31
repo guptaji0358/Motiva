@@ -6,10 +6,9 @@ README and the history logs. Versions are as recorded in the repo's own scripts.
 ## Application (Motiva.exe)
 
 - **Language**: C++17 (`CMAKE_CXX_STANDARD 17`, required).
-- **Build**: CMake + Ninja, **MinGW-w64 toolchain shipped with Qt** (e.g.
-  `C:\Qt\Tools\mingw1310_64`). Mixing with a system MinGW/MSYS2 causes
-  `undefined reference to '__imp___argc'`.
-- **Qt**: Qt 6.12.0 (verified 2026-11-26: installed kit is `C:\Qt\6.12.0\mingw_64`; `D:\Apps\Qt6` is gone).
+- **Build**: CMake + Ninja with **MSVC** (Visual Studio C++ x64 tools). MinGW branches remain in CMake but are untested
+  since 2026-12-30.
+- **Qt**: 6.12.1 `msvc2022_64` under `E:\Tools\Frameworks\Qt` (verified 2026-12-30).
   Components: Widgets, OpenGL, OpenGLWidgets, Multimedia, MultimediaWidgets,
   Concurrent, Svg, Sql, Network. Qt6OpenGL.dll and Qt6OpenGLWidgets.dll must be
   deployed.

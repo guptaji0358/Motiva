@@ -160,9 +160,15 @@ void SettingsDialog::buildUi() {
     connect(m_playVideosOnBatteryCheck, &GlToggle::toggled, this, &SettingsDialog::onPlayVideosOnBatteryToggled);
     m_perfIntelligenceCheck = addToggle(
         PgGeneral, tr("Help improve performance (anonymous)"),
-        tr("Off by default. When on, Motiva shares anonymous timing and hardware-class statistics (never your "
-           "wallpapers, file names, web addresses or paths) and downloads signed performance tuning updates in the "
-           "background. Wallpapers work the same with this off or when offline."));
+        tr("Off by default. When on, Motiva sends:\n"
+           "- hour, media type, file type, size and resolution ranges\n"
+           "- video codec, frame rate range and how the video was loaded\n"
+           "- each step's result, error code and duration\n"
+           "- settings version, graphics card maker, RAM, Windows and Motiva versions\n"
+           "The server also sees your IP address and system language.\n"
+           "Never sent: wallpapers, file names, paths or web addresses.\n"
+           "Motiva also downloads signed tuning updates.\n"
+           "When off: no upload, no download, default tuning."));
     connect(m_perfIntelligenceCheck, &GlToggle::toggled, this, &SettingsDialog::onPerformanceIntelligenceToggled);
 
     // Appearance

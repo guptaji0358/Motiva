@@ -12,6 +12,9 @@ from .exec_actions import REGISTRY
 from .util import clean_env, digest, file_hash, hash_patterns
 from .verify import verify
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "automation", "scripts"))
+from _common import _msvc_vars  # noqa: E402
+
 # Re-running these cannot repeat a side effect outside the scratch root.
 REPEATABLE = {"cmake_configure", "cmake_build", "qt_test", "command", "python_script", "lias_automation"}
 
@@ -27,6 +30,10 @@ def step_env(step, extra_sets):
             env[fix["var"]] = fix["value"]
     if prepend:
         env[key] = os.pathsep.join(prepend + [env.get(key, "")])
+    if step["env"].get("msvc"):  # compiler variables from vcvars64; only these, so the scrubbed env stays scrubbed
+        vs = _msvc_vars()
+        env.update({k: vs[k] for k in ("INCLUDE", "LIB", "LIBPATH") if k in vs})
+        env[key] = os.pathsep.join([env.get(key, ""), vs.get("PATH", "")])
     return env
 
 

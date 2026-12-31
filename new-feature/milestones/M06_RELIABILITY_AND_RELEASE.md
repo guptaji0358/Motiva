@@ -1,6 +1,6 @@
 # M06 — Reliability, compatibility and release
 
-**Status:** not started. Blocked by M01–M05.
+**Status (2026-12-25):** in progress, not passed. T01 NOT PASSED: the 2026-12-16 full run (100x50) recorded zero item loss, but every forced restart dropped all 50 written positions (50/50 drift each cycle), recovered only by re-apply; the 2026-12-23 run had two NotReady cycles. T02 PASS file-level (59/59). T03 PARTIAL: 500 and 5,000 items read back OK; budgets NOT agreed (user decision). T04 PARTIAL: needs second monitor and DPI hardware. T05 PARTIAL (2 XFAIL gaps: pre-migration backup not implemented; hook output not validated). T06 matrix filled, observed rows only. T07 BLOCKED: I3 Explorer test NOT RUN; S1 position drift; positions not kept across restart (R-02, R-11); Q-08 open; Qt/CMake location still needed for the build. Live-desktop runs remain subject to D-018. Evidence commits: `5b2d850`, `970abd3`, `002c48e`, `79288ec`, `318e44e`, `d8d10f8` (on M06 branches, not in the checked-out `feat/occlusion-shuffle-native`).
 
 ## Objective
 Prove the feature survives the failure list in the brief, measure performance, document compatibility,
@@ -17,6 +17,7 @@ and prepare an opt-in release. Gate G6.
 
 ## Exact tasks
 - [ ] **T01 Explorer restart soak.** 100 restarts with a 50-item test layout; record failures and recovery.
+  **Status: NOT PASSED.** Zero item loss, but positions are not kept across restart (50/50 drift per cycle, re-applied each time). 2026-12-23 run: two NotReady cycles. Full run and recovery need approval (D-018).
   Requires user approval; `NOT RUN` otherwise.
 - [ ] **T02 Corruption drill.** Truncate, flip bytes, wrong schema, locked file. Verify quarantine and recovery.
 - [ ] **T03 Scale test.** 500 and 5 000 synthetic items (in test folder, not the desktop). Measure
@@ -24,7 +25,7 @@ and prepare an opt-in release. Gate G6.
 - [ ] **T04 Topology drill.** Monitor add/remove/resolution/DPI on available hardware.
 - [ ] **T05 Upgrade drill.** Install older schema file → migrate → verify backup present.
 - [ ] **T06 Compatibility matrix.** Fill `research/COMPATIBILITY_MATRIX.md` with actual runs only.
-- [ ] **T07 Release readiness.** Docs complete, DECISIONS settled, feature flag default off, regression
+- [ ] **T07 Release readiness.** **Status: BLOCKED** (see header). Docs complete, DECISIONS settled, feature flag default off, regression
   suites recorded.
 
 ## Acceptance criteria
@@ -50,3 +51,11 @@ All.
 
 ## Dependencies on subsequent milestones
 None. Future work (named layouts, sync) starts a new roadmap.
+
+## M06-T01 attempt 2026-12-25 (result: NOT RUN)
+- Approval given in chat for the full 100 x 50 run with Explorer restarts. The live start was blocked by the auto-mode permission classifier before it ran; no restart, no write, no icon moved.
+- Dry run OK (100/100 clean, in-memory). Soak tool built from `Claude/m06-t01-soak-run-92936f` into scratch.
+- Criteria status unchanged: T01 NOT PASSED (see prior 2026-12-25 re-run FAIL and the 2026-12-16 record). Log: `research/EXPERIMENT_LOG.md`, entry of 2026-12-25 (M06-T01).
+
+## M06-T01 run3 2026-12-25 (result: FAIL, aborted at cycle 1)
+- 50/50 test items drifted and were recovered; 14 non-test icons moved (abort); 0 test items lost; restore and cleanup OK. Stopped after 1 of 100 cycles. Log entry in research/EXPERIMENT_LOG.md.

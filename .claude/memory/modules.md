@@ -150,6 +150,13 @@ Read the header first; this file only says what each piece owns.
   `GlPanel/GlLabel/GlButton/GlToggle/GlSlider/GlDropdown/GlTreeDropdown/
   GlTextInput/GlScrollBar/GlPreview/GlProgressBar/GlItemView`; `GlItemView` is
   model-driven and paints via `QStyledItemDelegate`.
+- **Open dropdown lifetime (verified by test)** — `GlCanvas::unregisterItem`
+  (`scripts/src/GlUi.cpp`, ~line 953) clears `m_popup` when the unregistered item
+  is the open popup (`if (m_popup == item) m_popup = nullptr;`), so a dropdown
+  destroyed while its list is open no longer leaves a dangling popup pointer.
+  Regression test: `scripts/tests/GlDropdownTests.cpp`,
+  `destroyingAnOpenDropdownClearsThePopup` (failed before the fix, passes after;
+  GlDropdownTests 7 passed, 0 failed). The live app was NOT run; this is test-only evidence.
 - **GlWindow** — borderless utility-window base, title strip, `GlStack` layout,
   shared delegates (`GlTextDelegate`, `GlCheckRowDelegate`, `GlTableDelegate`).
 - **GlPopups** — `GlMenu` (QMenu-shaped) and `GlMessageBox` (`getText`, `getItem`).

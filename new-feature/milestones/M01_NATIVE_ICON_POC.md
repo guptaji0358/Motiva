@@ -47,7 +47,7 @@ across an Explorer restart. Answer Q-01, Q-02, Q-03 as far as one machine allows
   visible position afterwards.**
 - [ ] **T08 Cleanup.** Remove only the test shortcut and folder created by T04. Verify nothing else changed
   (compare item list before/after).
-- [ ] **T09 Multi-monitor and DPI (E-05, E-06)** if a second monitor or a scale other than 100 % exists.
+- [ ] **T09 Multi-monitor and DPI (E-05, E-06)** if a second monitor or a scale other than 100 % exists. **Partly run 2026-12-25:** DPI 100 % and 125 % read-backs FAIL; multi-monitor NOT RUN. Left unchecked.
   Otherwise record `NOT RUN`.
 - [ ] **T10 Write findings** into `research/WINDOWS_API_FINDINGS.md`, `research/EXPERIMENT_LOG.md`,
   `research/COMPATIBILITY_MATRIX.md`, and update `TECHNICAL_RESEARCH.md` `[A]` → `[V]` only where observed.
@@ -88,3 +88,23 @@ None (standalone tool).
 
 ## Dependencies on subsequent milestones
 M02 depends on G1. If G1 fails on off-screen placement, M02 uses the bounded-workspace model (D-011).
+
+## Run log: 2026-12-25 (T09 in progress)
+- T04 PASS (test shortcut created; view check needed a second snapshot).
+- T05 at 100 % (DPI 96): FAIL. Target (100,100), observed (90,102), delta (10,2). Grid snap (align-to-grid on).
+- T09 (DPI 125 % read-back, E-06): NOT RUN yet. Waiting for the user to restore 125 %.
+- T08 cleanup: NOT RUN yet (after the 125 % read-back).
+- Details: new-feature/research/EXPERIMENT_LOG.md (2026-12-25 entry).
+
+## Run update: 2026-12-25 (T09 and T08 done)
+- T09 DPI 100 %: T05 FAIL (observed (90,102) for target (100,100)).
+- T09 DPI 125 % (120 DPI): read-back FAIL (observed (112,124) for target (100,100); delta (12,24)). Grid snap.
+- T08 cleanup: PASS. Test shortcut and temp file removed; 23 other items unchanged in the before/after comparison.
+- Multi-monitor (E-05): not tested (single display, not verified).
+- Details: new-feature/research/EXPERIMENT_LOG.md (2026-12-25 entries).
+
+## Run update: 2026-12-25 (T09 part 2 re-check)
+- Scale 125 % confirmed (dpi 120, 1536x864 logical). PASS.
+- E-06 re-read: test shortcut already absent (removed by T08); prior 125 % read-back FAIL (observed (112,124) for target (100,100), delta (12,24)) stands. NOT RUN for a new read.
+- T08 re-check: temp file/folder absent, shortcut absent; 23 other desktop items identical to the pre-cleanup 125 % snapshot. PASS.
+- Logs: research/logs/poc-2026-12-25-T09-part2-e06-readback.log, poc-2026-12-25-T09-part2-t08-compare.log.

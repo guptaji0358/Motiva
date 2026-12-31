@@ -2,14 +2,15 @@
 
 ## Build (dev)
 
-```bash
-cmake -S . -B out/build -G Ninja -DCMAKE_PREFIX_PATH="C:/Qt/6.12.0/mingw_64" -DCMAKE_BUILD_TYPE=Release
-cmake --build out/build
+```bat
+set QT_ROOT=E:\Tools\Frameworks\Qt
+build-and-deploy.bat
 ```
 
-- Use the Qt-bundled MinGW (`C:\Qt\Tools\mingw1310_64\bin`), put it first on PATH.
-- LIAS automations find Qt through `_common.py` (`qt_root`/`qt_env`): env `MOTIVA_QT_ROOT` or `QT_ROOT`, else
-  `C:\Qt`; they add MinGW, the kit, CMake and Ninja to PATH. Do not hardcode Qt paths.
+- Toolchain: MSVC (Visual Studio C++ x64 tools, found with `vswhere`). By hand: in an x64 Native Tools prompt, configure
+  with `-DCMAKE_PREFIX_PATH=<QT_ROOT>/6.12.1/msvc2022_64`.
+- LIAS automations use `_common.py`: `qt_root()` = `MOTIVA_QT_ROOT`/`QT_ROOT` if the folder exists, else
+  `E:\Tools\Frameworks\Qt`; `qt_env()` applies `vcvars64.bat`, VS CMake/Ninja and the newest `msvc*_64` kit.
 - After moving the project folder, `out/build` must be reconfigured (`cmake --fresh ...`). Done 2026-11-26
   (Release, clean rebuild plus `--target MotivaLauncher`, both succeeded; not deployed or launched).
 - `build-and-deploy.bat` does: `taskkill /F /IM Motiva.exe`, picks the newest Qt kit, then
@@ -89,7 +90,7 @@ Workspace scale benchmark (M06-T03, not a test suite): `pwsh scripts/tests/scale
 results and caveats in `new-feature/research/m06-t03-scale.md` (run 2026-12-16).
 
 Not covered: Settings UI, preview UI, desktop attach, real CPU/GPU cost. Browser extension:
-`node --test scripts/extension/tests`. Qt kit is `C:\Qt\6.12.0\mingw_64` (`D:\Apps\Qt6` is gone).
+`node --test scripts/extension/tests`. Qt kit: see "MSVC toolchain" below.
 
 ## Do not
 
@@ -114,6 +115,16 @@ Not covered: Settings UI, preview UI, desktop attach, real CPU/GPU cost. Browser
 Update the relevant file under `.claude/memory/` in the same task as any
 code change that alters behaviour, layout, or a verified/unverified status.
 Keep every file under 200 lines; see [[index]].
+
+## MSVC toolchain (finished 2026-12-30)
+
+Qt is at `E:\Tools\Frameworks\Qt` (`6.12.1\msvc2022_64`, with Multimedia; removable drive). User env var `QT_ROOT` set
+to it. Verified: `build-and-deploy.bat` end to end (deployed and launched), `installer-build` (output in a custom
+folder), `build-env-check`, `build-compile`, the `motiva-regression` workflow (all but `test-vd-window`, which needs the
+`visible-desktop` grant), 33 test programs 644 passed/0 failed/5 skipped plus Occlusion 11, VdWindow 5, GlDropdown 7.
+`app.manifest` is a CMake source on MSVC; the rc manifest line is MinGW-only. Not run: MinGW build, `deploy-local`
+against a closed app, NativeBridgeTests. `deploy-local` refuses a tree without `vcruntime140.dll`.
+Server contract and privacy draft: `docs/telemetry-*.md`. MinGW paths in the sections below are historical.
 
 ## 2026-12-04 occlusion run
 

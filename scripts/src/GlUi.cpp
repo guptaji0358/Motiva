@@ -950,6 +950,7 @@ void GlCanvas::registerItem(GlItem* item) {
 }
 void GlCanvas::unregisterItem(GlItem* item) {
     m_items.removeAll(item);
+    if (m_popup == item) m_popup = nullptr; // an open list whose owner is gone must not keep input
     if (m_hover == item) m_hover = nullptr;
     if (m_press == item) m_press = nullptr;
     if (m_focus == item) m_focus = nullptr;

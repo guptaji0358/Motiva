@@ -26,6 +26,11 @@
 //  - A crash before the new profile replaced active.json (install interrupted) is not a trial at all: the
 //    old active profile stays, nothing is marked bad.
 //  - Validation is never relaxed: every load re-verifies signature, schema, ranges and expiry.
+//  - Opted out (setOptedIn(false)): the stored profile has no effect (value() = built-in defaults), no
+//    verification can end a trial, and a pending trial is PAUSED (cleanExit persisted), so a crash while off does
+//    not mark it bad. Opting in restores the profile and resumes the trial under a new generation.
+//  - Replay: state.json keeps the highest version ever activated; install() accepts only higher ones, even after
+//    a rollback to defaults, a reset or an expiry. A publisher reverts a change by issuing a higher version.
 class ProfileStore : public QObject {
     Q_OBJECT
 public:
@@ -52,6 +57,8 @@ public:
     // completed (crash or hang before the first healthy wallpaper).
     void init(const QString& dir, const QByteArray& publicKey, const perf::HardwareClass& hw);
     void setClock(std::function<qint64()> nowSecs) { m_now = std::move(nowSecs); }
+    // Mirrors the user's intelligence opt-in. The app sets it before init() and on every change.
+    void setOptedIn(bool optedIn);
     void setHardware(const perf::HardwareClass& hw);
 
     InstallResult install(const QByteArray& envelope, QString* error = nullptr);
@@ -97,7 +104,10 @@ private:
     QString m_lastError;
     bool m_rollbackPending = false; // rollback applied known-good values in memory but active.json still holds the failed profile
     bool m_trial = false;
+    bool m_optedIn = true; // the app passes the real setting (default off) before init()
     int m_trialVersion = 0; // version being trialled; 0 only for state files written before this field existed
+    int m_highestVersion = 0; // highest version ever activated (replay floor), persisted
+    int m_savedHighest = 0;   // the floor as read from disk, without the version of a pending trial record
     bool m_cleanExit = false;
     QSet<int> m_badVersions;
     std::function<qint64()> m_now;

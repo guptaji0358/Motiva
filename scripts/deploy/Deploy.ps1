@@ -93,6 +93,20 @@ if ($rustEnabled -and -not (Test-Path -LiteralPath $nativeDll -PathType Leaf)) {
     throw "DEPLOY ABORTED: MOTIVA_ENABLE_RUST is ON but $nativeDll is missing - build Motiva first."
 }
 
+# The runtime DLLs shipped in resources\Qt depend on the compiler this build used.
+$msvc = (Test-Path -LiteralPath $cmakeCache) -and
+    [bool](Select-String -LiteralPath $cmakeCache -Quiet -Pattern '^CMAKE_CXX_COMPILER:\w+=.*cl(\.exe)?\s*$')
+if ($msvc) {
+    # VCToolsRedistDir is set by vcvars64.bat.
+    $crtDir = if ($env:VCToolsRedistDir) {
+        Get-ChildItem (Join-Path $env:VCToolsRedistDir "x64") -Directory -Filter "Microsoft.VC*.CRT" -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+    }
+    if (-not $crtDir) {
+        throw "DEPLOY ABORTED: VC++ runtime not found. Run from an MSVC developer prompt (build-and-deploy.bat does this)."
+    }
+}
+
 Write-Host "Building deployment tree at: $OutDir"
 
 if (Test-Path $OutDir) {
@@ -159,7 +173,7 @@ Write-Host "Running windeployqt against a staged copy..."
 # Motiva's playlist library (.mtv) only uses SQLite (qsqlite, which has
 # SQLite compiled in). Linking Qt6Sql makes windeployqt add every SQL
 # driver; the client-server ones are excluded - they'd be dead weight.
-& $windeployqt --release --no-translations --no-system-d3d-compiler `
+& $windeployqt --release --no-translations --no-system-d3d-compiler --no-compiler-runtime `
     --exclude-plugins qsqlibase,qsqlmimer,qsqloci,qsqlodbc,qsqlpsql $stagedExe
 if ($LASTEXITCODE -ne 0) {
     throw "windeployqt failed with exit code $LASTEXITCODE"
@@ -175,6 +189,10 @@ Get-ChildItem $stageDir -Directory | ForEach-Object {
     Move-Item $_.FullName (Join-Path $pluginsDir $_.Name) -Force
 }
 Remove-Item -Recurse -Force $stageDir
+
+if ($msvc) {
+    Copy-Item (Join-Path $crtDir.FullName "*.dll") $qtDllDir -Force
+}
 
 # --- Fail if the tree is incomplete: a missing DLL or plugin otherwise only
 # shows up on the user's machine (0xC0000135 "DLL not found", no video, ...).
@@ -198,9 +216,6 @@ $required = @(
     "resources\Qt\Qt6Network.dll",
     "resources\Qt\Qt6Sql.dll",
     "resources\Qt\Qt6Svg.dll",
-    "resources\Qt\libgcc_s_seh-1.dll",
-    "resources\Qt\libstdc++-6.dll",
-    "resources\Qt\libwinpthread-1.dll",
     "resources\Qt\avcodec-*.dll",
     "resources\Qt\avformat-*.dll",
     "resources\Qt\avutil-*.dll",
@@ -217,6 +232,11 @@ $required = @(
     "resources\plugins\sqldrivers\qsqlite.dll",
     "resources\plugins\tls\qschannelbackend.dll"
 )
+$required += if ($msvc) {
+    "resources\Qt\msvcp140.dll", "resources\Qt\vcruntime140.dll", "resources\Qt\vcruntime140_1.dll"
+} else {
+    "resources\Qt\libgcc_s_seh-1.dll", "resources\Qt\libstdc++-6.dll", "resources\Qt\libwinpthread-1.dll"
+}
 $missing = @($required | Where-Object {
     $dir = Join-Path $OutDir (Split-Path $_ -Parent)
     -not ((Test-Path -LiteralPath $dir) -and

@@ -1,18 +1,25 @@
 ﻿# Performance intelligence (opt-in, additive)
-
 Status: client side implemented and live-verified 2026-11-19 (scratch build, see "Verification" below).
-NOT production-ready: NO production backend and NO production signing key exist (verified: none in repo).
+NOT production-ready: no production backend is deployed and no production key is compiled in (see below).
+
+## 2026-12-30 deploy kit and recheck
+- 2026-12-30 live check, then removed at the owner's request: a Cloudflare Worker version ran at perf.roveuth.com with the
+  production key compiled in; the full app activated signed profile v1 and confirmed it after a verified apply. Worker, D1
+  database, DNS name, app URL/key and Worker code were then removed (code: git history, commits `f38b2f7`..`287d199`).
+  `kProductionPublicKeyHex`/`kProductionEndpoint` are empty again. Private key stays outside the repo.
+- `scripts/tools/perf-server/deploy/` (systemd unit, nginx site, `DEPLOY.md`): loopback checked, NOT tested on Linux.
+  Privacy draft: retention 90 days, consent basis (proposed); owner facts still open.
+- Re-verified at `d131396` (MSVC, Qt 6.12.1): full app build, PerfIntelligenceTests 103/103, server tests 21/21.
 
 ## What it is
-Observer + signed tuning profiles layered beside the wallpaper engine. The engine never waits on it; with
-the setting off, offline, or with no profile, behaviour is the pre-existing hard-coded defaults.
+Observer + signed tuning profiles layered beside the wallpaper engine. The engine never waits on it; with the setting off, offline, or with no profile, behaviour is the pre-existing hard-coded defaults.
 
 | File | Role |
 |---|---|
-| `PerfProfile.h/.cpp` | Param allowlist + ranges, envelope parse, ECDSA P-256/SHA-256 verify (Windows BCrypt, no new dependency), rule resolve. Placeholder public key. `kProductionKeyConfigured=false` |
+| `PerfProfile.h/.cpp` | Param allowlist + ranges, envelope parse, ECDSA P-256/SHA-256 verify (Windows BCrypt, no new dependency), rule resolve. Placeholder public key. `kProductionKeyConfigured` derived (false) |
 | `ProfileStore.h/.cpp` | Active/previous profile files + `state.json` under `<AppLocalData>/perf-intel/`. `value(Param)` = lock-free atomics. install / rollback / trial |
 | `PerfProbe.h/.cpp` | Consent-gated async recorder (own 1-thread pool), bounded `perf-records.jsonl` (500 lines), sanitising, de-dupe, hardware class (DXGI vendor + RAM GB) |
-| `ProfileSync.h/.cpp` | Async QNetworkAccessManager: POST `/v1/records`, conditional GET `/v1/profile`. Rate limited (6 h upload, 24 h poll), 15 s timeout, silent failures |
+| `ProfileSync.h/.cpp` | Async QNetworkAccessManager: POST `/v1/records`, GET `/v1/profile` (If-None-Match = body hash). Rate limited (6 h upload, 24 h poll), 15 s timeout, silent failures |
 | `VideoApplyTelemetry.h/.cpp` | Qt-only lifecycle tracker (tokens, loadSeq metadata, exactly-once resolve); injectable sink |
 | `scripts/tools/mock-perf/` | `mock_server.py` (loopback mock), `make_profiles.py` (valid + invalid signed profiles), `dev_private_key.pem` (DEV ONLY) |
 | `scripts/tests/PerfIntelligenceTests.cpp` | Opt-in test target (`scripts/tests/CMakeLists.txt`), needs Python + `cryptography` |
@@ -30,7 +37,7 @@ the setting off, offline, or with no profile, behaviour is the pre-existing hard
 - Allowed params: `verifyWaitMs` 300-1500, `attachRetryMs` 150-1000, `downloadTimeoutMs` 15000-120000.
   Unknown param, non-integer, out of range, bad/missing signature, wrong schema, expired, not yet valid,
   >64 KB, >32 rules => whole profile rejected, active values unchanged.
-- New profile must have a higher version and not be in the persisted bad-version list.
+- New profile must be newer than the highest ever activated (`state.json` `highest`) and not in the bad-version list.
 - Trial (revised 2026-11-20): activation sets `trial=true`. ONLY `wallpaperVerified` (frames actually advancing after attach,
   the existing lifecycle evidence) calls `confirmHealthy()`; `aboutToQuit` no longer confirms, it calls `noteCleanExit()`
   (state `cleanExit`). Next start: trial + cleanExit => trial continues (not bad); trial without cleanExit (crash/hang) => rolled
@@ -42,20 +49,25 @@ the setting off, offline, or with no profile, behaviour is the pre-existing hard
   last known-good `previous.json` (or built-in defaults if none) and marks the version bad. Clean exit never confirms.
 - Consent off: `record()` no-op, `ProfileSync::syncNow` returns before any network call. Turning it off
   discards unsent records. Profile download is also gated on opt-in.
-- Endpoint comes only from env `MOTIVA_PERF_ENDPOINT` (dev). Empty => sync disabled. While the placeholder
-  key is in use only loopback endpoints are accepted.
+- While the placeholder key is in use the endpoint comes from env `MOTIVA_PERF_ENDPOINT` (dev, loopback only; empty => off);
+  a configured production build uses the compiled URL.
+- Opt-out (2026-12-30): `ProfileStore::setOptedIn` (MainWindow: before `init`, then on `PerfProbe::consentChanged`) makes `value()`
+  return built-in defaults (restored on opt-in). No trial confirmation while off; toggling bumps the generation; a pending trial is
+  paused (`cleanExit` persisted), so a kill while off does not mark it bad. Tests 103/103 (MSVC, Qt 6.12.1, offscreen); GUI toggle not clicked.
+- TASK-006 hardening 2026-12-29 (100/100; live loopback run of the real app OK, no real server): production is derived from
+  `kProductionPublicKeyHex` + `kProductionEndpoint` (both empty; owner supplies), env override ignored then; no redirects,
+  cookies or server ETag; 64 KB abort; opt-out aborts sync; versions must exceed the highest ever activated; validity <= 90 days.
+  Live sync stays off until the server and real key exist.
 
 ## Collected per record (coarse only)
-hour-rounded time, kind, allowlisted extension, size bucket, resolution bucket (images, header read only),
-stage (download/apply), ms, ok, `<stage>_failed`, profile version, gpu vendor, RAM GB, OS version, app version.
+hour-rounded time, kind, allowlisted extension, size bucket, resolution bucket, codec/fps/origin (video),
+stage (download/apply/loaded/applied/failed/cancelled), ms, ok, `<stage>_failed`, profile version, gpu vendor, RAM GB, OS version, app version.
 Never: URL, filename, path, content, user/machine name, install ID.
 
 ## Known limits
-- Video codec/resolution/fps: collected passively via `VideoPlayer::videoMetadataAvailable` -> WallpaperManager -> `PerfProbe` (now stage `loaded`, see "Video event model"); no CPU/GPU or buffering metrics.
-- No CPU/GPU utilisation or buffering metrics yet. Server-side aggregation/canary is out of repo.
+- Video codec/resolution/fps: collected passively via `VideoPlayer::videoMetadataAvailable` -> WallpaperManager -> `PerfProbe` (stage `loaded`, see "Video event model"). No CPU/GPU or buffering metrics. Server-side aggregation/canary is out of repo.
 - Only the three parameters above are tunable; no new processing strategies.
 - `attachRetryMs`/`verifyWaitMs` apply to the next attach; the in-flight one keeps its value.
-
 ## Video event model (implemented 2026-11-20; unit-tested, NOT yet live-verified - see Verification below)
 Four stages, all via `PerfProbe` (consent-gated, async). `meta` is legacy (accepted by the sanitiser, no longer emitted).
 - `loaded`: video decoded far enough to read metadata. Fields: codec/fps/res buckets, `origin`
@@ -94,8 +106,7 @@ Browser: `MainWindow::recordPerf` skips stage `apply` for video (no duplicate wi
 Startup preview (`completeStartup`) and user selection emit `loaded` only. Playlist rotation while a wallpaper is
 active reloads the shared player (`loaded`, origin `playlist`) with no new attach, so it yields no `applied`.
 
-## Baseline (before implementation, from `%TEMP%\Motiva.log`, 16 browser applies, image requests, apply start -> confirmed)
-median 1027 ms, mean 1102 ms, min 926, max 1870 (includes the fixed 700 ms verify wait).
+Baseline before implementation (16 browser image applies): median 1027 ms, includes the fixed 700 ms verify wait.
 
 ## Verification (2026-11-19, scratch build in `%TEMP%\mp\appb`, executed)
 Verified by running: apply via real `MotivaBrowserHost.exe` (native-messaging framing); 8 images (PNG/JPG/WebP/BMP,
@@ -120,14 +131,9 @@ NOT verified: playlist rotation live (code review + unit tests only), Settings t
 Gotcha: Motiva has no data/settings override; live runs must back up `HKCU\Software\Motiva`, the Run key and `%LOCALAPPDATA%\Motiva\Motiva` first. The HKCU Run entry already pointed at the scratch exe before this session.
 Tests 2026-11-20: PerfIntelligenceTests 25/25, VideoPlayerRainTests 16/16 (lifecycle via `VideoApplyTelemetry` with a fake sink; WallpaperManager wiring itself is not unit-tested, needs a desktop).
 
-Tests 2026-11-20 (executed, scratch build outside the repo): PerfIntelligenceTests 38/38, VideoPlayerRainTests 17/17. New: stale error, bounded pending,
-loaded/applied ordering x3, queue trim/ack/concurrent append/legacy migration, trial deferral/quit/verified/recovery. WallpaperManager/MainWindow
-wiring compiled syntax-only (g++ -fsyntax-only), not linked or run. Not covered: the 120 s timer itself in WallpaperManager (needs a desktop; not injectable).
-2026-11-20 (later): PerfIntelligenceTests 39/39 (scratch build `%TEMP%\vt_tests_build`). Added `sync_mockServerFailUploadKeepsRecordsQueued`: mock `--fail-upload`
-=> HTTP 500, summary "upload failed", record stays queued, mock records file never written, profile poll still activates v1.
-2026-11-21 fixes (from code audit): `ProfileSync` rate limits allow a slack (min(300 s, period/20)) so the 6 h timer tick is not skipped
-(cadence was ~12 h upload / ~30 h poll); failed downloads (no file) now record `download`/`download_failed` with no format/size;
-`VideoApplyTelemetry` skips the file stat on the apply path unless consent is on (or a test sink is injected).
+Tests 2026-11-20/21 (scratch builds): totals superseded by later sections; the 120 s timer in WallpaperManager is not tested
+(needs a desktop). 2026-11-21 audit fixes: `ProfileSync` rate limits allow slack (min(300 s, period/20)); failed downloads record
+`download_failed`; `VideoApplyTelemetry` stats the file on apply only with consent on (or a test sink).
 
 ## 2026-11-21 gap closure (executed: scratch test build in %TEMP%\mt_build, out/build incremental build OK)
 - `VideoPlayer`: errors delivered by QMediaPlayer signals go through `emitPlayerError`. `loadFile` posts a queued fence
@@ -169,7 +175,6 @@ wiring compiled syntax-only (g++ -fsyntax-only), not linked or run. Not covered:
 - Review fix: after a failed rollback `m_rollbackPending` blocks `confirmHealthy`/`noteCleanExit` from ending the trial; they retry the
   restore of active.json instead (`finishPendingRestore`). A stale previous.json that cannot be removed fails install (`StoreFailed`).
 - Tests: PerfIntelligenceTests 77/77 (f3_*, f4_*, f6_*), VideoPlayerRainTests 22/22. Full app builds (scratch dir, 70 targets).
-
 ## 2026-11-23 round 2: operation-scoped F6, F4 ordering, F3 decision (verified: scratch builds + tests; no live run)
 - Operation-scoped F6 (`AttachProfileEvidence.h`, Core header-only): `WallpaperManager` calls `beginOperation(ProfileStore::generation())`
   at the START of an apply (`setWallpaper`, after `loadFile` succeeds), Explorer-restart recovery, IPC `recoverOrActivate`, and

@@ -3,10 +3,9 @@
 Source of truth for milestone state: `new-feature/PROGRESS.md` ("M05 state reconciliation", 2026-12-15).
 Verified 2026-12-15 by re-running unit tests in a scratch build (not live). Log: `new-feature/research/logs/m05-unit-reverify-2026-12-15.txt`.
 
-## Where the code is (NOT on `main`)
-- Unmerged branches only. Commits: T01 `708e205`, T02 `5908cac`, T03 `d6ef7f4`, T04 `3c02928` (branches `Claude/m05-t0N-*`).
-- Live T05 notes: `ffe2c41`, `7eac793`, `765c506` on `Claude/m05-t05-live-regression-fb1d6f`.
-- This worktree branch (`Claude/distracted-satoshi-048e5d`) has none of the M05 source files.
+## Where the code is (on `origin/main`, checked 2026-12-16)
+- Commits: T01 `708e205`, T02 `5908cac`, T03 `d6ef7f4`, T04 `3c02928`.
+- Live T05 notes: `ffe2c41`, `7eac793`, `765c506`.
 
 ## Verified (unit tests, offscreen, Qt 6.12.1, scratch build)
 - `WorkspaceAmbientTests` (T01): 9 passed.

@@ -35,8 +35,11 @@ int paramCount() {
 }
 
 QByteArray placeholderPublicKey() {
-    return QByteArray::fromHex("536b9a0c9896f7a24a4cf2da63d5e23883226b9e35f8f68418438090004094ca"
-                               "72b25e731f1867531719de13fd988e41e0b4902f06df5140dba90d649c20c7ee");
+    return QByteArray::fromHex(kPlaceholderPublicKeyHex);
+}
+
+QByteArray activePublicKey() {
+    return kProductionKeyConfigured ? QByteArray::fromHex(kProductionPublicKeyHex) : placeholderPublicKey();
 }
 
 bool verifyEcdsaP256(const QByteArray& message, const QByteArray& signature64, const QByteArray& publicKeyXY64) {
@@ -110,6 +113,9 @@ ParseResult verifyAndParse(const QByteArray& envelope, const QByteArray& publicK
     }
     if (p.issuedAt <= 0 || p.expiresAt <= p.issuedAt) {
         return fail(QStringLiteral("invalid validity window"));
+    }
+    if (p.expiresAt - p.issuedAt > kMaxLifetimeSecs) {
+        return fail(QStringLiteral("validity window too long"));
     }
     if (nowSecs + 300 < p.issuedAt) {
         return fail(QStringLiteral("profile not yet valid"));

@@ -165,6 +165,10 @@ void SettingsManager::setWorkspaceAmbientEnabled(bool enabled) {
     m_settings.setValue("workspace/ambientEnabled", enabled);
 }
 
+QString SettingsManager::workspaceAmbientTestRegions() const {
+    return m_settings.value("workspace/ambientTestRegions", QString()).toString();
+}
+
 bool SettingsManager::wasWallpaperActive() const {
     return m_settings.value("app/wasWallpaperActive", false).toBool();
 }

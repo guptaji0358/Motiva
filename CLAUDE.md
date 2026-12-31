@@ -21,3 +21,8 @@ Runtime: `.claude/lias/` (docs: [lias.md](.claude/memory/lias.md)). Use it via B
 - Deterministic chores: `python .claude/lias/cli.py automation list`, then `automation run <id>` (e.g. `source-stats`, `build-env-check`) instead of re-deriving by hand.
 - Save a fact only after it is verified (test run or user confirmation): `knowledge add <category> "<title>" "<content>" --source "<where>" --status verified`. Never store secrets; conflicts with verified records are refused unless `--supersede`.
 - Health: `python .claude/lias/cli.py doctor`. Tests: `python .claude/lias/tests/test_core.py` and `test_runner.py`.
+
+## Local skills (auto-route)
+
+- **Skill linker (read when a request may match a project skill):** [.claude/LINKER.md](.claude/LINKER.md)
+- When a user request matches a skill in the linker, load that skill's `SKILL.md` and follow it without asking the user to name the skill.
