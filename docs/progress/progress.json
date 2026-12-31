@@ -6,14 +6,14 @@
     "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches."
   },
   "review": {
-    "review_id": "rev-20261230-235735",
-    "reviewed_at": "2026-12-30T23:57:35+05:30",
+    "review_id": "rev-20261231-202630",
+    "reviewed_at": "2026-12-31T20:26:30+05:30",
     "history_mode": "latest_only",
     "dashboard_complexity": "detailed",
     "theme": "auto",
     "interaction_mode": "asking_window",
     "assumptions": [
-      "Targeted update: only TASK-006 was changed, from the live verification of 2026-12-30."
+      "Targeted update: only branch integration (TASK-030 and branch entries) was changed, after PR #12 merged."
     ],
     "limitations": [
       "No other task was re-inspected."
@@ -1020,27 +1020,27 @@
     {
       "id": "TASK-030",
       "title": "Branch integration & dirty working-tree reconciliation",
-      "description": "Merge into main: feat/occlusion-shuffle-native (74 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 42 local branches in total hold commits not in origin/main; the others were not reviewed.",
+      "description": "feat/occlusion-shuffle-native is merged into main (PR #12, 5adde87). Still to merge: fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 41 local branches hold commits not in main; the others were not reviewed. main also carries website/Assets/icons/scaling.svg and startup.svg outside scripts/website; no reference to them was found in scripts/website.",
       "status": "remaining",
       "category": "Deferred Validation & Branch Integration",
-      "branch": "feat/occlusion-shuffle-native",
+      "branch": "main",
       "weight": null,
       "evidence": [
         {
           "type": "git",
-          "location": "origin/main...HEAD",
-          "detail": "23 behind, 74 ahead at 067096b; 15 unpushed"
+          "location": "main",
+          "detail": "PR #12 merged as 5adde87; git branch --no-merged main lists 41 branches"
         }
       ],
       "verification": {
         "verified": false,
         "method": "static_inspection",
-        "detail": "Branch comparison after git fetch on 2026-12-30.",
+        "detail": "Branch comparison after PR #12 merged.",
         "what_needs_checking": null
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261230-223000"
+      "last_updated_review_id": "rev-20261231-202630"
     },
     {
       "id": "TASK-031",
@@ -1082,7 +1082,7 @@
     {
       "name": "feat/occlusion-shuffle-native",
       "ref_type": "local",
-      "commit_sha": "273f52a",
+      "commit_sha": "fcc5aef",
       "is_default": false,
       "synced_refs": [],
       "statistics": {
@@ -2020,27 +2020,27 @@
         {
           "id": "TASK-030",
           "title": "Branch integration & dirty working-tree reconciliation",
-          "description": "Merge into main: feat/occlusion-shuffle-native (74 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 42 local branches in total hold commits not in origin/main; the others were not reviewed.",
+          "description": "feat/occlusion-shuffle-native is merged into main (PR #12, 5adde87). Still to merge: fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 41 local branches hold commits not in main; the others were not reviewed. main also carries website/Assets/icons/scaling.svg and startup.svg outside scripts/website; no reference to them was found in scripts/website.",
           "status": "remaining",
           "category": "Deferred Validation & Branch Integration",
-          "branch": "feat/occlusion-shuffle-native",
+          "branch": "main",
           "weight": null,
           "evidence": [
             {
               "type": "git",
-              "location": "origin/main...HEAD",
-              "detail": "23 behind, 74 ahead at 067096b; 15 unpushed"
+              "location": "main",
+              "detail": "PR #12 merged as 5adde87; git branch --no-merged main lists 41 branches"
             }
           ],
           "verification": {
             "verified": false,
             "method": "static_inspection",
-            "detail": "Branch comparison after git fetch on 2026-12-30.",
+            "detail": "Branch comparison after PR #12 merged.",
             "what_needs_checking": null
           },
           "dependencies": [],
           "first_seen_review_id": "rev-20261227-204500",
-          "last_updated_review_id": "rev-20261230-223000"
+          "last_updated_review_id": "rev-20261231-202630"
         },
         {
           "id": "TASK-031",
@@ -2082,17 +2082,17 @@
     {
       "name": "origin/main",
       "ref_type": "remote",
-      "commit_sha": "9adafa3",
+      "commit_sha": "5adde87",
       "is_default": true,
       "synced_refs": [
         "Claude/m06-integration (3435097, merged PR #10)"
       ],
       "statistics": {
         "total_tasks": 2,
-        "completed_count": 1,
-        "remaining_count": 1,
+        "completed_count": 2,
+        "remaining_count": 0,
         "needs_verification_count": 0,
-        "verified_completion_pct": 50.0
+        "verified_completion_pct": 100.0
       },
       "tasks": [
         {
@@ -2117,58 +2117,58 @@
         {
           "id": "BR-MAIN-002",
           "title": "Occlusion shuffle & M04-T08 live ambient wiring",
-          "description": "Not yet merged from feat/occlusion-shuffle-native (+37 commits ahead).",
-          "status": "remaining",
+          "description": "Occlusion shuffle branch, including M04-T08 work, merged into main through PR #12 (5adde87).",
+          "status": "completed",
           "category": "Branch Baseline",
           "branch": "origin/main",
           "weight": null,
           "evidence": [],
           "verification": {
-            "verified": false,
-            "method": "static_inspection",
-            "detail": "",
+            "verified": true,
+            "method": "git",
+            "detail": "PR #12 state MERGED.",
             "what_needs_checking": null
           },
           "dependencies": [],
           "first_seen_review_id": "rev-20261227-204500",
-          "last_updated_review_id": "rev-20261227-204500"
+          "last_updated_review_id": "rev-20261231-202630"
         }
       ]
     },
     {
       "name": "main",
       "ref_type": "local",
-      "commit_sha": "9adafa3",
+      "commit_sha": "5adde87",
       "is_default": false,
       "synced_refs": [
         "origin/main"
       ],
       "statistics": {
         "total_tasks": 1,
-        "completed_count": 0,
-        "remaining_count": 1,
+        "completed_count": 1,
+        "remaining_count": 0,
         "needs_verification_count": 0,
-        "verified_completion_pct": 0.0
+        "verified_completion_pct": 100.0
       },
       "tasks": [
         {
           "id": "BR-LMAIN-001",
-          "title": "Local main behind origin/main by 237 commits",
-          "description": "Local main sits at 71a69ff prior to M06 integration PR #10.",
-          "status": "remaining",
+          "title": "Local main synced with origin/main",
+          "description": "Fast-forwarded to 5adde87.",
+          "status": "completed",
           "category": "Branch Sync",
           "branch": "main",
           "weight": null,
           "evidence": [],
           "verification": {
-            "verified": false,
-            "method": "static_inspection",
-            "detail": "",
+            "verified": true,
+            "method": "git",
+            "detail": "main and origin/main both at 5adde87.",
             "what_needs_checking": null
           },
           "dependencies": [],
           "first_seen_review_id": "rev-20261227-204500",
-          "last_updated_review_id": "rev-20261227-204500"
+          "last_updated_review_id": "rev-20261231-202630"
         }
       ]
     },
