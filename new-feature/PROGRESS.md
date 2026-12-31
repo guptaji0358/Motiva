@@ -1,5 +1,17 @@
 # Progress
 
+## Run of 2026-12-31 (branch integrate/remaining-tasks, local)
+
+- TASK-018: ViewportInputController is out of scope for v1 (D-021). The M03-T07 unplug/primary drill still needs a second monitor.
+- TASK-020: Conflict rules O-T06-1..5 decided (D-020) and implemented, unit tests pass; NTFS file ID is not wired into the app. Still open: live region outline check.
+- TASK-022: Still-wallpaper overlay fix brought into integrate/remaining-tasks (2026-12-31). Live T05/T06 NOT RUN: the settings backup was blocked by a permission check.
+- TASK-023: 2026-12-31: probe (1x1) and short (3x5) passed. Full 100x50 aborted at cycle 1: one own icon moved; the tool reported it restored but it was not, and the watcher put it back. The tool does not track the 3 icons without a file path. NOT PASSED.
+- TASK-025: T03 budgets accepted (D-021); T05 upgrade drill done (merged, tests pass); T04 topology stays PARTIAL (one monitor).
+- TASK-026: Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed).
+- TASK-030: All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main.
+- Soak run folders: D:\MotivaSoakRuns (not in the repository).
+- Sections below are older and may be superseded by this one.
+
 Last updated: 2026-12-27 (final status of the 2026-12-25 to 2026-12-27 live-run sessions; see "Final status (2026-12-27)").
 
 ## Final status (2026-12-27)
