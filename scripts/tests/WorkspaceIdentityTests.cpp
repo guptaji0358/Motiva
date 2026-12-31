@@ -11,6 +11,11 @@ ShellItemIdentity fileItem(const QString& path, const QString& target = QString(
     return ShellItemIdentity{path, target, ItemType::File};
 }
 
+ShellItemIdentity idItem(const QString& path, const QString& fileId, ItemType type = ItemType::File)
+{
+    return ShellItemIdentity{path, QString(), type, fileId};
+}
+
 } // namespace
 
 class WorkspaceIdentityTests : public QObject {
@@ -38,14 +43,15 @@ private slots:
     void duplicateKeysEmptyWhenUnique();
 
     // Rename candidates
-    void renameUniqueByTarget();
-    void renameUniqueByFolder();
+    void renameMatchesByFileId();
+    void renameSameFolderOrTargetWithoutIdNeverMatches();
+    void renameDifferentIdNeverMatches();
     void renameAmbiguousWhenTwoCandidates();
     void renameNoCandidate();
     void renameTypeMustMatch();
     void renameOldKeyStillPresentIsNotRename();
     void renameDuplicateNewKeysNeverMatch();
-    void renameEmptyTargetDoesNotMatchEmpty();
+    void renameEmptyIdDoesNotMatchEmpty();
 };
 
 void WorkspaceIdentityTests::normalizeLowercasesAndTrims()
@@ -161,37 +167,41 @@ void WorkspaceIdentityTests::duplicateKeysEmptyWhenUnique()
     QVERIFY(duplicateKeys(items).isEmpty());
 }
 
-void WorkspaceIdentityTests::renameUniqueByTarget()
+void WorkspaceIdentityTests::renameMatchesByFileId()
 {
-    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\Old name.lnk", "D:\\Apps\\app.exe")),
-                          fileItem("C:\\Desk\\Old name.lnk", "D:\\Apps\\app.exe")};
+    // Other folder, other name: only the file ID links them.
+    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt")), idItem("C:\\Desk\\a.txt", "v1:42")};
     const QList<ShellItemIdentity> fresh{
-        fileItem("C:\\Desk\\New name.lnk", "d:\\apps\\APP.exe"),
-        fileItem("E:\\Other\\Unrelated.lnk", "D:\\Other\\x.exe"),
-    };
-    const RenameResult r = findRenameCandidate(old, fresh, QSet<QString>());
-    QCOMPARE(r.status, RenameStatus::Unique);
-    QCOMPARE(r.candidateIndex, 0);
-}
-
-void WorkspaceIdentityTests::renameUniqueByFolder()
-{
-    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt")), fileItem("C:\\Desk\\a.txt")};
-    const QList<ShellItemIdentity> fresh{
-        fileItem("C:\\Elsewhere\\b.txt"),
-        fileItem("c:\\desk\\renamed.txt"),
+        idItem("C:\\Desk\\b.txt", "v1:7"),
+        idItem("E:\\Other\\renamed.txt", "v1:42"),
     };
     const RenameResult r = findRenameCandidate(old, fresh, QSet<QString>());
     QCOMPARE(r.status, RenameStatus::Unique);
     QCOMPARE(r.candidateIndex, 1);
 }
 
+void WorkspaceIdentityTests::renameSameFolderOrTargetWithoutIdNeverMatches()
+{
+    const ShellItemIdentity last = fileItem("C:\\Desk\\Old.lnk", "D:\\Apps\\app.exe");
+    KnownItemIdentity old{identityKey(last), last};
+    const QList<ShellItemIdentity> fresh{fileItem("C:\\Desk\\New.lnk", "D:\\Apps\\app.exe")};
+    QCOMPARE(findRenameCandidate(old, fresh, QSet<QString>()).status, RenameStatus::NoCandidate);
+}
+
+void WorkspaceIdentityTests::renameDifferentIdNeverMatches()
+{
+    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt")), idItem("C:\\Desk\\a.txt", "v1:42")};
+    const QList<ShellItemIdentity> fresh{idItem("C:\\Desk\\b.txt", "v1:43")};
+    QCOMPARE(findRenameCandidate(old, fresh, QSet<QString>()).status, RenameStatus::NoCandidate);
+}
+
 void WorkspaceIdentityTests::renameAmbiguousWhenTwoCandidates()
 {
-    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt")), fileItem("C:\\Desk\\a.txt")};
+    // Hard links share one file ID, so the new name cannot be chosen.
+    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt")), idItem("C:\\Desk\\a.txt", "v1:42")};
     const QList<ShellItemIdentity> fresh{
-        fileItem("C:\\Desk\\x.txt"),
-        fileItem("C:\\Desk\\y.txt"),
+        idItem("C:\\Desk\\x.txt", "v1:42"),
+        idItem("C:\\Desk\\y.txt", "v1:42"),
     };
     const RenameResult r = findRenameCandidate(old, fresh, QSet<QString>());
     QCOMPARE(r.status, RenameStatus::Ambiguous);
@@ -201,27 +211,22 @@ void WorkspaceIdentityTests::renameAmbiguousWhenTwoCandidates()
 
 void WorkspaceIdentityTests::renameNoCandidate()
 {
-    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt", "D:\\t.exe")),
-                          fileItem("C:\\Desk\\a.txt", "D:\\t.exe")};
-    const QList<ShellItemIdentity> fresh{fileItem("E:\\Other\\zzz.txt", "F:\\q.exe")};
-    const RenameResult r = findRenameCandidate(old, fresh, QSet<QString>());
-    QCOMPARE(r.status, RenameStatus::NoCandidate);
+    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt")), idItem("C:\\Desk\\a.txt", "v1:42")};
+    QCOMPARE(findRenameCandidate(old, {}, QSet<QString>()).status, RenameStatus::NoCandidate);
 }
 
 void WorkspaceIdentityTests::renameTypeMustMatch()
 {
-    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a")), fileItem("C:\\Desk\\a")};
-    const QList<ShellItemIdentity> fresh{
-        ShellItemIdentity{"C:\\Desk\\b", QString(), ItemType::Folder},
-    };
+    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a")), idItem("C:\\Desk\\a", "v1:42")};
+    const QList<ShellItemIdentity> fresh{idItem("C:\\Desk\\b", "v1:42", ItemType::Folder)};
     QCOMPARE(findRenameCandidate(old, fresh, QSet<QString>()).status, RenameStatus::NoCandidate);
 }
 
 void WorkspaceIdentityTests::renameOldKeyStillPresentIsNotRename()
 {
     const QString oldKey = identityKey(fileItem("C:\\Desk\\a.txt"));
-    KnownItemIdentity old{oldKey, fileItem("C:\\Desk\\a.txt")};
-    const QList<ShellItemIdentity> fresh{fileItem("C:\\Desk\\b.txt")};
+    KnownItemIdentity old{oldKey, idItem("C:\\Desk\\a.txt", "v1:42")};
+    const QList<ShellItemIdentity> fresh{idItem("C:\\Desk\\b.txt", "v1:42")};
     const RenameResult r = findRenameCandidate(old, fresh, QSet<QString>{oldKey});
     QCOMPARE(r.status, RenameStatus::OldKeyStillPresent);
 }
@@ -229,19 +234,18 @@ void WorkspaceIdentityTests::renameOldKeyStillPresentIsNotRename()
 void WorkspaceIdentityTests::renameDuplicateNewKeysNeverMatch()
 {
     // Two new items with the same key cannot be told apart, so neither is a candidate.
-    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt")), fileItem("C:\\Desk\\a.txt")};
+    KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt")), idItem("C:\\Desk\\a.txt", "v1:42")};
     const QList<ShellItemIdentity> fresh{
-        fileItem("C:\\Desk\\same.txt"),
-        fileItem("c:/desk/SAME.txt"),
+        idItem("C:\\Desk\\same.txt", "v1:42"),
+        idItem("c:/desk/SAME.txt", "v1:42"),
     };
     QCOMPARE(findRenameCandidate(old, fresh, QSet<QString>()).status, RenameStatus::NoCandidate);
 }
 
-void WorkspaceIdentityTests::renameEmptyTargetDoesNotMatchEmpty()
+void WorkspaceIdentityTests::renameEmptyIdDoesNotMatchEmpty()
 {
-    // Missing target paths must not match each other; only the folder rule applies.
     KnownItemIdentity old{identityKey(fileItem("C:\\Desk\\a.txt")), fileItem("C:\\Desk\\a.txt")};
-    const QList<ShellItemIdentity> fresh{fileItem("C:\\Other\\b.txt", QString())};
+    const QList<ShellItemIdentity> fresh{fileItem("C:\\Desk\\b.txt")};
     QCOMPARE(findRenameCandidate(old, fresh, QSet<QString>()).status, RenameStatus::NoCandidate);
 }
 

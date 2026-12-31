@@ -56,10 +56,11 @@ Notes:
 - Key = `k-` + hex(SHA-256(normalize(parsingName) + "|" + itemType)).
 - Normalization: resolve `.lnk` target only for matching (not for the key), lower-case, collapse
   separators, strip trailing separator.
-- Rename candidate: same target path or same `lastKnownParsingName` folder + same type, with the
-  old key missing and exactly one new candidate. Otherwise not matched.
-- Open question O-ID-2: whether to add the NTFS file ID (`GetFileInformationByHandleEx`) as a second
-  matching signal. Decide after M01 evidence.
+- Rename candidate (user decision 2026-12-31): equal non-empty NTFS file ID (including the volume
+  serial) + same type, with the old key missing and exactly one new candidate. Path, folder and
+  target never match. Otherwise the old item stays `missing` and is reported.
+- Not wired (2026-12-31): nothing reads the file ID from the shell or stores it in the layout file,
+  so no rename is auto-matched in the running code. This settles O-ID-2 as the match signal.
 
 ## Versioning and migration
 
