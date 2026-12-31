@@ -1,4 +1,6 @@
+#include "workspace/IdentityResolver.h"
 #include "workspace/organization/ConflictResolver.h"
+#include "workspace/organization/GroupMoveCommand.h"
 
 #include <QtTest>
 
@@ -14,10 +16,28 @@ Q_DECLARE_METATYPE(std::vector<std::size_t>)
 
 // Unit tests for M04-T06 ConflictResolver: one test per row of the table in
 // new-feature/ORGANIZATION_ENGINE.md section 6 (rows counted from the top, data rows only).
-// Rows 1, 2, 3 and 5 are table-driven. Row 4 and the three cases missing from the table are
-// skipped with the reason, because the design does not decide them (see the header and the
-// open questions O-T06-1 to O-T06-5 in new-feature/milestones/M04_ORGANIZATION_ENGINE.md).
+// Rows 4, 6 and 7 are decided outside ConflictResolver (identity, region and group move sources)
+// and are tested here against those sources.
 // Pure logic: no Win32, no Qt GUI, no shell writes.
+// Records batches; every command succeeds. No shell.
+class RecordingWriter : public IPositionWriter {
+public:
+    std::vector<std::vector<ReconcileWrite>> batches;
+
+    std::vector<WriteResult> apply(const std::vector<ReconcileWrite>& batch, const ApplyOptions&) override
+    {
+        batches.push_back(batch);
+        std::vector<WriteResult> out;
+        for (const ReconcileWrite& command : batch) {
+            WriteResult r;
+            r.key = command.key;
+            r.outcome = WriteOutcome::Ok;
+            out.push_back(r);
+        }
+        return out;
+    }
+};
+
 class WorkspaceConflictTests : public QObject {
     Q_OBJECT
 
@@ -45,7 +65,7 @@ private:
 private slots:
     // ---- Row 1: Two items target the same cell ----------------------------------------
     // Rule: the item already verified at the cell keeps it; the other moves to the nearest free
-    // cell (spiral, 64 steps). Implemented only when exactly one claim is verified.
+    // cell (spiral, 64 steps). Both verified: nothing moves. Neither: the lower item ID keeps it.
 
     void row1_sameCell_data()
     {
@@ -107,11 +127,54 @@ private slots:
         QCOMPARE(r.movedTo, (WorkspacePoint{0, 0}));
     }
 
-    void row1_bothOrNeitherVerifiedIsUndecided()
+    void row1_bothVerifiedMovesNothingAndReports()
     {
-        // The table does not say which item wins when both or neither are verified (O-T06-1).
-        // Behaviour pinned here: nothing is chosen and nothing is written.
-        QSKIP("Row 1 tie (both or neither verified) not decided by the table: open question O-T06-1.");
+        SameCellInput in;
+        in.first = SameCellClaim{101, true};
+        in.second = SameCellClaim{202, true};
+        in.layout = layout(WorkspaceBounds{-50, -50, 50, 50});
+
+        const SameCellResult r = ConflictResolver::resolveSameCell(in);
+        QCOMPARE(r.resolution, Resolution::Reported);
+        QCOMPARE(r.keep, std::uint64_t{0});
+        QCOMPARE(r.move, std::uint64_t{0});
+    }
+
+    void row1_neitherVerifiedLowerIdKeeps_data()
+    {
+        QTest::addColumn<int>("firstId");
+        QTest::addColumn<int>("secondId");
+
+        QTest::newRow("lower id first") << 101 << 202;
+        QTest::newRow("lower id second") << 202 << 101;
+    }
+
+    void row1_neitherVerifiedLowerIdKeeps()
+    {
+        QFETCH(int, firstId);
+        QFETCH(int, secondId);
+
+        SameCellInput in;
+        in.first = SameCellClaim{static_cast<std::uint64_t>(firstId), false};
+        in.second = SameCellClaim{static_cast<std::uint64_t>(secondId), false};
+        in.layout = layout(WorkspaceBounds{-50, -50, 50, 50});
+
+        const SameCellResult r = ConflictResolver::resolveSameCell(in);
+        QCOMPARE(r.resolution, Resolution::Relocated);
+        QCOMPARE(r.keep, std::uint64_t{101});
+        QCOMPARE(r.move, std::uint64_t{202});
+        QCOMPARE(r.movedTo, (WorkspacePoint{1, 0}));
+    }
+
+    void row1_sameItemTwiceIsUndecided()
+    {
+        // Guard, not a table rule: one item cannot conflict with itself.
+        SameCellInput in;
+        in.first = SameCellClaim{101, false};
+        in.second = SameCellClaim{101, false};
+        in.layout = layout(WorkspaceBounds{-50, -50, 50, 50});
+
+        QCOMPARE(ConflictResolver::resolveSameCell(in).resolution, Resolution::Undecided);
     }
 
     // ---- Row 2: Target outside visible desktop ----------------------------------------
@@ -178,12 +241,36 @@ private slots:
     }
 
     // ---- Row 4: Item renamed -----------------------------------------------------------
+    // Rule: auto-match only by NTFS file ID equality; otherwise the old item stays missing and is
+    // reported. No dialog. Implemented by findRenameCandidate (identity layer).
+
+    void row4_renamedItem_data()
+    {
+        QTest::addColumn<QString>("oldId");
+        QTest::addColumn<QString>("newId");
+        QTest::addColumn<bool>("expectMatch");
+
+        QTest::newRow("same file id matches") << "v1:42" << "v1:42" << true;
+        QTest::newRow("different file id stays missing") << "v1:42" << "v1:43" << false;
+        QTest::newRow("same id on another volume stays missing") << "v1:42" << "v2:42" << false;
+        QTest::newRow("old item has no id") << "" << "v1:42" << false;
+        QTest::newRow("new item has no id") << "v1:42" << "" << false;
+        QTest::newRow("neither has an id, same folder") << "" << "" << false;
+    }
+
     void row4_renamedItem()
     {
-        // Table: "Auto-match only when unambiguous; otherwise ask." DATA_MODEL section Identity
-        // gives a candidate rule, but the table's "unambiguous" and the "ask" outcome have no
-        // pure representation and the match signal is still open (O-ID-2). Not implemented.
-        QSKIP("Row 4 (rename) not implemented: auto-match criteria and the 'ask' outcome are open: O-T06-2.");
+        QFETCH(QString, oldId);
+        QFETCH(QString, newId);
+        QFETCH(bool, expectMatch);
+
+        const ShellItemIdentity last{"C:\\Desk\\old.txt", QString(), ItemType::File, oldId};
+        const KnownItemIdentity missing{identityKey(last), last};
+        const ShellItemIdentity renamed{"C:\\Desk\\new.txt", QString(), ItemType::File, newId};
+
+        const RenameResult r = findRenameCandidate(missing, {renamed}, QSet<QString>());
+        QCOMPARE(r.status, expectMatch ? RenameStatus::Unique : RenameStatus::NoCandidate);
+        QCOMPARE(r.candidateIndex, expectMatch ? 0 : -1);
     }
 
     // ---- Row 5: Two shell items with the same key --------------------------------------
@@ -220,27 +307,96 @@ private slots:
         QCOMPARE(r.reported, expectReported);
     }
 
-    // ---- Missing from the table: skipped with the reason -------------------------------
+    // ---- Row 6: Item on a region boundary ----------------------------------------------
+    // Rule: half-open. Left and top edges are inside, right and bottom edges are not.
 
-    void missing_itemOnRegionBoundary()
+    void row6_regionBoundary_data()
     {
-        // No table row covers an item on a region edge. SpatialRegionManager (T03) is half-open,
-        // but which side wins for an item is not decided (O-T06-3).
-        QSKIP("No table row for an item on a region boundary: open question O-T06-3.");
+        QTest::addColumn<int>("x");
+        QTest::addColumn<int>("y");
+        QTest::addColumn<bool>("expectInside");
+
+        QTest::newRow("interior") << 50 << 40 << true;
+        QTest::newRow("left edge") << 10 << 40 << true;
+        QTest::newRow("top edge") << 50 << 20 << true;
+        QTest::newRow("top-left corner") << 10 << 20 << true;
+        QTest::newRow("right edge") << 110 << 40 << false;
+        QTest::newRow("bottom edge") << 50 << 80 << false;
+        QTest::newRow("bottom-right corner") << 110 << 80 << false;
+        QTest::newRow("one unit inside bottom-right") << 109 << 79 << true;
     }
 
-    void missing_groupMemberOutsideBounds()
+    void row6_regionBoundary()
     {
-        // GroupMoveCommand (T05) already reports an out-of-bounds member as Failed. The table
-        // has no row for it, so the conflict rule is not decided here (O-T06-4).
-        QSKIP("No table row for a group member outside bounds: open question O-T06-4.");
+        QFETCH(int, x);
+        QFETCH(int, y);
+        QFETCH(bool, expectInside);
+
+        QCOMPARE(SpatialRegionManager::contains(WorkspaceBounds{10, 20, 110, 80}, WorkspacePoint{x, y}),
+                 expectInside);
     }
 
-    void missing_placementOverlapsRegion()
+    // ---- Row 7: Group member outside bounds --------------------------------------------
+    // Rule: the member fails (not clamped, not sent) and the group is marked partial.
+
+    void row7_groupMemberOutsideBounds()
     {
-        // ORGANIZATION section 3 says overlap is allowed and warned. Section 6 has no row, so
-        // there is no conflict outcome to return (O-T06-5).
-        QSKIP("No table row for a placement overlapping a region: open question O-T06-5.");
+        SmartGroupManager groups;
+        const SmartGroupId group = groups.create("G").id;
+        groups.addMember(group, 10, WorkspacePoint{0, 0});
+        groups.addMember(group, 11, WorkspacePoint{50, 0});
+
+        WorkspaceConfig config;
+        config.scale = 1.0;
+        config.bounds = WorkspaceBounds{0, 0, 100, 100};
+        const CoordinateEngine engine(config);
+        RecordingWriter writer;
+        ApplyOptions options;
+        options.featureEnabled = true;
+        GroupMoveCommand command(engine, writer, options);
+
+        WorkspaceSnapshot snapshot;
+        snapshot[10] = KnownItem{"a", WorkspacePoint{1, 1}};
+        snapshot[11] = KnownItem{"b", WorkspacePoint{2, 2}};
+
+        const GroupMoveResult r = command.move(groups, group, WorkspacePoint{60, 10}, snapshot);
+        QVERIFY(r.partial());
+        QCOMPARE(r.members.size(), std::size_t{2});
+        QCOMPARE(r.members[0].status, MemberStatus::Placed);
+        QCOMPARE(r.members[1].status, MemberStatus::Failed);
+        QCOMPARE(r.members[1].reason, MemberReason::OutOfBounds);
+        QCOMPARE(writer.batches.size(), std::size_t{1});
+        QCOMPARE(writer.batches[0].size(), std::size_t{1});
+        QCOMPARE(writer.batches[0][0].key, std::string("a"));
+    }
+
+    // ---- Row 8: Placement overlaps a region --------------------------------------------
+    // Rule: allowed with a warning; nothing is moved because of it.
+
+    void row8_placementOverlapsRegion()
+    {
+        SpatialRegionManager regions;
+        const auto first = regions.create("A", WorkspaceBounds{0, 0, 100, 100}).id;
+        const auto second = regions.create("B", WorkspaceBounds{50, 50, 150, 150}).id;
+
+        const RegionOverlapResult r =
+            ConflictResolver::resolveRegionOverlap(WorkspacePoint{60, 60}, regions.list());
+        QCOMPARE(r.resolution, Resolution::Warned);
+        QCOMPARE(r.position, (WorkspacePoint{60, 60}));
+        QCOMPARE(r.regions, (std::vector<std::uint64_t>{first, second}));
+    }
+
+    void row8_placementOutsideRegionsIsUnchanged()
+    {
+        SpatialRegionManager regions;
+        regions.create("A", WorkspaceBounds{0, 0, 100, 100});
+
+        // (100, 50) is on the right edge, which is outside (row 6).
+        const RegionOverlapResult r =
+            ConflictResolver::resolveRegionOverlap(WorkspacePoint{100, 50}, regions.list());
+        QCOMPARE(r.resolution, Resolution::Unchanged);
+        QCOMPARE(r.position, (WorkspacePoint{100, 50}));
+        QVERIFY(r.regions.empty());
     }
 };
 

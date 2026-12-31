@@ -15,6 +15,8 @@ const char* toString(Resolution resolution)
     case Resolution::Clamped: return "clamped";
     case Resolution::MarkedMissing: return "missing";
     case Resolution::Undecided: return "undecided";
+    case Resolution::Reported: return "reported";
+    case Resolution::Warned: return "warned";
     }
     return "undecided";
 }
@@ -24,17 +26,25 @@ SameCellResult ConflictResolver::resolveSameCell(const SameCellInput& input)
 {
     SameCellResult result;
 
-    // Only the case where exactly one claim is verified is in the table. Both or neither: the
-    // table gives no rule, so nothing is chosen (open question O-T06-1).
-    if (input.first.verified == input.second.verified)
+    // Both verified: neither may be moved, so the conflict is only reported (O-T06-1).
+    if (input.first.verified && input.second.verified) {
+        result.resolution = Resolution::Reported;
+        return result;
+    }
+
+    // One claim passed twice is not a conflict between two items.
+    if (input.first.item == input.second.item)
         return result;
 
     // Without a visible rectangle there is no free cell to search for.
     if (!input.layout.visible.isValid())
         return result;
 
-    const SameCellClaim& keep = input.first.verified ? input.first : input.second;
-    const SameCellClaim& move = input.first.verified ? input.second : input.first;
+    // The verified item keeps the cell; with neither verified, the lower item ID does.
+    const bool firstKeeps = input.first.verified
+                            || (!input.second.verified && input.first.item < input.second.item);
+    const SameCellClaim& keep = firstKeeps ? input.first : input.second;
+    const SameCellClaim& move = firstKeeps ? input.second : input.first;
 
     result.keep = keep.item;
     result.move = move.item;
@@ -100,6 +110,21 @@ DuplicateKeyResult ConflictResolver::resolveDuplicateKeys(const std::vector<std:
         else
             result.reported.push_back(i);
     }
+    return result;
+}
+
+// Row 8: placement overlaps a region. Warn only.
+RegionOverlapResult ConflictResolver::resolveRegionOverlap(WorkspacePoint position,
+                                                           const std::vector<SpatialRegion>& regions)
+{
+    RegionOverlapResult result;
+    result.position = position;
+    for (const SpatialRegion& region : regions) {
+        if (SpatialRegionManager::contains(region.bounds, position))
+            result.regions.push_back(region.id);
+    }
+    if (!result.regions.empty())
+        result.resolution = Resolution::Warned;
     return result;
 }
 

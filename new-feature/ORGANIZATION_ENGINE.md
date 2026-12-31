@@ -49,11 +49,17 @@ Regions never contain copies of icons. Groups never create folders on disk.
 
 | Conflict | Rule |
 |---|---|
-| Two items target the same cell | Keep the one already verified at that position; move the other to the nearest free cell (spiral search, bounded at 64 steps). If none, mark `unplaceable`. |
+| Two items target the same cell | Keep the one already verified at that position; move the other to the nearest free cell (spiral search, bounded at 64 steps). If none, mark `unplaceable`. Both verified: move nothing and report. Neither verified: the lower item ID keeps the cell and the other moves. |
 | Target outside visible desktop | Clamp to the visible rectangle for the current topology. Record `clamped`. Never write off-screen unless E-04 proves it safe. |
 | Item deleted from shell | Keep in model as `missing`. Region/group membership kept. Never auto-prune. |
-| Item renamed | Rename candidate (DATA_MODEL §Identity). Auto-match only when unambiguous; otherwise ask. |
+| Item renamed | Auto-match only by NTFS file ID equality (DATA_MODEL §Identity). No ID or a different ID: the old item stays `missing` and is reported. No dialog. |
 | Two shell items with same key (should not occur) | Log, keep first, report. |
+| Item on a region boundary | Half-open, as in `SpatialRegionManager`: the left and top edges are inside, the right and bottom edges are not. |
+| Group member would land outside bounds | The member fails (not clamped, not written) and the group is marked `partial`. |
+| Placement overlaps a region | Allowed with a warning. Nothing is moved because of it. |
+
+The last three rows and the tie and rename rules were decided by the user on 2026-12-31 (O-T06-1 to
+O-T06-5).
 
 ## 7. Pure-logic tests (M04)
 
