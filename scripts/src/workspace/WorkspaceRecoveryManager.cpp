@@ -201,6 +201,35 @@ bool WorkspaceRecoveryManager::preserveBeforeOverwrite(const QString& path, cons
     return quarantine(path, scratch) && readWhole(scratch.quarantined.back()) == bytes;
 }
 
+bool WorkspaceRecoveryManager::writePreMigrationBackup(int fileSchema, const QByteArray& raw,
+                                                      RecoveryLoadResult& result)
+{
+    if (!QDir().mkpath(backupDir())) {
+        result.warnings.push_back(QStringLiteral("could not create backup folder for pre-migration copy"));
+        return false;
+    }
+    const QString name = QStringLiteral("pre-migrate-v%1.json").arg(fileSchema);
+    const QString dest = QDir(backupDir()).filePath(name);
+    // Never replace an earlier pre-migration copy with different bytes: keep it, use a stamped name.
+    if (readWhole(dest) != raw) {
+        const QString stamped = QDir(backupDir()).filePath(
+            QStringLiteral("pre-migrate-v%1-%2.json").arg(QString::number(fileSchema), timestampForNow()));
+        const QString target = QFileInfo::exists(dest) ? stamped : dest;
+        const QString temp = target + QStringLiteral(".tmp");
+        QFile::remove(temp);
+        QFile f(temp);
+        const bool written = f.open(QIODevice::WriteOnly | QIODevice::Truncate)
+                             && f.write(raw) == raw.size() && f.flush();
+        f.close();
+        if (!written || !QFile::rename(temp, target)) {
+            QFile::remove(temp);
+            result.warnings.push_back(QStringLiteral("could not write pre-migration copy %1").arg(target));
+            return false;
+        }
+    }
+    return true;
+}
+
 bool WorkspaceRecoveryManager::quarantine(const QString& path, RecoveryLoadResult& result)
 {
     if (!QDir().mkpath(quarantineDir())) {
@@ -242,11 +271,28 @@ bool WorkspaceRecoveryManager::tryLoad(const QString& path, LayoutSnapshot& out,
         const QJsonObject body = QJsonDocument::fromJson(raw).object().value(QStringLiteral("body")).toObject();
         const int fileSchema = body.value(QStringLiteral("schemaVersion")).toInt(-1);
         for (const auto& [from, fn] : m_migrations) {
-            if (from == fileSchema && fn && fn(raw, snap)) {
-                out = std::move(snap);
-                result.warnings.push_back(QStringLiteral("migrated %1 from schema %2").arg(path).arg(fileSchema));
-                return true;
+            if (from != fileSchema || !fn) {
+                continue;
             }
+            // Section 7: the pre-migration copy must exist before the hook runs. If it cannot be
+            // written, do not migrate; the file falls through to quarantine below.
+            if (!writePreMigrationBackup(fileSchema, raw, result)) {
+                break;
+            }
+            LayoutSnapshot migrated;
+            if (!fn(raw, migrated)) {
+                break;
+            }
+            // Hook output is untrusted: it must survive the same serialize/parse check save() applies
+            // (rejects duplicate keys and anything else the current schema cannot hold).
+            LayoutSnapshot reread;
+            if (parseLayout(serializeLayout(migrated), reread) != LoadStatus::Ok) {
+                result.warnings.push_back(QStringLiteral("migration of %1 produced an invalid layout").arg(path));
+                break;
+            }
+            out = std::move(migrated);
+            result.warnings.push_back(QStringLiteral("migrated %1 from schema %2").arg(path).arg(fileSchema));
+            return true;
         }
     }
     if (status != LoadStatus::Ok) {

@@ -29,7 +29,7 @@ Regions never contain copies of icons. Groups never create folders on disk.
 
 ## 4. Smart groups (FR-14)
 
-- Membership is by key. An item can belong to at most one group in v1 (decision D-015 candidate;
+- Membership is by key. An item can belong to at most one group in v1 (decision D-015, accepted 2026-12-23;
   simpler conflict rules).
 - Group anchor + member offsets. Group move = compute new anchor → targets for all members → one
   `PositionBatch`.

@@ -113,6 +113,18 @@ Evidence for M06 rows is in the commits named above (on `origin/main` and on the
 - Commit approach: LIAS `git-commit-push` refuses with PROJECT_MISMATCH; approve `--rebind` or continue with plain git.
 - Overlay under video (D-019): decided, option A (see below).
 
+## User decisions (2026-12-23), recorded in DECISIONS.md
+
+Recorded as accepted by the user. Acceptance is not implementation: none of the design below is built here.
+- D-010 layout in SQLite (schema and location still to design; see DECISIONS).
+- D-012 accepted; D-013 accepted (hybrid = switch, not a third layout).
+- D-014 accepted (identity and candidate rename). O-ID-1 and O-ID-2 remain open.
+- D-015 accepted (one smart group per item in v1). Q-07 answered.
+- D-016 accepted (off by default until G6). D-017 accepted (place new items only when enabled).
+- Q-06 accepted (never change Auto arrange or Align to grid without consent).
+- G6 policy: BLOCKED until blockers are resolved (RISKS_AND_LIMITATIONS "G6 blockers").
+
+
 ## M01 result and Gate G1 recommendation (2026-12-12)
 - T01 PASS, T02 PASS (24 items), T03 PASS (auto-arrange OFF, align-to-grid ON), T08 PASS (own items removed).
 - T05 FAIL: set to (100,100) read back (112,124), snapped to grid. Not changed (D-008).

@@ -3,6 +3,9 @@
 ## 1. Principles
 
 - The last valid layout is never discarded silently.
+> **Note (2026-12-23):** D-010 accepted: layout is stored in SQLite, not a JSON file. The file names,
+> temp-file and atomic-replace steps below describe the superseded JSON design; rewrite them for SQLite.
+
 - Shell state is authoritative for "where things are right now"; the layout file is authoritative for
   "where the user wants them".
 - Every write is atomic. Every failure is detectable and reported.
