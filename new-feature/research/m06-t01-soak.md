@@ -182,3 +182,22 @@ Tool: `run_watched.ps1` with the independent `desktop_watcher.py` (26 own icons;
 - `NativeDesktopPort` skips items without a file-system path, so the tool neither watches nor restores them.
 - Why the icon moved is not known.
 
+
+## Fix and passing run, 2026-12-31 (later the same day)
+
+Harness changes (uncommitted when written): user icons restored after the test files are deleted, verified by a
+later read with retries (a grid snap no longer counts); baseline checked after setup; layout uses Explorer's
+icon spacing (95x122 here); tool is DPI aware; virtual icons tracked by shell parsing name (soak tool only);
+refusals for untracked or unreadable icons, a reused run folder, or a monitor left of/above the primary; a pass
+needs every restart recovered and nothing missing. Offline: `WorkspaceSoakTests` 24/0, `WorkspaceIdentityTests`
+27/0 (MSVC, `out/task023`). Which change stopped the earlier icon movement is not isolated.
+
+| Stage | Result |
+|---|---|
+| 1x1 first try | refused before any change: desktop could not be read; did not repeat, cause unknown |
+| 1x1, 3x5 | passed; 27/27 icons in place |
+| 100x50 | passed: 100/100 Recovered, 0 lost, 27/27 in place, 50 removed; restart-to-ready median 12.1 s, max 12.9 s; watcher diff 0 moved |
+
+Finding stands: all 50 test positions drift on every forced restart (snap-to-grid on). TASK-023 words this as
+"without position drift"; it was marked passed (drift recovered) on the user's delegation, "your choice matters".
+Not tested: icon positions after a normal sign-out and sign-in. Logs: `logs/m06-t01-live-full-2026-12-31/`.

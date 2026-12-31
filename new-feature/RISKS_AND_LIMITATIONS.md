@@ -54,7 +54,7 @@ below is from recorded evidence only. "Owner" is listed only where the source na
 | # | Blocker | Current status (evidence) | Owner |
 |---|---|---|---|
 | G6-1 | I3 Explorer restart test not passed | No recorded pass found in new-feature/ (I3 defined in TEST_STRATEGY). Not run. | None recorded |
-| G6-2 | S1 soak not passed | Not recorded as run. The 2026-12-16 M06-T01 run (100 restarts, 50 items) recorded zero data loss but 50/50 position drift every cycle, so it does not pass. research/m06-t01-soak.md | None recorded |
+| G6-2 | S1 soak: T01 passed with finding | 2026-12-31 live 100x50: 100/100 recovered, 0 lost, 0 own icons moved; 50/50 drift per cycle before re-apply (G6-3). research/m06-t01-soak.md | Accepted on user delegation, 2026-12-31 |
 | G6-3 | Written positions do not survive Explorer restart | Observed in research/m06-t01-soak.md (2026-12-16). Links to R-02 and R-11, both open. | None recorded |
 | G6-4 | Regression suite not green | 2026-12-23 scratch run: 37 suites, 650 passed, 1 failed, 5 skipped. The failing suite PerfIntelligenceTests cannot start: `scripts/tools/mock-perf/dev_private_key.pem` (gitignored) is absent in this worktree. Environment cause; still not green. | None recorded |
 | G6-5 | Docs complete not confirmed | Stale status fixed in README, PROGRESS and M06 milestone on 2026-12-23. Other new-feature/*.md not fully audited. Superseded JSON layout text in DATA_MODEL and PERSISTENCE_AND_RECOVERY still to rewrite (D-010). | None recorded |

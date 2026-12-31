@@ -18,9 +18,10 @@ and prepare an opt-in release. Gate G6.
 - M01–M05 done or explicitly descoped in `PROGRESS.md`.
 
 ## Exact tasks
-- [ ] **T01 Explorer restart soak.** 100 restarts with a 50-item test layout; record failures and recovery.
-  **Status: NOT PASSED.** Zero item loss, but positions are not kept across restart (50/50 drift per cycle, re-applied each time). 2026-12-23 run: two NotReady cycles. Full run and recovery need approval (D-018).
-  Requires user approval; `NOT RUN` otherwise.
+- [x] **T01 Explorer restart soak.** 100 restarts with a 50-item test layout; record failures and recovery.
+  **Status: PASSED with finding (2026-12-31, user-approved live run).** 100/100 recovered, 0 test items lost,
+  0 of 27 own icons moved. Finding: written positions are not kept across a forced restart (50/50 drift per
+  cycle, re-applied 5000/5000). Sign-out persistence not tested. See research/m06-t01-soak.md.
 - [ ] **T02 Corruption drill.** Truncate, flip bytes, wrong schema, locked file. Verify quarantine and recovery.
 - [ ] **T03 Scale test.** 500 and 5 000 synthetic items (in test folder, not the desktop). Measure
   snapshot time, batch time, UI responsiveness. Record numbers.

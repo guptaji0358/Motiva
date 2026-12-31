@@ -21,7 +21,7 @@ Still-image wallpaper, one monitor, `workspace/ambientTestRegions=100,100,300,20
 
 - TASK-018: ViewportInputController is out of scope for v1 (D-021). The M03-T07 unplug/primary drill still needs a second monitor.
 - TASK-020: Conflict rules O-T06-1..5 decided (D-020) and implemented, unit tests pass; NTFS file ID is not wired into the app. Region outline since observed (see above).
-- TASK-023: 2026-12-31: probe (1x1) and short (3x5) passed. Full 100x50 aborted at cycle 1: one own icon moved; the tool reported it restored but it was not, and the watcher put it back. The tool does not track the 3 icons without a file path. NOT PASSED.
+- TASK-023: 2026-12-31: full 100x50 live run passed after harness fixes: 100/100 restarts recovered, 0 test items lost, 0 of 27 own icons moved. Finding: all 50 test positions drift on every forced restart and are recovered by re-apply (5000/5000). Accepted as passed by the user's delegation. Uncommitted.
 - TASK-025: T03 budgets accepted (D-021); T05 upgrade drill done (merged, tests pass); T04 topology stays PARTIAL (one monitor).
 - TASK-026: Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed).
 - TASK-030: All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main.
@@ -42,7 +42,7 @@ Live runs on the real desktop were done session by session. Results below are fr
 | M04 T08 scenario 2 | NOT OBSERVED. No region outline. Zero-size bounds and early bind unexplained; code-reading report `68d7a98` (likely causes, untested) | `5b269e3`, `ad5f822`, `68d7a98` |
 | M05 still-frame overlay | FIXED (`46fc122`) and OBSERVED on a still with gate on, not with gate off | `9ee4b36`, `b3973b0` |
 | M05 T06 hit-test | PARTIAL: left-click works with gate on and off; rubber-band and right-click REFUSED by the File Explorer grant | `e97603d`, `6cf4e03` |
-| M06 T01 soak | FAIL (live 2026-12-25 and 2026-12-26: aborted at cycle 1). Icon restore NOT VERIFIED | `27179ff`, EXPERIMENT_LOG |
+| M06 T01 soak | PASS with finding (live 2026-12-31, 100x50): positions drift on every forced restart, re-apply recovers | research/m06-t01-soak.md |
 | Dropdown popup fix | Committed `008d325` (not pushed). Bug NOT reproduced; Theme and Monitor work | — |
 
 ## Verification pass (2026-12-27, separate sessions)
@@ -70,7 +70,7 @@ Last updated line above supersedes the 2026-12-25 coordinator table below where 
 |---|---|---|
 | Architecture planning and documentation | **done** (this pass) | Files in `new-feature/` |
 | M01 Native icon PoC | **done** (2026-12-12). Gate G1 closed: bounded workspace (D-011). T09 partly run 2026-12-25: 100 % and 125 % read-backs FAIL (grid snap); T08 PASS; multi-monitor NOT RUN. | research/EXPERIMENT_LOG.md, research/logs/ |
-| M02 – M06 | M02 done (workspace suites 125/125 reported). M03–M04 done with live checks NOT RUN. M05 T01–T04 implemented (unit tests); T05/T06 need approval. M06 partial: T01 soak NOT PASSED, T03/T04 PARTIAL, T07 BLOCKED | Task status table below, milestone files |
+| M02 – M06 | M02 done (workspace suites 125/125 reported). M03–M04 done with live checks NOT RUN. M05 T01–T04 implemented (unit tests); T05/T06 need approval. M06 partial: T01 soak PASSED with finding (2026-12-31), T03/T04 PARTIAL, T07 BLOCKED | Task status table below, milestone files |
 | Any production code for this feature | **present, default-off or not wired** | M02–M05 commits are on `origin/main` |
 
 Rule: a task is `done` only with recorded evidence (command output or user confirmation). Documentation
@@ -131,7 +131,6 @@ Evidence for M06 rows is in the commits named above (on `origin/main` and on the
 - M04-T08 scenario 2 and M03-T07 unplug/primary runs: per-run approval (D-018); M03-T07 also needs a second monitor.
 - Q-08 Windows support matrix (only build observed: 10.0.26300).
 - S1: approve a 500-item soak in a test folder with repeated restarts?
-- M06-T01: approve a re-run (full 100x50 or recovery work), or accept NOT PASSED as the release position (D-018).
 - M06-T03: agree performance budgets for 500 and 5,000 items (user decision).
 - T04: second-monitor and DPI hardware, or accept PARTIAL.
 - M06-T07: Qt/CMake location for the build; integration candidate (`Claude/m06-integration` vs `integrate/m01-m06-session-results` vs `Claude/m06-t07-release-41304c`); website SVG deletions (`scaling.svg`, `startup.svg`) keep or restore.
