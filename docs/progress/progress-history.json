@@ -4,8 +4,8 @@
   "history_mode": "latest_only",
   "reviews": [
     {
-      "review_id": "rev-20261230-235735",
-      "reviewed_at": "2026-12-30T23:57:35+05:30",
+      "review_id": "rev-20261231-202630",
+      "reviewed_at": "2026-12-31T20:26:30+05:30",
       "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.",
       "calculation_method": "equal",
       "statistics": {
@@ -15,13 +15,7 @@
         "needs_verification_count": 1,
         "verified_completion_pct": 67.7
       },
-      "status_changes": [
-        {
-          "task_id": "TASK-006",
-          "from": "needs_verification",
-          "to": "completed"
-        }
-      ]
+      "status_changes": []
     }
   ]
 }

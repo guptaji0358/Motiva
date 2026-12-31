@@ -1,7 +1,7 @@
 # Motiva — Project Progress
 
-- **Review ID:** `rev-20261230-235735`
-- **Reviewed At:** `2026-12-30T23:57:35+05:30`
+- **Review ID:** `rev-20261231-202630`
+- **Reviewed At:** `2026-12-31T20:26:30+05:30`
 - **Scope:** Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.
 - **Dashboard:** [progress.html](./progress.html)
 
@@ -55,7 +55,7 @@
 
 - [ ] **TASK-027: D1 Physical multi-monitor validation (S01-S10)** — Run 10-scenario multi-monitor occlusion and sync validation harness (mm_validate.py) with a second physical display (R1).
 - [ ] **TASK-028: D2 Independent-machine test of shipped build** — Test portable benchmark bundle and fresh MotivaSetup.exe installer on a second Windows PC (R2) with a different GPU vendor.
-- [ ] **TASK-030: Branch integration** — Merge into main: feat/occlusion-shuffle-native (74 ahead, 23 behind origin/main), fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 42 local branches in total hold commits not in origin/main; the others were not reviewed.
+- [ ] **TASK-030: Branch integration** — feat/occlusion-shuffle-native is merged into main (PR #12, 5adde87). Still to merge: fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 41 local branches hold commits not in main; the others were not reviewed. main also carries website/Assets/icons/scaling.svg and startup.svg outside scripts/website; no reference to them was found in scripts/website.
 
 ### Build toolchain
 
@@ -78,14 +78,14 @@
 
 ## Branch Breakdown
 
-- **`feat/occlusion-shuffle-native`** (local, `273f52a`): 21/31 completed (67.7%), 1 needs verification, 9 remaining
-- **`origin/main`** (remote, `9adafa3`): 1/2 completed (50.0%), 0 needs verification, 1 remaining
-- **`main`** (local, `9adafa3`): 0/1 completed (0.0%), 0 needs verification, 1 remaining
+- **`feat/occlusion-shuffle-native`** (local, `fcc5aef`, merged into main): 21/31 completed (67.7%), 1 needs verification, 9 remaining
+- **`origin/main`** (remote, `5adde87`): 2/2 completed (100.0%), 0 needs verification, 0 remaining
+- **`main`** (local, `5adde87`): 1/1 completed (100.0%), 0 needs verification, 0 remaining
 - **`fix/cache-shell-website-polish`** (local, `49f1ef9`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 - **`integrate/restore-website-svgs`** (local, `c49dd93`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 - **`Claude/m06-t07-release-41304c`** (local, `7a6c1e3`): 0/1 completed (0.0%), 1 needs verification, 0 remaining
 
-## This review (2026-12-30)
+## This review (2026-12-31)
 
-- Targeted update: only TASK-006 was changed, from the live verification of 2026-12-30.
+- Targeted update: only branch integration (TASK-030 and branch entries) was changed, after PR #12 merged.
 - No other task was re-inspected.
