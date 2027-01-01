@@ -98,3 +98,13 @@ accepted by the coordinator.
 - Whether `GetItemPosition` after an Explorer restart returns the saved value (E-03).
 - Whether Windows writes its own `Bags` values in a way that conflicts with a Motiva write in the same
   second (E-03 timing test).
+
+## 10. Restoring written positions after an Explorer restart (TASK-032, 2027-01-01)
+
+- `PositionRestorer` records only positions that Motiva wrote and verified, apart from the user's saved layout
+  (`<AppData>/workspace/written-positions`, same persistence interface, positions in shell px).
+- Restart signal: `TaskbarCreated` or a failed snapshot. It waits for the items (up to 10 s), settles 3 s,
+  writes only drifted items, and stops after 3 passes or the 30 s budget.
+- Never at startup (D-009). An item the user moved while Motiva watched is forgotten.
+- Flags: `MOTIVA_ENABLE_WORKSPACE` and `workspace/enabled`, both off by default.
+- Not verified on a live desktop (D-018). Nothing in the app writes positions yet.

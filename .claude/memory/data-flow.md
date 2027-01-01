@@ -163,3 +163,13 @@ rapid moves showed wallpaper (about 12 samples/s). Half covered: ~53% of pixels 
 2 s samples read black while the monitor reported covered (cause not identified).
 NOT verified: stale/black single frames, gestures, Explorer restart, multi-monitor, hot-plug, mixed DPI, real audio
 track, H.264 hardware decode.
+
+## Workspace: positions after an Explorer restart (TASK-032, added 2027-01-01)
+
+- Only with `MOTIVA_ENABLE_WORKSPACE` and `workspace/enabled` (both default off). `ShellWorker` runs
+  `PositionRestorer` on its STA thread (2 s tick; no shell call while nothing is recorded).
+- Write path: `ShellWorker::applyPositions()` -> verified positions recorded (shell px) in
+  `<AppData>/workspace/written-positions` through `IWrittenPositionStore` (adapter over
+  `WorkspaceRecoveryManager`). **No production code calls it yet**, so the app records and restores nothing.
+- Trigger: `TaskbarCreated` (filter in `main.cpp`) or a failed snapshot. Restores only drifted recorded
+  items, max 3 passes. Nothing is written at startup (D-009). Rules: `PositionRestorer.h`.
