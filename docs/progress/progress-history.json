@@ -4,27 +4,27 @@
   "history_mode": "latest_only",
   "reviews": [
     {
-      "review_id": "rev-20270101-followups",
-      "reviewed_at": "2027-01-01T18:00:00+05:30",
+      "review_id": "rev-20270101-merged",
+      "reviewed_at": "2027-01-01T19:00:00+05:30",
       "scope": "Targeted update of TASK-032 and TASK-033.",
       "calculation_method": "equal",
       "statistics": {
         "total_tasks": 33,
-        "completed_count": 23,
+        "completed_count": 24,
         "remaining_count": 5,
-        "needs_verification_count": 5,
-        "verified_completion_pct": 69.7
+        "needs_verification_count": 4,
+        "verified_completion_pct": 72.7
       },
       "status_changes": [
         {
           "task_id": "TASK-032",
-          "from": "remaining",
+          "from": "needs_verification",
           "to": "needs_verification"
         },
         {
           "task_id": "TASK-033",
-          "from": "remaining",
-          "to": "needs_verification"
+          "from": "needs_verification",
+          "to": "completed"
         }
       ]
     }

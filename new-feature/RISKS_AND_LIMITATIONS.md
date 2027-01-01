@@ -53,10 +53,10 @@ below is from recorded evidence only. "Owner" is listed only where the source na
 
 | # | Blocker | Current status (evidence) | Owner |
 |---|---|---|---|
-| G6-1 | I3 Explorer restart: run, position not kept | I3 run 2027-01-01 (1 restart, 1 item): item survived, position drifted and was recovered by the harness. Not a pass until the app re-applies positions (D-022). Log: research/logs/i3-explorer-restart-2027-01-01/ | Code task |
+| G6-1 | I3 Explorer restart: run, position not kept | I3 run 2027-01-01 (1 restart, 1 item): item survived, position drifted and was recovered by the harness. Not a pass until the app re-applies positions in a live restart (D-022). Log: research/logs/i3-explorer-restart-2027-01-01/ | Code task |
 | G6-2 | S1 soak: closed | S1 redefined as 100 restarts x 50 items (D-022); passed with finding 2026-12-31. research/m06-t01-soak.md | None |
-| G6-3 | Written positions do not survive Explorer restart | Observed in research/m06-t01-soak.md (2026-12-16). Links to R-02 and R-11, both open. The app does not re-apply after a restart; G6 stays blocked until it does (D-022). | Code task |
-| G6-4 | Regression suite: green | 2027-01-01, `integrate/remaining-tasks` `245a05b`, Qt 6.12.1 msvc2022_64: 40 QTest suites, 800 passed, 0 failed, 0 skipped. Closed. | None |
+| G6-3 | Written positions do not survive Explorer restart | Observed in research/m06-t01-soak.md (2026-12-16). Links to R-02 and R-11, both open. The restore code is merged (TASK-032) but nothing writes positions yet and no live restart has tested it; G6 stays blocked (D-022). | Code task |
+| G6-4 | Regression suite: green | 2027-01-01, after the TASK-032/033 merge, Qt 6.12.1 msvc2022_64: 41 QTest suites, 810 passed, 0 failed, 0 skipped. Closed. | None |
 | G6-5 | Docs complete not confirmed | Status, blockers and Q-08 reconciled 2027-01-01; layout text rewritten for SQLite (TASK-033). Other new-feature/*.md not fully audited. | None recorded |
 | G6-6 | M06 hardware runs incomplete | T01 run (2026-12-16, 2026-12-31); T03 run, budgets accepted (D-021); T04 partial: one monitor, add/remove/primary swap not run. | User (second monitor) |
 | G6-7 | Windows build support matrix: closed | Q-08 answered (D-021). Observed builds: 10.0.26300, 10.0.26100.10248. | None |

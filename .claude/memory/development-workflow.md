@@ -123,6 +123,7 @@ to it. Verified: `build-and-deploy.bat` end to end (deployed and launched), `ins
 folder), `build-env-check`, `build-compile`, the `motiva-regression` workflow (all but `test-vd-window`, which needs the
 `visible-desktop` grant), 33 test programs 644 passed/0 failed/5 skipped plus Occlusion 11, VdWindow 5, GlDropdown 7.
 Latest (2027-01-01, `245a05b`): 40 QTest suites, 800 passed/0 failed/0 skipped; NativeAbiCheck and cargo test passed.
+After the TASK-032/033 merge (2027-01-01): 41 suites, 810/0/0.
 `app.manifest` is a CMake source on MSVC; the rc manifest line is MinGW-only. Not run: MinGW build, `deploy-local`
 against a closed app, NativeBridgeTests. `deploy-local` refuses a tree without `vcruntime140.dll`.
 Server contract and privacy draft: `docs/telemetry-*.md`. MinGW paths in the sections below are historical.

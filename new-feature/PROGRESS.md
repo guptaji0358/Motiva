@@ -1,5 +1,10 @@
 # Progress
 
+## Merge of 2027-01-01
+
+- TASK-032 and TASK-033 merged into `integrate/remaining-tasks`; Qt 6.12.1 MSVC build (option off and on) and 41 QTest suites pass (810/0/0).
+- G6 stays blocked: no app code writes positions yet, and no live restart has tested the restore.
+
 ## Verification of 2027-01-01
 
 - Regression: 2027-01-01, `integrate/remaining-tasks` `245a05b`, Qt 6.12.1 msvc2022_64: 40 QTest suites, 800 passed, 0 failed, 0 skipped; NativeAbiCheck passed, cargo test 3/0. Scratch build, app built with the workspace option OFF and ON.

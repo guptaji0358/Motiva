@@ -1,7 +1,7 @@
 # Motiva — Project Progress
 
-- **Review ID:** `rev-20270101-followups`
-- **Reviewed At:** `2027-01-01T18:00:00+05:30`
+- **Review ID:** `rev-20270101-merged`
+- **Reviewed At:** `2027-01-01T19:00:00+05:30`
 - **Scope:** Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.
 - **Dashboard:** [progress.html](./progress.html)
 
@@ -10,13 +10,14 @@
 | Metric | Value |
 | :--- | :--- |
 | **Total Tasks** | 33 |
-| **Completed (Verified)** | 23 (69.7%) |
-| **Needs Verification** | 5 (15.2%) |
+| **Completed (Verified)** | 24 (72.7%) |
+| **Needs Verification** | 4 (12.1%) |
 | **Remaining** | 5 (15.2%) |
 | **Calculation Method** | `equal` |
 
 ## Completed
 
+- [x] **TASK-033: Move workspace layout storage to SQLite** — Merged. Layout is stored in SQLite; full build and 41 suites pass (810/0/0). No app code calls save() yet.
 - [x] **TASK-020: M04-T06 open conflict rules & M04-T08 scenario 2 region live check** — Conflict rules O-T06-1..5 and the live region outline check (M04-T08 scenario 2).
 - [x] **TASK-023: M06-T01 Explorer restart soak (100x50)** — Survive 100 Explorer restarts with 50-item layout without position drift or non-test icon movement.
 - [x] **TASK-001: Native Win32 & DirectComposition wallpaper attachment** — Verified in documented desktop runs and compiled cleanly in Motiva target. (`scripts/src/WindowsDesktopWallpaper.cpp`; `scripts/src/D3DWallpaperRenderer.cpp`; `README.md`)
@@ -60,8 +61,7 @@
 
 ## Needs Verification
 
-- [ ] **TASK-032: Re-apply workspace positions after Explorer restart** — Implemented in 094d2b4 (not merged, not pushed). Reported by its session: restore tests 13/0, app builds with the option on and off; fake shell ports only. No app code writes positions yet, so it is inert and G6 stays blocked. To check: Merge; add a feature that writes positions through applyPositions(); live Explorer restart (needs approval); full suite.
-- [ ] **TASK-033: Move workspace layout storage to SQLite** — Implemented in 6cffd98 and ea7b472 (not merged, not pushed). Reported by its session: persistence, recovery, corruption and upgrade-drill suites pass, app builds with the feature on. No app code calls save() yet. To check: Merge and run the full suite on the combined result.
+- [ ] **TASK-032: Re-apply workspace positions after Explorer restart** — Merged. Full build and 41 suites pass (810/0/0). Fake shell ports only; no app code writes positions yet, so it is inert and G6 stays blocked. To check: Add a feature that writes positions through applyPositions(); live Explorer restart (needs approval).
 - [ ] **TASK-030: Branch integration & dirty working-tree reconciliation** — integrate/remaining-tasks was merged into origin/main (PR #14, 978aded). Three later local commits are not pushed. Other local branches not merged into main were not reviewed.
 - [ ] **TASK-022: M05-T05/T06 Live ambient regression, hit-test & video overlay** — 2026-12-31 live run: overlay shown with gate on (also after one Explorer restart), absent with gate off, icons unchanged, settings restored. NOT RUN: click, rubber-band, right-click and drag checks, detach, video, Binary Rain.
 - [ ] **Partially verified: TASK-011: Cloud storage read-only browsing via rclone** — Evidence (2026-12-28): Google Drive sign-in, folder listing and small download work. OneDrive and Dropbox are not verified. Google grants full Drive scope instead of the read-only scope requested; cause not found. Client secrets pasted in chat must be rotated.
@@ -98,5 +98,7 @@
 
 ## Follow-up sessions (2027-01-01)
 
-- **TASK-032** (needs_verification): Implemented in 094d2b4 (not merged, not pushed). Reported by its session: restore tests 13/0, app builds with the option on and off; fake shell ports only. No app code writes positions yet, so it is inert and G6 stays blocked.
-- **TASK-033** (needs_verification): Implemented in 6cffd98 and ea7b472 (not merged, not pushed). Reported by its session: persistence, recovery, corruption and upgrade-drill suites pass, app builds with the feature on. No app code calls save() yet.
+## After the merge (2027-01-01)
+
+- **TASK-032** (needs_verification): Merged. Full build and 41 suites pass (810/0/0). Fake shell ports only; no app code writes positions yet, so it is inert and G6 stays blocked.
+- **TASK-033** (completed): Merged. Layout is stored in SQLite; full build and 41 suites pass (810/0/0). No app code calls save() yet.
