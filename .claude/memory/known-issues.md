@@ -155,3 +155,7 @@ Related: [[overview]] · [[decisions]] · [[index]]
 - Bench clip `test1080.mp4` is codec `mpeg4`, CPU frames; hardware H.264 decode is unverified (use an H.264 clip).
 
 - Settings scroll (fixed 2026-12-06, build-verified only, not visually run): `SettingsDialog::layoutGl` now measures content height and clamps `m_scrollY` to [0,max] BEFORE placing rows (previously clamped only to max, after placement, never below 0 -> blank space). No automated test: SettingsDialog needs a full app context.
+
+- Position restore after Explorer restart (2027-01-01): fake-port unit tests only (`WorkspaceRestoreTests`).
+  NOT run on a live desktop. Assumes the first snapshot after a restart fails. A user move in the last ~2 s
+  before a restart is overwritten. No production caller of `applyPositions()`.

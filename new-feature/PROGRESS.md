@@ -244,3 +244,12 @@ Recorded as accepted by the user. Acceptance is not implementation: none of the 
 ## Merge status correction (2026-12-16)
 - The M05 commits (`708e205`, `5908cac`, `d6ef7f4`, `3c02928`, `765c506`) are ancestors of `origin/main` (checked with `git merge-base --is-ancestor`). "Unmerged" and "merging not yet decided" in the dated sections above are historical.
 - Status correction only. No tests were run.
+
+## TASK-032: restore written positions after an Explorer restart (2027-01-01)
+- Found first: production saved no layout and wrote no position (`ShellWorker` was read-only).
+- Implemented: `PositionRestorer`, `WrittenPositionStore`, `ShellWorker::applyPositions()` /
+  `notifyExplorerRestarted()`. PERSISTENCE_AND_RECOVERY section 10.
+- Verified (Qt 6.12.1 MSVC): `WorkspaceRestoreTests` 13/0, ShellAdapter 18/0, Soak 19/0, Recovery 12/0,
+  Persistence 24/0; `Motiva` builds with the workspace option ON and OFF. Full suite not run.
+- Not verified: live desktop and real Explorer restart (NOT RUN, D-018). G6 stays BLOCKED until then.
+- Open: no app feature calls `applyPositions()` yet.
