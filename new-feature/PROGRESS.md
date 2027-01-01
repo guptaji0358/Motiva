@@ -144,7 +144,7 @@ Evidence for M06 rows is in the commits named above (on `origin/main` and on the
 ## User decisions (2026-12-23), recorded in DECISIONS.md
 
 Recorded as accepted by the user. Acceptance is not implementation: none of the design below is built here.
-- D-010 layout in SQLite (schema and location still to design; see DECISIONS).
+- D-010 layout in SQLite (implemented 2027-01-01, TASK-033; see DATA_MODEL).
 - D-012 accepted; D-013 accepted (hybrid = switch, not a third layout).
 - D-014 accepted (identity and candidate rename). O-ID-1 and O-ID-2 remain open.
 - D-015 accepted (one smart group per item in v1). Q-07 answered.

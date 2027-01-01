@@ -179,3 +179,12 @@ Related: [[architecture]] · [[data-flow]] · [[project-structure]]
 - `VideoPlayer::setOcclusionMode`, `D3DWallpaperRenderer::setOccluded`, `WallpaperWindow::setOccluded`.
 - 2026-12-05: `Occlusion::clipRects`; renderer `setOccluded(covered, clip, presentRemembered)` and workload counters;
   `WallpaperManager::onDisplayTopologyChanged`; `AttachToDesktop` takes the monitor rect.
+
+## Workspace layout storage (D-010, 2027-01-01)
+
+- `workspace/LayoutPersistence` + `WorkspaceRecoveryManager`: SQLite file `workspace-layout.db` (not `.mtv`),
+  app id "MTWL", schema v1, checksum, temp-build + read-back + swap; backups, last-known-good, quarantine.
+  Built only with `MOTIVA_ENABLE_WORKSPACE` (default OFF). No production code calls `save()` yet.
+  Design: `new-feature/DATA_MODEL.md`, `PERSISTENCE_AND_RECOVERY.md`.
+- Verified 2027-01-01 (Qt 6.12.1 MSVC): persistence, recovery, corruption, upgrade-drill tests pass; app builds
+  with the flag ON; tests using these sources need `Qt6::Sql` and `QTEST_GUILESS_MAIN`.

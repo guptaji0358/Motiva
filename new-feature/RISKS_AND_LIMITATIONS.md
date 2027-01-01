@@ -57,7 +57,7 @@ below is from recorded evidence only. "Owner" is listed only where the source na
 | G6-2 | S1 soak not passed | Not recorded as run. The 2026-12-16 M06-T01 run (100 restarts, 50 items) recorded zero data loss but 50/50 position drift every cycle, so it does not pass. research/m06-t01-soak.md | None recorded |
 | G6-3 | Written positions do not survive Explorer restart | Observed in research/m06-t01-soak.md (2026-12-16). Links to R-02 and R-11, both open. | None recorded |
 | G6-4 | Regression suite not green | 2026-12-23 scratch run: 37 suites, 650 passed, 1 failed, 5 skipped. The failing suite PerfIntelligenceTests cannot start: `scripts/tools/mock-perf/dev_private_key.pem` (gitignored) is absent in this worktree. Environment cause; still not green. | None recorded |
-| G6-5 | Docs complete not confirmed | Stale status fixed in README, PROGRESS and M06 milestone on 2026-12-23. Other new-feature/*.md not fully audited. Superseded JSON layout text in DATA_MODEL and PERSISTENCE_AND_RECOVERY still to rewrite (D-010). | None recorded |
+| G6-5 | Docs complete not confirmed | Stale status fixed in README, PROGRESS and M06 milestone on 2026-12-23. Other new-feature/*.md not fully audited. Layout persistence text rewritten for SQLite (2027-01-01). | None recorded |
 | G6-6 | M06 hardware and soak runs approved but not executed | M06-T01, T03, T04 approved under D-018 on 2026-12-23. None executed. | User (approver) |
 | G6-7 | Windows build support matrix open | Q-08 open; COMPATIBILITY_MATRIX has one row (10.0.26300). | User |
 
@@ -66,7 +66,7 @@ below is from recorded evidence only. "Owner" is listed only where the source na
 - O-ID-1: stability of `IShellItem::GetDisplayName(SIGDN_FILESYSPATH)` across items (WINDOWS_SHELL_INTEGRATION). Open; implementation evidence needed.
 - O-ID-2: whether to add the NTFS file ID as a second identity signal (DATA_MODEL). Open; decide after M01 evidence.
 - D-019 limitation: the ambient overlay is not drawn under video frames. Open decision for T04/T05 (M05).
-- Layout store schema and location under D-010 (SQLite): not designed.
+- Layout store (D-010, SQLite): implemented and tested in temp folders; no application code saves a layout yet.
 
 ## Non-blocking unknowns
 

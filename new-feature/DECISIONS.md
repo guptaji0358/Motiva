@@ -41,6 +41,8 @@ layout lives in the existing `.mtv` library database or a separate SQLite file, 
 Both must be settled from the existing database code (`scripts/src/LibraryDatabase.cpp`, `.mtv` schema
 migrations up to v9) before M02-T05. The JSON-file design in DATA_MODEL.md and PERSISTENCE_AND_RECOVERY.md
 is superseded and needs rewriting.
+Implemented 2027-01-01 (TASK-033): a separate SQLite file `workspace-layout.db`, not the `.mtv` library;
+schema and reasons in DATA_MODEL.md.
 
 ## D-011 · accepted · Bounded workspace is the v1 baseline (answered 2026-12-12)
 Reason: documented API covers visible items only (L-01); M01 showed off-screen positions are not retained across an Explorer restart (T07, poc log). Accepted by the user as an implementation decision (Q-05), not a change to PRODUCT_VISION.

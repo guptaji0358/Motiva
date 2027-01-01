@@ -3,8 +3,8 @@
 ## 1. Principles
 
 - The last valid layout is never discarded silently.
-> **Note (2026-12-23):** D-010 accepted: layout is stored in SQLite, not a JSON file. The file names,
-> temp-file and atomic-replace steps below describe the superseded JSON design; rewrite them for SQLite.
+> D-010: the layout is stored in SQLite (schema in DATA_MODEL). Implemented 2027-01-01; no application
+> code saves a layout yet.
 
 - Shell state is authoritative for "where things are right now"; the layout file is authoritative for
   "where the user wants them".
@@ -14,26 +14,31 @@
 ## 2. Files and backups
 
 ```
-%APPDATA%\Motiva\workspace\
-  workspace-layout.json          current
-  workspace-layout.json.tmp      transient (only during write)
+<root>\                           intended: %APPDATA%\Motiva\workspace\
+  workspace-layout.db              current
+  workspace-layout.db.tmp          transient (only during write)
+  last-known-good.db               copy of a saved file that passed read-back
   backups\
-    layout-<UTC timestamp>.json  last N = 10, plus "last-known-good" (a copy taken only after a
-                                  successful verified apply)
+    layout-<UTC timestamp>.db      newest 10 kept
+    pre-migrate-vN.db              written before a migration runs
   quarantine\
-    layout-<timestamp>.corrupt   files that failed validation, never deleted automatically
+    layout-<timestamp>.corrupt     byte copies of files that failed validation, never deleted
 ```
 
-Write procedure (same pattern as `RecoveryState`):
-1. Serialize canonical JSON, compute checksum.
-2. Write `*.tmp`, `FlushFileBuffers`, close.
-3. `MoveFileExW(tmp, current, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`.
-4. Only after a verified apply, copy current → `last-known-good`.
+Write procedure (`saveLayoutFile`, `WorkspaceRecoveryManager::save`):
+1. Reject a snapshot that would not load back; refuse if current or last-known-good is from a newer schema.
+2. Copy an invalid current to `quarantine` first; if that fails, change nothing.
+3. Build a complete new database in `*.tmp`, in one transaction (`synchronous = FULL`).
+4. Read it back and compare; only then swap it in (old file moved aside, restored if the rename fails).
+   The target is never edited in place, so it never has a journal of Motiva's.
+5. Read the saved file back, then write a backup and last-known-good.
 
-Load procedure:
-1. Parse + checksum + schema check.
-2. On failure: copy the bad file to `quarantine`, then try `last-known-good`, then the newest valid
-   backup, then start empty with a warning. Never overwrite the bad file before quarantine copy.
+Load procedure (read-only; never changes a layout file):
+1. Readable, application id, `quick_check`, schema version, rows, checksum.
+2. On failure: copy the bad file to `quarantine`, then take the newer of last-known-good and the newest
+   valid backup, then start empty with a warning. An unreadable (locked) file is not quarantined.
+
+A kill between the two renames in step 4 leaves no current file; load then uses the recovery points.
 
 ## 3. Reconciliation (saved layout vs. shell)
 
@@ -66,9 +71,9 @@ accepted by the coordinator.
 - Between batch start and end the coordinator rejects new batches (coalesced, see ARCHITECTURE §5).
 - File writes are serialized on the single writer thread. A second Motiva instance is prevented by the
   existing single-instance mechanism; the workspace layer must also take a named mutex around
-  `workspace-layout.json` for safety.
-- External edits to the layout file while Motiva runs: detected by checksum on next save attempt →
-  refuse to overwrite, offer reload.
+  `workspace-layout.db` for safety (not implemented).
+- External edits to the layout file while Motiva runs: an edit that breaks the checksum is quarantined
+  before the next save replaces it; detecting a valid external edit is not implemented.
 
 ## 6. Feature disable and rollback
 
@@ -81,8 +86,8 @@ accepted by the coordinator.
 
 ## 7. Interrupted migrations
 
-- Migration runs only after a copy of the current file is written to `backups\pre-migrate-vN.json`.
-- If the process dies mid-migration, the original file is still intact (temp-file pattern). On next
+- Migration runs only after a copy of the current file is written to `backups\pre-migrate-vN.db`.
+- If the process dies mid-migration, the original file is still intact (migration never writes it). On next
   start the migration is re-run from the backup if `schemaVersion` is still old.
 - A migrated file that fails validation is quarantined and the pre-migration copy is restored.
 
