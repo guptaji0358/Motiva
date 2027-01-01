@@ -454,3 +454,13 @@ qt_add_executable(WorkspaceCorruptionTests WorkspaceCorruptionTests.cpp
     ../src/workspace/CoordinateEngine.cpp ../include/workspace/CoordinateEngine.h ../include/workspace/Types.h)
 target_include_directories(WorkspaceCorruptionTests PRIVATE ../include)
 target_link_libraries(WorkspaceCorruptionTests PRIVATE Qt6::Core Qt6::Test)
+
+# Living Workspace (TASK-032): restore written positions after an Explorer restart. Fake port only.
+qt_add_executable(WorkspaceRestoreTests WorkspaceRestoreTests.cpp
+    ../src/workspace/PositionRestorer.cpp ../include/workspace/PositionRestorer.h
+    ../include/workspace/WrittenPositionStore.h
+    ../src/workspace/NativeIconPositionController.cpp ../src/workspace/ExplorerLifecycleMonitor.cpp
+    ../src/workspace/WorkspaceRecoveryManager.cpp ../src/workspace/LayoutPersistence.cpp
+    ../src/workspace/WorkspaceModel.cpp ../src/workspace/CoordinateEngine.cpp)
+target_include_directories(WorkspaceRestoreTests PRIVATE ../include)
+target_link_libraries(WorkspaceRestoreTests PRIVATE Qt6::Core Qt6::Test)

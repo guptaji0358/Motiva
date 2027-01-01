@@ -221,6 +221,8 @@ if(MOTIVA_ENABLE_WORKSPACE)
         scripts/src/workspace/ExplorerLifecycleMonitor.cpp scripts/include/workspace/ExplorerLifecycleMonitor.h
         scripts/src/workspace/NativeDesktopPort.cpp scripts/include/workspace/NativeDesktopPort.h
         scripts/src/workspace/ShellWorker.cpp scripts/include/workspace/ShellWorker.h
+        scripts/src/workspace/PositionRestorer.cpp scripts/include/workspace/PositionRestorer.h
+        scripts/include/workspace/WrittenPositionStore.h
         # M05-T04 ambient wiring (default-off at runtime, see SettingsManager::workspaceAmbientEnabled)
         scripts/src/workspace/ambient/AmbientSceneEngine.cpp scripts/include/workspace/ambient/AmbientSceneEngine.h
         scripts/src/workspace/ambient/WorkspaceVisualCoordinator.cpp scripts/include/workspace/ambient/WorkspaceVisualCoordinator.h
