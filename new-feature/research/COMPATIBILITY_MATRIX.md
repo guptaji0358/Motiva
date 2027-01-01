@@ -14,6 +14,7 @@ Notes:
 | 10.0.26300 (M01 T09, same machine) | 100% (DPI 96) | 1 (multi-monitor not run) | not run | 24 items | PASS | FAIL: target (100,100), observed (90,102) | not run | not run | 2026-12-25 | research/logs/poc-2026-12-25-T05-set-100-100-100pct.log |
 | 10.0.26300 (M01 T09, same machine) | 125% (DPI 120) | 1 (multi-monitor not run) | not run | 24 items | PASS | FAIL: target (100,100), observed (112,124) | not run | not run | 2026-12-25 | research/logs/poc-2026-12-25-T09-set-100-100-125pct.log |
 | 10.0.26100.10248 (as recorded in the soak log) | not recorded | not recorded | 100 forced restarts, 100 Recovered | 50 test items, 19 user icons | PASS | PASS (5000 re-apply writes) | FAIL (50/50 drift every restart) | not run | 2026-12-16 | research/m06-t01-soak.md, research/logs/m06-t01-live-full-2026-12-16/ |
+| 10.0.26300 (M06-T01 rerun, same machine) | not recorded | 1 | 100 forced restarts, 100 Recovered | 50 test items, 27 own icons | PASS | PASS (5000 re-apply writes) | FAIL (50/50 drift every restart) | not run | 2026-12-31 | research/m06-t01-soak.md, research/logs/m06-t01-live-full-2026-12-31/ |
 
 - Not a matrix row: the T03 scale test (500 and 5,000 items, off-screen Explorer view, build 10.0.26300) is in research/m06-t03-scale.md.
 - The soak log records build 26100.10248 while other records from the same machine say 10.0.26300. The difference is not explained.

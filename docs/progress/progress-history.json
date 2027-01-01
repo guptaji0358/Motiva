@@ -4,18 +4,29 @@
   "history_mode": "latest_only",
   "reviews": [
     {
-      "review_id": "rev-20261231-202630",
-      "reviewed_at": "2026-12-31T20:26:30+05:30",
-      "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches.",
+      "review_id": "rev-20270101-merged",
+      "reviewed_at": "2027-01-01T19:00:00+05:30",
+      "scope": "Targeted update of TASK-032 and TASK-033.",
       "calculation_method": "equal",
       "statistics": {
-        "total_tasks": 31,
-        "completed_count": 21,
-        "remaining_count": 9,
-        "needs_verification_count": 1,
-        "verified_completion_pct": 67.7
+        "total_tasks": 33,
+        "completed_count": 24,
+        "remaining_count": 5,
+        "needs_verification_count": 4,
+        "verified_completion_pct": 72.7
       },
-      "status_changes": []
+      "status_changes": [
+        {
+          "task_id": "TASK-032",
+          "from": "needs_verification",
+          "to": "needs_verification"
+        },
+        {
+          "task_id": "TASK-033",
+          "from": "needs_verification",
+          "to": "completed"
+        }
+      ]
     }
   ]
 }

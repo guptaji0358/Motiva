@@ -16,8 +16,10 @@
 //      Drift -> one recovery attempt (re-apply layout, verify). Each failure + recovery is recorded.
 //   5. Abort conditions (checked every cycle): stop file, shell not ready within budget K times in a
 //      row, a test item lost, a non-test item moved more than allowed, recovery failing K times in a row.
-//   6. Always (also after abort): "disable and restore" - write original positions back for items
-//      that still exist, report the ones that do not; then remove only this run's test items.
+//   6. Always (also after abort): remove only this run's test items, then "disable and restore":
+//      write original positions back for items that still exist, wait, read again and retry.
+//      "restored" counts only what the final read shows at its original position.
+// The baseline is also checked after the test files are created and after the layout is written.
 //
 // Nothing is ever written for an item that was not in the baseline or created by this run.
 
@@ -63,7 +65,9 @@ struct SoakConfig {
     int maxConsecutiveNotReady = 3;
     int maxConsecutiveRecoveryFailures = 3;
     int maxNonTestItemsMoved = 0;        // > this many baseline items moved -> abort
-    int gridStepPx = 100;                // test layout grid
+    int restoreSettleMs = 10000;         // wait before the restore is read back
+    int maxRestorePasses = 3;
+    ShellPoint gridStep{100, 100};       // test layout grid; live mode uses Explorer's icon spacing
     int layoutMarginPx = 40;
 };
 
@@ -111,7 +115,13 @@ struct SoakReport {
     std::vector<std::string> cleanupFailures;
     std::vector<std::string> log;
 
-    bool zeroDataLoss() const { return testItemsLost == 0 && restore.failed == 0; }
+    bool zeroDataLoss() const { return testItemsLost == 0 && restore.failed == 0 && restore.goneKeys.empty(); }
+    // A pass needs every requested restart to have happened and recovered, and nothing left behind.
+    bool succeeded(int restarts) const
+    {
+        return abortReason.empty() && zeroDataLoss() && cleanupFailures.empty() &&
+               cyclesClean + cyclesRecovered == restarts;
+    }
     std::string toJson() const;
 };
 
@@ -125,14 +135,18 @@ public:
     // Pure and deterministic; public for unit tests.
     static std::vector<ShellPoint> planLayout(int count, const DesktopMetrics& metrics,
                                               const std::vector<ShellItemSnapshot>& occupied,
-                                              int stepPx, int marginPx);
+                                              ShellPoint step, int marginPx);
 
 private:
     bool waitReady(const std::vector<std::string>& required, std::vector<ShellItemSnapshot>& snap,
                    std::int64_t& elapsedMs);
-    int applyAndCount(const std::vector<ReconcileWrite>& writes);
+    // strict: only an exact read-back counts (a grid snap is a failure).
+    int applyAndCount(const std::vector<ReconcileWrite>& writes, bool strict);
+    // Baseline items moved or missing in `snap`; each one is logged with its positions.
+    int countBaselineChanged(const std::vector<ShellItemSnapshot>& snap, const char* phase);
+    bool checkBaselineAfterSetup(const char* phase);
     void runCycles();
-    void disableAndRestore();
+    void restoreAndCleanUp();
     void cleanup();
     void note(const std::string& line);
 

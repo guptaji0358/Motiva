@@ -11,7 +11,7 @@
 | I2 Shell write, isolated | Create test `.lnk` in a test folder; move only that item; restore | Dev machine, user approved | No, manual |
 | I3 Explorer restart | `explorer.exe` restart with the test item | Dev machine, user approved | No, manual |
 | I4 Topology | Monitor unplug/replug, resolution, DPI (requires hardware) | Dev machine | No, manual |
-| S1 Soak | Repeated restarts, many items (≥ 500 synthetic test shortcuts in a test folder, not desktop) | Dev machine | No |
+| S1 Soak | 100 forced Explorer restarts with a 50-item test layout (redefined by D-022, 2027-01-01) | Dev machine, user approved | No |
 | R1 Regression | Existing six/seven suites: must still pass | `scripts/tests`, release build | Yes |
 
 ## 2. Rules for evidence

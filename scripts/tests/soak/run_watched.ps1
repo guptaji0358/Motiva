@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)][string]$RunDir,
     [Parameter(Mandatory)][string]$Baseline,
     [Parameter(Mandatory)][string]$Approval,
-    [string]$Tool = "out\regression-20261231\tests\WorkspaceSoakTool.exe",
+    [string]$Tool = "out\task023\WorkspaceSoakTool.exe",
     [string]$QtBin = "E:\Tools\Frameworks\Qt\6.12.1\msvc2022_64\bin"
 )
 $ErrorActionPreference = 'Stop'

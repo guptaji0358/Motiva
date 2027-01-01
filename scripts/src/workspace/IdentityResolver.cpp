@@ -70,6 +70,12 @@ QString parentFolderOf(const QString& normalizedPath)
     return normalizedPath.left(idx);
 }
 
+QString identityNameFor(const QString& fsPath, const QString& parsingName, bool includeVirtual)
+{
+    if (!fsPath.isEmpty()) return fsPath;
+    return includeVirtual ? parsingName : QString();
+}
+
 QString identityKey(const ShellItemIdentity& item)
 {
     const QString input = normalizeParsingName(item.parsingName)

@@ -27,6 +27,9 @@ a fix.
   space test cycles. [status-log-08, status-log-09]
 - **Rare unexplained process disappearance** after many rapid Explorer restarts
   (no crash report). Not reproduced in later runs; no soak test done. [status-log-10]
+- **Icon positions vs. forced Explorer restart** (verified live 2026-12-31, M06-T01 100x50):
+  written positions are lost on every kill; only re-applying after ready restores them. Sign-out
+  persistence untested. Soak harness: `scripts/tests/soak/`, `new-feature/research/m06-t01-soak.md`.
 - **Startup delay on boot**: the user's real boot-time measurement with the
   instrumented build was never recorded; the dev machine showed ~0.5-0.7 s after
   the fix (one 3.2 s outlier). [status-log-07, status-log-09]
@@ -152,3 +155,7 @@ Related: [[overview]] · [[decisions]] · [[index]]
 - Bench clip `test1080.mp4` is codec `mpeg4`, CPU frames; hardware H.264 decode is unverified (use an H.264 clip).
 
 - Settings scroll (fixed 2026-12-06, build-verified only, not visually run): `SettingsDialog::layoutGl` now measures content height and clamps `m_scrollY` to [0,max] BEFORE placing rows (previously clamped only to max, after placement, never below 0 -> blank space). No automated test: SettingsDialog needs a full app context.
+
+- Position restore after Explorer restart (2027-01-01): fake-port unit tests only (`WorkspaceRestoreTests`).
+  NOT run on a live desktop. Assumes the first snapshot after a restart fails. A user move in the last ~2 s
+  before a restart is overwritten. No production caller of `applyPositions()`.

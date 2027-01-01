@@ -5,8 +5,8 @@ developer, or an autonomous agent must be able to continue from these files alon
 original chat.
 
 **Status at creation (2026-12-12): architecture planning complete. Implementation NOT started.**
-Status update (2026-12-23): this line is historical. Implementation exists on unmerged branches
-(M01 done; M02–M05 partly; M06 T05 done; M06 T07 open). See [PROGRESS.md](PROGRESS.md).
+Status update (2027-01-01): this line is historical. M01-M05 code is on `main`; M06 T07 and gate G6 are
+still blocked. See [PROGRESS.md](PROGRESS.md).
 
 ## Continuation protocol (read in this order)
 
@@ -59,7 +59,7 @@ Status update (2026-12-23): this line is historical. Implementation exists on un
 | [WINDOWS_SHELL_INTEGRATION.md](WINDOWS_SHELL_INTEGRATION.md) | Shell APIs, Explorer lifecycle, identity |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Improved subsystem architecture, ownership, threading |
 | [COMPONENT_CONTRACTS.md](COMPONENT_CONTRACTS.md) | Interfaces between components |
-| [DATA_MODEL.md](DATA_MODEL.md) | Identities (accepted D-014); layout storage is SQLite (D-010), schema not yet designed |
+| [DATA_MODEL.md](DATA_MODEL.md) | Identities (accepted D-014); layout storage is SQLite (D-010), schema v1 |
 | [MULTI_MONITOR_DESIGN.md](MULTI_MONITOR_DESIGN.md) | Viewport modes and what is actually possible |
 | [ORGANIZATION_ENGINE.md](ORGANIZATION_ENGINE.md) | Regions, groups, snapping, conflicts |
 | [PERSISTENCE_AND_RECOVERY.md](PERSISTENCE_AND_RECOVERY.md) | Atomic writes, backups, reconciliation, rollback |

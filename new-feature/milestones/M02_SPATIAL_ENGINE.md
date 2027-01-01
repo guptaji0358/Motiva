@@ -8,7 +8,7 @@ reconciler that compares desired layout with shell snapshots — without yet man
 
 ## Scope
 - Value types, coordinate engine (workspace ↔ shell ↔ monitor-local), DPI scaling.
-- `WorkspaceStateManager` (in-memory model) and `LayoutPersistence` (JSON, atomic).
+- `WorkspaceStateManager` (in-memory model) and `LayoutPersistence` (SQLite, atomic; D-010).
 - `WorkspaceRecoveryManager` (backups, quarantine, last-known-good).
 - `ShellStateReconciler` (pure `reconcile()`), `IconIdentityResolver` (keys + rename candidates).
 - `NativeDesktopIconProvider` and `NativeIconPositionController` **read/write adapters** (from M01 code,
@@ -39,7 +39,7 @@ reconciler that compares desired layout with shell snapshots — without yet man
   Workspace bounds are a configurable value (not a constant) so a larger workspace can be added later.
   Tests: round trip, negative origin, 150 % scale, rounding, bounds clamp (positions outside bounds are clamped, never passed through).
 - [x] **T02 Workspace model + state manager.** DONE (committed 8c367a1 on detached HEAD, worktree `friendly-herschel-53d2d7`), WorkspaceModelTests 19/19 PASS. Add/remove/move item, region placeholder. Change signals.
-- [x] **T03 Layout persistence.** Save/load JSON, checksum, schema version, atomic replace. DONE (committed 3f9e794), WorkspacePersistenceTests 23/23 PASS.
+- [x] **T03 Layout persistence.** Save/load JSON, checksum, schema version, atomic replace. DONE (committed 3f9e794), WorkspacePersistenceTests 23/23 PASS. Storage moved from JSON to SQLite on 2027-01-01 (TASK-033), 24/24 PASS (incl. init/cleanup).
   Tests: fault-injection list (TEST §4) — audit done 2026-12-13, see "M02-T07 finish".
 - [x] **T04 Recovery manager.** Quarantine, last-known-good, backup rotation (10), migration hook. DONE (committed 0c485c1), WorkspaceRecoveryTests 12/12 PASS.
 - [x] **T05 Identity resolver.** Normalized key, rename candidates. Tests: unicode, commas, quotes, dupes. DONE (commit 0173ddb on `Claude/m02-continue-e8fa13`), WorkspaceIdentityTests 25/25 PASS.

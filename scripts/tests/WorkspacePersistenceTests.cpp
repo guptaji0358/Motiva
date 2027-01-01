@@ -1,3 +1,4 @@
+#include "LayoutDbFixtures.h"
 #include "workspace/LayoutPersistence.h"
 #include "workspace/WorkspaceModel.h"
 
@@ -8,6 +9,10 @@
 #include <QTemporaryDir>
 
 using namespace motiva::workspace;
+using layoutfx::altered;
+using layoutfx::atSchema;
+using layoutfx::layoutBytes;
+using layoutfx::loadBytes;
 
 namespace {
 
@@ -29,15 +34,7 @@ LayoutSnapshot sampleSnapshot()
     return s;
 }
 
-// Returns an empty array if the file cannot be opened; tests then fail on the comparison.
-QByteArray readAll(const QString& path)
-{
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly)) {
-        return QByteArray();
-    }
-    return f.readAll();
-}
+using layoutfx::readFile;
 
 } // namespace
 
@@ -45,12 +42,12 @@ class WorkspacePersistenceTests : public QObject {
     Q_OBJECT
 private slots:
     void roundTripPreservesItems();
-    void serializeIsDeterministic();
+    void checksumFollowsContent();
     void unicodeCommasQuotesRoundTrip();
     void tenThousandItemsRoundTrip();
     void notFoundReported();
     void emptyFileReported();
-    void truncatedJsonIsMalformed();
+    void truncatedDatabaseIsMalformed();
     void checksumMismatchDetected();
     void schemaTooNewRejected();
     void schemaTooOldRejected();
@@ -72,7 +69,7 @@ void WorkspacePersistenceTests::roundTripPreservesItems()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("workspace-layout.json"));
+    const QString path = dir.filePath(QStringLiteral("workspace-layout.db"));
 
     QCOMPARE(saveLayoutFile(path, sampleSnapshot()), SaveStatus::Ok);
     LayoutSnapshot loaded;
@@ -85,21 +82,24 @@ void WorkspacePersistenceTests::roundTripPreservesItems()
     QCOMPARE(loaded.schemaVersion, kLayoutSchemaVersion);
 }
 
-void WorkspacePersistenceTests::serializeIsDeterministic()
+void WorkspacePersistenceTests::checksumFollowsContent()
 {
-    QCOMPARE(serializeLayout(sampleSnapshot()), serializeLayout(sampleSnapshot()));
+    QCOMPARE(layoutChecksum(sampleSnapshot()), layoutChecksum(sampleSnapshot()));
+    LayoutSnapshot other = sampleSnapshot();
+    other.items[0].position.x += 1;
+    QVERIFY(layoutChecksum(other) != layoutChecksum(sampleSnapshot()));
 }
 
 void WorkspacePersistenceTests::unicodeCommasQuotesRoundTrip()
 {
     LayoutSnapshot s;
     s.items.push_back(LayoutItem{"a,b", WorkspacePoint{1, 1}});
-    s.items.push_back(LayoutItem{"say \"hi\"", WorkspacePoint{2, 2}});
+    s.items.push_back(LayoutItem{"say \"hi\"'; DROP TABLE layout_items;--", WorkspacePoint{2, 2}});
     s.items.push_back(LayoutItem{"日本語 ünï", WorkspacePoint{3, 3}});
     LayoutSnapshot out;
-    QCOMPARE(parseLayout(serializeLayout(s), out), LoadStatus::Ok);
+    QCOMPARE(loadBytes(layoutBytes(s), out), LoadStatus::Ok);
     QCOMPARE(out.items.size(), std::size_t(3));
-    QCOMPARE(out.items[1].key, std::string("say \"hi\""));
+    QCOMPARE(out.items[1].key, s.items[1].key);
     QCOMPARE(out.items[2].key, std::string("日本語 ünï"));
 }
 
@@ -107,7 +107,7 @@ void WorkspacePersistenceTests::tenThousandItemsRoundTrip()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("big.json"));
+    const QString path = dir.filePath(QStringLiteral("big.db"));
 
     LayoutSnapshot s;
     for (int i = 0; i < 10000; ++i) {
@@ -125,87 +125,80 @@ void WorkspacePersistenceTests::notFoundReported()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     LayoutSnapshot out;
-    QCOMPARE(loadLayoutFile(dir.filePath(QStringLiteral("missing.json")), out), LoadStatus::NotFound);
+    QCOMPARE(loadLayoutFile(dir.filePath(QStringLiteral("missing.db")), out), LoadStatus::NotFound);
 }
 
 void WorkspacePersistenceTests::emptyFileReported()
 {
     LayoutSnapshot out;
-    QCOMPARE(parseLayout(QByteArray(), out), LoadStatus::Empty);
+    QCOMPARE(loadBytes(QByteArray(), out), LoadStatus::Empty);
 }
 
-void WorkspacePersistenceTests::truncatedJsonIsMalformed()
+void WorkspacePersistenceTests::truncatedDatabaseIsMalformed()
 {
-    QByteArray bytes = serializeLayout(sampleSnapshot());
+    const QByteArray bytes = layoutBytes(sampleSnapshot());
     LayoutSnapshot out;
-    QCOMPARE(parseLayout(bytes.left(bytes.size() / 2), out), LoadStatus::Malformed);
+    QCOMPARE(loadBytes(bytes.left(bytes.size() / 2), out), LoadStatus::Malformed);
+    QCOMPARE(loadBytes(QByteArray("not a database"), out), LoadStatus::Malformed);
 }
 
 void WorkspacePersistenceTests::checksumMismatchDetected()
 {
-    // Change one coordinate in the body but keep the stored checksum.
-    QByteArray bytes = serializeLayout(sampleSnapshot());
-    const int at = bytes.indexOf("\"x\":10");
-    QVERIFY(at >= 0);
-    QCOMPARE(bytes[at + 5], '0');
-    bytes[at + 5] = '1'; // 10 -> 11 (same length, body changes)
+    // Change one coordinate but keep the stored checksum.
+    const QByteArray bytes = altered(layoutBytes(sampleSnapshot()),
+                                     {QStringLiteral("UPDATE layout_items SET x = 11 WHERE seq = 0")});
+    QVERIFY(!bytes.isEmpty());
     LayoutSnapshot out;
-    QCOMPARE(parseLayout(bytes, out), LoadStatus::ChecksumMismatch);
+    QCOMPARE(loadBytes(bytes, out), LoadStatus::ChecksumMismatch);
 }
 
 void WorkspacePersistenceTests::schemaTooNewRejected()
 {
-    LayoutSnapshot s = sampleSnapshot();
-    s.schemaVersion = kLayoutSchemaVersion + 1; // valid checksum, newer schema
     LayoutSnapshot out;
-    QCOMPARE(parseLayout(serializeLayout(s), out), LoadStatus::SchemaTooNew);
+    QCOMPARE(loadBytes(atSchema(sampleSnapshot(), kLayoutSchemaVersion + 1), out), LoadStatus::SchemaTooNew);
 }
 
 void WorkspacePersistenceTests::schemaTooOldRejected()
 {
-    LayoutSnapshot s = sampleSnapshot();
-    s.schemaVersion = 0;
     LayoutSnapshot out;
-    QCOMPARE(parseLayout(serializeLayout(s), out), LoadStatus::SchemaTooOld);
+    QCOMPARE(loadBytes(atSchema(sampleSnapshot(), 0), out), LoadStatus::SchemaTooOld);
 }
 
 void WorkspacePersistenceTests::duplicateKeyRejected()
 {
     LayoutSnapshot s;
     s.items.push_back(LayoutItem{"same", WorkspacePoint{1, 1}});
-    s.items.push_back(LayoutItem{"same", WorkspacePoint{2, 2}});
+    s.items.push_back(LayoutItem{"other", WorkspacePoint{2, 2}});
+    LayoutSnapshot dup = s;
+    dup.items[1].key = "same";
+    const QByteArray bytes = altered(layoutBytes(s), {QStringLiteral("UPDATE layout_items SET item_key = 'same'"),
+                                                      layoutfx::setChecksum(dup)});
     LayoutSnapshot out;
-    QCOMPARE(parseLayout(serializeLayout(s), out), LoadStatus::DuplicateKey);
+    QCOMPARE(loadBytes(bytes, out), LoadStatus::DuplicateKey);
 }
 
 void WorkspacePersistenceTests::wrongFieldTypeIsMalformed()
 {
-    // Build a body whose x is a string, then sign it correctly so only the type is wrong.
-    QByteArray good = serializeLayout(sampleSnapshot());
-    const int at = good.indexOf("\"x\":10");
-    QVERIFY(at >= 0);
-    QByteArray bad = good;
-    bad.replace(at, 6, "\"x\":\"10\"");
+    const QByteArray bytes = altered(layoutBytes(sampleSnapshot()),
+                                     {QStringLiteral("UPDATE layout_items SET x = 'ten' WHERE seq = 0")});
+    QVERIFY(!bytes.isEmpty());
     LayoutSnapshot out;
-    // Checksum no longer matches, so the parser must not report success. Malformed or mismatch.
-    const LoadStatus st = parseLayout(bad, out);
-    QVERIFY(st == LoadStatus::Malformed || st == LoadStatus::ChecksumMismatch);
-    QVERIFY(st != LoadStatus::Ok);
+    QCOMPARE(loadBytes(bytes, out), LoadStatus::Malformed);
 }
 
 void WorkspacePersistenceTests::tornTempWriteKeepsPreviousFile()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("layout.json"));
+    const QString path = dir.filePath(QStringLiteral("layout.db"));
     QCOMPARE(saveLayoutFile(path, sampleSnapshot()), SaveStatus::Ok);
-    const QByteArray before = readAll(path);
+    const QByteArray before = readFile(path);
 
     LayoutSnapshot changed;
     changed.items.push_back(LayoutItem{"other", WorkspacePoint{5, 5}});
     QCOMPARE(saveLayoutFile(path, changed, SaveFault::TornTempWrite), SaveStatus::InjectedFault);
 
-    QCOMPARE(readAll(path), before);
+    QCOMPARE(readFile(path), before);
     LayoutSnapshot out;
     QCOMPARE(loadLayoutFile(path, out), LoadStatus::Ok);
     QCOMPARE(out.items.size(), std::size_t(3));
@@ -215,26 +208,26 @@ void WorkspacePersistenceTests::failureBeforeCommitKeepsPreviousFile()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("layout.json"));
+    const QString path = dir.filePath(QStringLiteral("layout.db"));
     QCOMPARE(saveLayoutFile(path, sampleSnapshot()), SaveStatus::Ok);
-    const QByteArray before = readAll(path);
+    const QByteArray before = readFile(path);
 
     LayoutSnapshot changed;
     changed.items.push_back(LayoutItem{"other", WorkspacePoint{5, 5}});
     QCOMPARE(saveLayoutFile(path, changed, SaveFault::AfterTempWrite), SaveStatus::InjectedFault);
-    QCOMPARE(readAll(path), before);
+    QCOMPARE(readFile(path), before);
 }
 
 void WorkspacePersistenceTests::failureDuringSwapKeepsPreviousFile()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("layout.json"));
+    const QString path = dir.filePath(QStringLiteral("layout.db"));
     QCOMPARE(saveLayoutFile(path, sampleSnapshot()), SaveStatus::Ok);
-    const QByteArray before = readAll(path);
+    const QByteArray before = readFile(path);
 
     QCOMPARE(saveLayoutFile(path, sampleSnapshot(), SaveFault::DuringSwap), SaveStatus::InjectedFault);
-    QCOMPARE(readAll(path), before);
+    QCOMPARE(readFile(path), before);
     QVERIFY(!QFile::exists(path + QStringLiteral(".bak")));
 }
 
@@ -242,13 +235,13 @@ void WorkspacePersistenceTests::readOnlyTargetNotOverwritten()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("layout.json"));
+    const QString path = dir.filePath(QStringLiteral("layout.db"));
     QCOMPARE(saveLayoutFile(path, sampleSnapshot()), SaveStatus::Ok);
-    const QByteArray before = readAll(path);
+    const QByteArray before = readFile(path);
 
     QVERIFY(QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::ReadUser));
     QCOMPARE(saveLayoutFile(path, LayoutSnapshot{}), SaveStatus::TargetReadOnly);
-    QCOMPARE(readAll(path), before);
+    QCOMPARE(readFile(path), before);
 
     // Restore write access so the temp directory can be removed.
     QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadUser | QFileDevice::WriteUser);
@@ -261,20 +254,20 @@ void WorkspacePersistenceTests::unwritableTempReportsWriteErrorAndKeepsTarget()
     // closest portable stand-in for a write error such as a full disk.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("layout.json"));
+    const QString path = dir.filePath(QStringLiteral("layout.db"));
     QCOMPARE(saveLayoutFile(path, sampleSnapshot()), SaveStatus::Ok);
-    const QByteArray before = readAll(path);
+    const QByteArray before = readFile(path);
 
-    QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("layout.json.tmp")));
+    QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("layout.db.tmp")));
     QCOMPARE(saveLayoutFile(path, LayoutSnapshot{}), SaveStatus::TempWriteError);
-    QCOMPARE(readAll(path), before);
+    QCOMPARE(readFile(path), before);
 }
 
 void WorkspacePersistenceTests::staleTempDoesNotBlockNextSave()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("layout.json"));
+    const QString path = dir.filePath(QStringLiteral("layout.db"));
     QCOMPARE(saveLayoutFile(path, sampleSnapshot(), SaveFault::TornTempWrite), SaveStatus::InjectedFault);
     QVERIFY(QFile::exists(path + QStringLiteral(".tmp")));
 
@@ -287,7 +280,7 @@ void WorkspacePersistenceTests::missingFolderIsCreated()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("nested/deeper/layout.json"));
+    const QString path = dir.filePath(QStringLiteral("nested/deeper/layout.db"));
     QCOMPARE(saveLayoutFile(path, sampleSnapshot()), SaveStatus::Ok);
     QVERIFY(QFile::exists(path));
 }
@@ -331,5 +324,5 @@ void WorkspacePersistenceTests::snapshotOfModelRoundTrips()
     QCOMPARE(restored.itemCount(), std::size_t(2));
 }
 
-QTEST_APPLESS_MAIN(WorkspacePersistenceTests)
+QTEST_GUILESS_MAIN(WorkspacePersistenceTests)
 #include "WorkspacePersistenceTests.moc"

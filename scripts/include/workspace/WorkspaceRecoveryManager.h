@@ -10,12 +10,12 @@
 
 namespace motiva::workspace {
 
-// Recovery for the layout file (M02-T04, PERSISTENCE_AND_RECOVERY.md section 2).
+// Recovery for the layout database (M02-T04, PERSISTENCE_AND_RECOVERY.md section 2).
 //
-// Folder layout under `root`:
-//   workspace-layout.json        current
-//   last-known-good.json         copy taken only after a verified save
-//   backups/layout-<UTC>.json    rotated, newest kKeepBackups kept
+// Each of these is a separate SQLite database (D-010). Folder layout under `root`:
+//   workspace-layout.db          current
+//   last-known-good.db           copy taken only after a verified save
+//   backups/layout-<UTC>.db      rotated, newest kKeepBackups kept
 //   quarantine/layout-<UTC>.corrupt  files that failed validation; never deleted automatically
 //
 // Load order: current -> the newer of last-known-good and the newest valid backup -> empty (with warning).
@@ -41,11 +41,12 @@ struct RecoveryLoadResult {
     std::vector<QString> warnings;        // human-readable, for the log / UI
 };
 
-// Migration hook for files with schema below kLayoutSchemaVersion. parseLayout (T03) refuses to
-// expose old-schema bodies, so the hook receives the raw bytes and must produce the snapshot itself.
-// Returns true when `out` is filled. No real migrations exist yet (T04 scope); with no hook
-// registered, a SchemaTooOld file is quarantined like any other invalid file.
-using MigrationFn = std::function<bool(const QByteArray& raw, LayoutSnapshot& out)>;
+// Migration hook for databases with schema below kLayoutSchemaVersion. loadLayoutFile refuses to
+// expose old-schema rows, so the hook receives the path of the verified pre-migration copy
+// (backups/pre-migrate-vN.db) and must produce the snapshot itself. Returns true when `out` is
+// filled. No real migrations exist yet; with no hook registered, a SchemaTooOld file is
+// quarantined like any other invalid file.
+using MigrationFn = std::function<bool(const QString& copyPath, LayoutSnapshot& out)>;
 
 class WorkspaceRecoveryManager {
 public:
@@ -77,8 +78,9 @@ private:
     // Returns Ok and fills `out` when the file is usable (after migration if needed).
     bool tryLoad(const QString& path, LayoutSnapshot& out, RecoveryLoadResult& result);
     bool quarantine(const QString& path, RecoveryLoadResult& result);
-    // Writes backups/pre-migrate-v<fileSchema>.json (section 7) before a migration hook runs.
-    bool writePreMigrationBackup(int fileSchema, const QByteArray& raw, RecoveryLoadResult& result);
+    // Writes and reads back backups/pre-migrate-v<fileSchema>.db (section 7) before a migration hook runs.
+    bool writePreMigrationBackup(int fileSchema, const QByteArray& raw, QString& copyPath,
+                                 RecoveryLoadResult& result);
     void rotateBackups();
     std::vector<QString> listBackupsNewestFirst() const;
     bool promoteLastKnownGood(const QString& fromPath);

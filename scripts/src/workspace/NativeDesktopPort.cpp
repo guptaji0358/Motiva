@@ -42,11 +42,11 @@ ShellCallResult notReady()
     return r;
 }
 
-// Returns the full path of a shell item, or empty if it has none (virtual items).
-QString fullPathOf(IShellItem* item)
+// A shell item's name in the given form, or empty. SIGDN_FILESYSPATH is empty for virtual items.
+QString nameOf(IShellItem* item, SIGDN form)
 {
     LPWSTR psz = nullptr;
-    if (FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &psz)) || !psz) {
+    if (FAILED(item->GetDisplayName(form, &psz)) || !psz) {
         return QString();
     }
     QString path = QString::fromWCharArray(psz);
@@ -68,7 +68,10 @@ ItemType typeOf(IShellItem* item, const QString& path)
 
 } // namespace
 
-NativeDesktopPort::NativeDesktopPort() = default;
+NativeDesktopPort::NativeDesktopPort(bool includeVirtualItems)
+    : m_includeVirtual(includeVirtualItems)
+{
+}
 
 NativeDesktopPort::~NativeDesktopPort()
 {
@@ -162,11 +165,18 @@ ShellCallResult NativeDesktopPort::rebuildCache()
 
     DWORD count = 0;
     items->GetCount(&count);
+    m_skipped = 0;
     for (DWORD i = 0; i < count; ++i) {
         IShellItem* item = nullptr;
-        if (FAILED(items->GetItemAt(i, &item)) || !item) continue;
+        if (FAILED(items->GetItemAt(i, &item)) || !item) {
+            ++m_skipped;
+            continue;
+        }
 
-        const QString path = fullPathOf(item);
+        const QString fsPath = nameOf(item, SIGDN_FILESYSPATH);
+        const QString path = identityNameFor(
+            fsPath, fsPath.isEmpty() ? nameOf(item, SIGDN_DESKTOPABSOLUTEPARSING) : QString(), m_includeVirtual);
+        const std::size_t before = m_items.size();
         PIDLIST_ABSOLUTE full = nullptr;
         if (!path.isEmpty() && SUCCEEDED(SHGetIDListFromObject(item, &full)) && full) {
             PITEMID_CHILD child = ILCloneChild(ILFindLastID(full));
@@ -179,6 +189,7 @@ ShellCallResult NativeDesktopPort::rebuildCache()
                 m_items.push_back(c);
             }
         }
+        if (m_items.size() == before) ++m_skipped;
         item->Release();
     }
     items->Release();
@@ -240,6 +251,14 @@ const NativeDesktopPort::CachedItem* NativeDesktopPort::findCached(const std::st
         if (c.key == key) return &c;
     }
     return nullptr;
+}
+
+bool NativeDesktopPort::itemSpacing(ShellPoint& out)
+{
+    POINT pt{};
+    if (!ensureView() || FAILED(m_view->GetSpacing(&pt)) || pt.x <= 0 || pt.y <= 0) return false;
+    out = ShellPoint{static_cast<int>(pt.x), static_cast<int>(pt.y)};
+    return true;
 }
 
 bool NativeDesktopPort::autoArrangeEnabled()

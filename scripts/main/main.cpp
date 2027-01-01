@@ -24,10 +24,33 @@
 #endif
 #ifdef MOTIVA_ENABLE_WORKSPACE
 #include "workspace/ShellWorker.h"
+#include <QAbstractNativeEventFilter>
 #include <memory>
 #endif
 
 namespace {
+
+#ifdef MOTIVA_ENABLE_WORKSPACE
+// Tells the shell worker that Explorer restarted. The broadcast reaches every top-level
+// window, so repeats within one restart are expected and harmless.
+class ExplorerRestartFilter final : public QAbstractNativeEventFilter {
+public:
+    explicit ExplorerRestartFilter(motiva::workspace::ShellWorker& worker)
+        : m_worker(worker), m_taskbarCreated(RegisterWindowMessageW(L"TaskbarCreated")) {}
+
+    bool nativeEventFilter(const QByteArray& eventType, void* message, qintptr*) override {
+        if (eventType == "windows_generic_MSG" && m_taskbarCreated != 0
+            && static_cast<MSG*>(message)->message == m_taskbarCreated) {
+            m_worker.notifyExplorerRestarted();
+        }
+        return false;  // WallpaperManager handles the same message
+    }
+
+private:
+    motiva::workspace::ShellWorker& m_worker;
+    const UINT m_taskbarCreated;
+};
+#endif
 
 void fileLogHandler(QtMsgType type, const QMessageLogContext&, const QString& msg) {
     static QFile logFile([] {
@@ -229,16 +252,21 @@ int main(int argc, char* argv[]) {
 
 #ifdef MOTIVA_ENABLE_WORKSPACE
     // Living Workspace (M02) shell worker: created only when the user has opted in
-    // via "workspace/enabled" (default off). Read-only: it is started and stopped
-    // here, and no shell call is made from this file. Position writes are not wired (D-018).
+    // via "workspace/enabled" (default off). It puts back positions written through it
+    // after an Explorer restart (TASK-032); nothing writes any yet.
     std::unique_ptr<motiva::workspace::ShellWorker> shellWorker;
+    std::unique_ptr<ExplorerRestartFilter> restartFilter;
     {
         SettingsManager workspaceSettings;
         if (workspaceSettings.workspaceEnabled()) {
-            auto worker = std::make_unique<motiva::workspace::ShellWorker>();
+            auto worker = std::make_unique<motiva::workspace::ShellWorker>(
+                QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+                + QStringLiteral("/workspace/written-positions"));
             if (worker->startAndWait()) {
-                qInfo() << "[Workspace] ShellWorker started (read-only)";
+                qInfo() << "[Workspace] ShellWorker started";
                 shellWorker = std::move(worker);
+                restartFilter = std::make_unique<ExplorerRestartFilter>(*shellWorker);
+                app.installNativeEventFilter(restartFilter.get());
             } else {
                 qWarning() << "[Workspace] ShellWorker could not initialise COM; workspace disabled for this run";
             }
@@ -265,6 +293,7 @@ int main(int argc, char* argv[]) {
 #ifdef MOTIVA_ENABLE_WORKSPACE
     // Stop and join the STA thread after the event loop has ended.
     if (shellWorker) {
+        app.removeNativeEventFilter(restartFilter.get());
         shellWorker->stopAndJoin();
         shellWorker.reset();
     }

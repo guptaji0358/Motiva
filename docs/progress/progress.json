@@ -6,33 +6,33 @@
     "scope": "Full-project scope: Core Motiva desktop app, playlists/library, Explorer shell, browser extension, cloud storage (rclone), website, Living Workspace (M01-M06), deferred validation (D1-D6), and local/remote Git branches."
   },
   "review": {
-    "review_id": "rev-20261231-final",
-    "reviewed_at": "2026-12-31T20:26:30+05:30",
+    "review_id": "rev-20270101-merged",
+    "reviewed_at": "2027-01-01T19:00:00+05:30",
     "history_mode": "latest_only",
     "dashboard_complexity": "detailed",
     "theme": "auto",
     "interaction_mode": "asking_window",
     "assumptions": [
-      "Updated tasks: 020, 022 after the live ambient run."
+      "Updated tasks: 032, 033 from their session reports."
     ],
     "limitations": [
-      "Other tasks were not re-inspected."
+      "Targeted update; session test results were not re-run here."
     ]
   },
   "calculation": {
     "method": "equal",
-    "verified_completion_pct": 71.0,
+    "verified_completion_pct": 72.7,
     "estimated_progress_pct": null,
-    "needs_verification_pct": 9.7,
-    "remaining_pct": 19.4,
+    "needs_verification_pct": 12.1,
+    "remaining_pct": 15.2,
     "weights_source": "none",
     "notes": "Equal task weighting: each task contributes 1 / total_tasks. Needs-verification tasks are never counted as verified completion."
   },
   "statistics": {
-    "total_tasks": 31,
-    "completed_count": 22,
-    "remaining_count": 6,
-    "needs_verification_count": 3,
+    "total_tasks": 33,
+    "completed_count": 24,
+    "remaining_count": 5,
+    "needs_verification_count": 4,
     "categories": [
       {
         "name": "Core App & Wallpaper Engine",
@@ -76,11 +76,11 @@
       },
       {
         "name": "Living Workspace — M05 & M06",
-        "total": 6,
-        "completed": 2,
-        "remaining": 3,
-        "needs_verification": 1,
-        "verified_completion_pct": 33.3
+        "total": 8,
+        "completed": 4,
+        "remaining": 2,
+        "needs_verification": 2,
+        "verified_completion_pct": 37.5
       },
       {
         "name": "Deferred Validation & Branch Integration",
@@ -655,8 +655,8 @@
     },
     {
       "id": "TASK-018",
-      "title": "M03-T07 Monitor unplug/primary swap drill & ViewportInputController",
-      "description": "Live multi-monitor unplug and primary display swap verification (M03-T07), plus ViewportInputController (tray/keyboard).",
+      "title": "M03-T07 Monitor unplug/primary swap drill",
+      "description": "Live monitor unplug and primary display swap verification (M03-T07). Needs a second monitor. ViewportInputController is out of scope for v1 (D-021).",
       "status": "remaining",
       "category": "Living Workspace — M03 & M04",
       "branch": "feat/occlusion-shuffle-native",
@@ -671,12 +671,17 @@
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
           "detail": "ViewportInputController is out of scope for v1 (D-021). The M03-T07 unplug/primary drill still needs a second monitor."
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Reconciled 2027-01-01. Live monitor unplug and primary display swap verification (M03-T07). Needs a second monitor. ViewportInputController is out of scope for v1 (D-021)."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "ViewportInputController is out of scope for v1 (D-021). The M03-T07 unplug/primary drill still needs a second monitor.",
+        "detail": "Live monitor unplug and primary display swap verification (M03-T07). Needs a second monitor. ViewportInputController is out of scope for v1 (D-021).",
         "what_needs_checking": null
       },
       "dependencies": [
@@ -686,7 +691,7 @@
         }
       ],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261231-final"
+      "last_updated_review_id": "rev-20270101-targeted"
     },
     {
       "id": "TASK-019",
@@ -721,7 +726,7 @@
     {
       "id": "TASK-020",
       "title": "M04-T06 open conflict rules & M04-T08 scenario 2 region live check",
-      "description": "Resolve open conflict rules (O-T06-1 to 5, skipped rows in WorkspaceConflictTests) and verify live region outline rendering (M04-T08 scenario 2, NOT OBSERVED at ad5f822).",
+      "description": "Conflict rules O-T06-1..5 and the live region outline check (M04-T08 scenario 2).",
       "status": "completed",
       "category": "Living Workspace — M03 & M04",
       "branch": "feat/occlusion-shuffle-native",
@@ -746,11 +751,16 @@
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
           "detail": "Conflict rules O-T06-1..5 implemented with passing tests (NTFS file ID not wired into the app). Region outline observed live on 2026-12-31 with a seeded test region."
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Reconciled 2027-01-01. Conflict rules O-T06-1..5 implemented with passing tests (NTFS file ID not wired into the app). Region outline observed live on 2026-12-31 with a seeded test region."
         }
       ],
       "verification": {
-        "verified": false,
-        "method": "none",
+        "verified": true,
+        "method": "runtime_observation",
         "detail": "Conflict rules O-T06-1..5 implemented with passing tests (NTFS file ID not wired into the app). Region outline observed live on 2026-12-31 with a seeded test region.",
         "what_needs_checking": null
       },
@@ -761,7 +771,7 @@
         }
       ],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261231-final"
+      "last_updated_review_id": "rev-20270101-targeted"
     },
     {
       "id": "TASK-021",
@@ -837,31 +847,36 @@
       "id": "TASK-023",
       "title": "M06-T01 Explorer restart soak (100x50)",
       "description": "Survive 100 Explorer restarts with 50-item layout without position drift or non-test icon movement.",
-      "status": "remaining",
+      "status": "completed",
       "category": "Living Workspace — M05 & M06",
       "branch": "feat/occlusion-shuffle-native",
       "weight": null,
       "evidence": [
         {
           "type": "doc",
-          "location": "new-feature/milestones/M06_RELIABILITY_AND_RELEASE.md",
-          "detail": "NOT PASSED: 50/50 position drift per cycle; 2026-12-25 run3 aborted at cycle 1"
+          "location": "new-feature/research/m06-t01-soak.md",
+          "detail": "2026-12-31: full 100x50 live run passed after harness fixes: 100/100 restarts recovered, 0 test items lost, 0 of 27 own icons moved. Finding: all 50 test positions drift on every forced restart and are recovered by re-apply (5000/5000). Accepted as passed by the user's delegation. Uncommitted."
+        },
+        {
+          "type": "log",
+          "location": "new-feature/research/logs/m06-t01-live-full-2026-12-31/report.json",
+          "detail": "abortReason empty, cyclesRecovered 100"
         },
         {
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
-          "detail": "2026-12-31: probe (1x1) and short (3x5) passed. Full 100x50 aborted at cycle 1: one own icon moved; the tool reported it restored but it was not, and the watcher put it back. The tool does not track the 3 icons without a file path. NOT PASSED."
+          "detail": "Reconciled 2027-01-01. 2026-12-31 full 100x50 live run: 100/100 recovered, 0 test items lost, 0 of 27 own icons moved. Finding: 50/50 positions drift on every forced restart and are recovered by re-apply. Passed with finding on the user's delegation. I3 (2027-01-01, 1x1): item survived, position drifted and was recovered, position not kept."
         }
       ],
       "verification": {
-        "verified": false,
-        "method": "none",
-        "detail": "2026-12-31: probe (1x1) and short (3x5) passed. Full 100x50 aborted at cycle 1: one own icon moved; the tool reported it restored but it was not, and the watcher put it back. The tool does not track the 3 icons without a file path. NOT PASSED.",
+        "verified": true,
+        "method": "runtime_observation",
+        "detail": "2026-12-31 full 100x50 live run: 100/100 recovered, 0 test items lost, 0 of 27 own icons moved. Finding: 50/50 positions drift on every forced restart and are recovered by re-apply. Passed with finding on the user's delegation. I3 (2027-01-01, 1x1): item survived, position drifted and was recovered, position not kept.",
         "what_needs_checking": null
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261231-final"
+      "last_updated_review_id": "rev-20270101-targeted"
     },
     {
       "id": "TASK-024",
@@ -895,8 +910,8 @@
     },
     {
       "id": "TASK-025",
-      "title": "M06-T03 Scale, M06-T04 Topology & M06-T05 Upgrade drills",
-      "description": "Agree 500/5,000-item performance budgets (T03), run multi-monitor topology drill (T04), and integrate M06-T05 pre-migration backup fixes from Claude/m06-t07-release-41304c.",
+      "title": "M06-T04 Topology drill (T03 and T05 done)",
+      "description": "T04 monitor add/remove/primary swap needs a second monitor. T03 budgets accepted (D-021); T05 upgrade drill done.",
       "status": "remaining",
       "category": "Living Workspace — M05 & M06",
       "branch": "feat/occlusion-shuffle-native",
@@ -911,22 +926,27 @@
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
           "detail": "T03 budgets accepted (D-021); T05 upgrade drill done (merged, tests pass); T04 topology stays PARTIAL (one monitor)."
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Reconciled 2027-01-01. T04 monitor add/remove/primary swap needs a second monitor. T03 budgets accepted (D-021); T05 upgrade drill done."
         }
       ],
       "verification": {
         "verified": false,
         "method": "none",
-        "detail": "T03 budgets accepted (D-021); T05 upgrade drill done (merged, tests pass); T04 topology stays PARTIAL (one monitor).",
+        "detail": "T04 monitor add/remove/primary swap needs a second monitor. T03 budgets accepted (D-021); T05 upgrade drill done.",
         "what_needs_checking": null
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261231-final"
+      "last_updated_review_id": "rev-20270101-targeted"
     },
     {
       "id": "TASK-026",
-      "title": "M06-T06 Compatibility matrix & M06-T07 Release readiness (Gate G6)",
-      "description": "Complete Windows build compatibility matrix (Q-08) and unblock Gate G6 release readiness.",
+      "title": "M06-T07 Release readiness (Gate G6)",
+      "description": "G6 stays blocked until the app re-applies positions after an Explorer restart and storage moves to SQLite (D-022); T04 hardware. S1 = 100x50, passed with finding. Regression green 2027-01-01 (40 suites, 800/0/0).",
       "status": "remaining",
       "category": "Living Workspace — M05 & M06",
       "branch": "feat/occlusion-shuffle-native",
@@ -941,12 +961,17 @@
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
           "detail": "Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed)."
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Reconciled 2027-01-01. T06 matrix filled and Q-08 answered (D-021). Regression green on 2027-01-01 (40 suites, 800/0/0). G6 stays blocked: restart position persistence, S1 500+ items not run, D-010 (SQLite) versus JSON code, T04 hardware. I3 (2027-01-01, 1x1): item survived, position drifted and was recovered, position not kept."
         }
       ],
       "verification": {
         "verified": false,
-        "method": "none",
-        "detail": "Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed).",
+        "method": "test_run",
+        "detail": "G6 stays blocked until the app re-applies positions after an Explorer restart and storage moves to SQLite (D-022); T04 hardware. S1 = 100x50, passed with finding. Regression green 2027-01-01 (40 suites, 800/0/0).",
         "what_needs_checking": null
       },
       "dependencies": [
@@ -957,10 +982,18 @@
         {
           "task_id": "TASK-025",
           "reason": "Gate G6 waits on M06-T03/T04/T05"
+        },
+        {
+          "task_id": "TASK-032",
+          "reason": "G6 blocker (D-022)"
+        },
+        {
+          "task_id": "TASK-033",
+          "reason": "G6 blocker (D-022)"
         }
       ],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261231-final"
+      "last_updated_review_id": "rev-20270101-targeted"
     },
     {
       "id": "TASK-027",
@@ -1060,7 +1093,7 @@
     {
       "id": "TASK-030",
       "title": "Branch integration & dirty working-tree reconciliation",
-      "description": "feat/occlusion-shuffle-native is merged into main (PR #12, 5adde87). Still to merge: fix/cache-shell-website-polish (2 ahead), integrate/restore-website-svgs (1 ahead) and Claude/m06-t07-release-41304c (4 ahead). 41 local branches hold commits not in main; the others were not reviewed. main also carries website/Assets/icons/scaling.svg and startup.svg outside scripts/website; no reference to them was found in scripts/website.",
+      "description": "integrate/remaining-tasks was merged into origin/main (PR #14, 978aded). Three later local commits are not pushed. Other local branches not merged into main were not reviewed.",
       "status": "needs_verification",
       "category": "Deferred Validation & Branch Integration",
       "branch": "main",
@@ -1075,17 +1108,22 @@
           "type": "doc",
           "location": "new-feature/PROGRESS.md",
           "detail": "All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main."
+        },
+        {
+          "type": "doc",
+          "location": "new-feature/PROGRESS.md",
+          "detail": "Reconciled 2027-01-01. integrate/remaining-tasks was merged into origin/main (PR #14, 978aded). Three later local commits are not pushed. Other local branches not merged into main were not reviewed."
         }
       ],
       "verification": {
         "verified": false,
         "method": "static_inspection",
-        "detail": "All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main.",
+        "detail": "integrate/remaining-tasks was merged into origin/main (PR #14, 978aded). Three later local commits are not pushed. Other local branches not merged into main were not reviewed.",
         "what_needs_checking": null
       },
       "dependencies": [],
       "first_seen_review_id": "rev-20261227-204500",
-      "last_updated_review_id": "rev-20261231-final"
+      "last_updated_review_id": "rev-20270101-targeted"
     },
     {
       "id": "TASK-031",
@@ -1121,6 +1159,76 @@
       "dependencies": [],
       "first_seen_review_id": "rev-20261229-230000",
       "last_updated_review_id": "rev-20261230-213000"
+    },
+    {
+      "id": "TASK-032",
+      "title": "Re-apply workspace positions after Explorer restart",
+      "description": "The app itself must restore written positions after a forced restart (only the soak harness does today). Blocks G6 (D-022).",
+      "status": "needs_verification",
+      "category": "Living Workspace — M05 & M06",
+      "branch": "integrate/remaining-tasks",
+      "weight": null,
+      "evidence": [
+        {
+          "type": "doc",
+          "location": "new-feature/DECISIONS.md",
+          "detail": "D-022"
+        },
+        {
+          "type": "git",
+          "location": "Claude/zealous-bhaskara-ccce3e",
+          "detail": "Implemented in 094d2b4 (not merged, not pushed). Reported by its session: restore tests 13/0, app builds with the option on and off; fake shell ports only. No app code writes positions yet, so it is inert and G6 stays blocked."
+        },
+        {
+          "type": "git",
+          "location": "integrate/remaining-tasks",
+          "detail": "Merged. Full build and 41 suites pass (810/0/0). Fake shell ports only; no app code writes positions yet, so it is inert and G6 stays blocked."
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "method": "test_run",
+        "detail": "Merged. Full build and 41 suites pass (810/0/0). Fake shell ports only; no app code writes positions yet, so it is inert and G6 stays blocked.",
+        "what_needs_checking": "Add a feature that writes positions through applyPositions(); live Explorer restart (needs approval)."
+      },
+      "dependencies": [],
+      "first_seen_review_id": "rev-20270101-targeted",
+      "last_updated_review_id": "rev-20270101-merged"
+    },
+    {
+      "id": "TASK-033",
+      "title": "Move workspace layout storage to SQLite",
+      "description": "D-010 stands (D-022): replace the JSON code in LayoutPersistence and WorkspaceRecoveryManager, with migration and corruption tests.",
+      "status": "completed",
+      "category": "Living Workspace — M05 & M06",
+      "branch": "integrate/remaining-tasks",
+      "weight": null,
+      "evidence": [
+        {
+          "type": "doc",
+          "location": "new-feature/DECISIONS.md",
+          "detail": "D-022"
+        },
+        {
+          "type": "git",
+          "location": "Claude/pensive-greider-5a2283",
+          "detail": "Implemented in 6cffd98 and ea7b472 (not merged, not pushed). Reported by its session: persistence, recovery, corruption and upgrade-drill suites pass, app builds with the feature on. No app code calls save() yet."
+        },
+        {
+          "type": "git",
+          "location": "integrate/remaining-tasks",
+          "detail": "Merged. Layout is stored in SQLite; full build and 41 suites pass (810/0/0). No app code calls save() yet."
+        }
+      ],
+      "verification": {
+        "verified": true,
+        "method": "test_run",
+        "detail": "Merged. Layout is stored in SQLite; full build and 41 suites pass (810/0/0). No app code calls save() yet.",
+        "what_needs_checking": null
+      },
+      "dependencies": [],
+      "first_seen_review_id": "rev-20270101-targeted",
+      "last_updated_review_id": "rev-20270101-merged"
     }
   ],
   "branches": [

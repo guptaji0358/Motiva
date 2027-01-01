@@ -21,6 +21,16 @@ ShellItemIdentity idItem(const QString& path, const QString& fileId, ItemType ty
 class WorkspaceIdentityTests : public QObject {
     Q_OBJECT
 private slots:
+    void virtualItemNameIsOptIn()
+    {
+        const QString clsid = QStringLiteral("::{645FF040-5081-101B-9F08-00AA002F954E}");
+        QVERIFY(identityNameFor(QString(), clsid, false).isEmpty());
+        QCOMPARE(identityNameFor(QString(), clsid, true), clsid);
+        // A file path always wins, so existing keys do not change.
+        QCOMPARE(identityNameFor(QStringLiteral("C:/a.txt"), clsid, true), QStringLiteral("C:/a.txt"));
+        QCOMPARE(identityKey({clsid, QString(), ItemType::Folder}),
+                 identityKey({clsid.toLower(), QString(), ItemType::Folder}));
+    }
     // Normalization
     void normalizeLowercasesAndTrims();
     void normalizeUnicodeNfcAndCase();

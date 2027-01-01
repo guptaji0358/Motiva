@@ -108,7 +108,7 @@ int dryRun(const QStringList& a)
     std::printf("fake restarts=%d writes=%d deletes=%d leftoverTestItems=%d\n", d.restarts, d.writes, d.deletes,
                 static_cast<int>(std::count_if(d.items.begin(), d.items.end(),
                                                [](const auto& p) { return p.second.ownedByRun; })));
-    return r.abortReason.empty() && r.zeroDataLoss() ? 0 : 1;
+    return r.succeeded(cfg.restarts) ? 0 : 1;
 }
 
 bool liveGuard(const QStringList& a, QString& runDir)
@@ -133,7 +133,13 @@ int restoreOnly(const QStringList& a)
     if (!f.open(QIODevice::ReadOnly)) { std::fprintf(stderr, "no original-positions.json\n"); return 2; }
     const QJsonArray items = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("items")).toArray();
 
-    NativeDesktopPort port;
+    NativeDesktopPort port(true);
+    // Test files go first: removing them can move icons, so the restore comes after.
+    NativeSoakEnvironment env(port, runDir, QString());
+    std::vector<std::string> failures;
+    int removed = 0;
+    if (env.loadManifest(runDir + QStringLiteral("/test-items-manifest.json"))) removed = env.removeTestItems(failures);
+    Sleep(3000);
     std::vector<ShellItemSnapshot> now;
     if (port.snapshot(now).status != ShellStatus::Ok) { std::fprintf(stderr, "shell not ready\n"); return 2; }
     std::vector<ReconcileWrite> writes;
@@ -148,30 +154,60 @@ int restoreOnly(const QStringList& a)
     }
     ApplyOptions opt;
     opt.featureEnabled = true;
+    NativeIconPositionController(port).apply(writes, opt);
+    Sleep(10000);
+    // Count what a later read shows, not what the writes reported.
+    now.clear();
+    port.snapshot(now);
     int ok = 0;
-    for (const WriteResult& r : NativeIconPositionController(port).apply(writes, opt)) {
-        if (r.outcome == WriteOutcome::Ok || r.outcome == WriteOutcome::GridSnapped) ++ok;
+    for (const ReconcileWrite& w : writes) {
+        for (const ShellItemSnapshot& s : now) {
+            if (s.key == w.key && s.positionKnown && std::abs(s.position.x - w.target.x) <= opt.toleranceShellPx &&
+                std::abs(s.position.y - w.target.y) <= opt.toleranceShellPx) {
+                ++ok;
+                break;
+            }
+        }
     }
-    NativeSoakEnvironment env(port, runDir, QString());
-    std::vector<std::string> failures;
-    int removed = 0;
-    if (env.loadManifest(runDir + QStringLiteral("/test-items-manifest.json"))) removed = env.removeTestItems(failures);
     std::printf("{\"restored\":%d,\"writes\":%d,\"gone\":%d,\"testItemsRemoved\":%d,\"cleanupFailures\":%d}\n",
                 ok, static_cast<int>(writes.size()), gone, removed, static_cast<int>(failures.size()));
-    return ok == static_cast<int>(writes.size()) && failures.empty() ? 0 : 1;
+    return ok == static_cast<int>(writes.size()) && gone == 0 && failures.empty() ? 0 : 1;
 }
 
 int live(const QStringList& a)
 {
     QString runDir;
     if (!liveGuard(a, runDir)) return 2;
-    NativeDesktopPort port;
+    // A second launch in the same folder would overwrite the only copy of the original positions.
+    if (QFile::exists(runDir + QStringLiteral("/original-positions.json")) ||
+        QFile::exists(runDir + QStringLiteral("/test-items-manifest.json"))) {
+        std::fprintf(stderr, "refused: the run folder already holds an earlier run; use a new one\n");
+        return 2;
+    }
+    // Icon positions are relative to the desktop view; the bounds checks assume it starts at 0,0.
+    if (GetSystemMetrics(SM_XVIRTUALSCREEN) != 0 || GetSystemMetrics(SM_YVIRTUALSCREEN) != 0) {
+        std::fprintf(stderr, "refused: a monitor sits left of or above the primary one\n");
+        return 2;
+    }
+    NativeDesktopPort port(true);
 
     // original-positions.json first, so a crash mid-run can still be restored (--restore-only).
     std::vector<ShellItemSnapshot> baseline;
-    if (port.snapshot(baseline).status != ShellStatus::Ok ||
-        !writeFile(runDir + QStringLiteral("/original-positions.json"), snapshotJson(baseline, port.desktopMetrics()))) {
+    const ShellCallResult taken = port.snapshot(baseline);
+    if (taken.status != ShellStatus::Ok) {
+        std::fprintf(stderr, "refused: could not read the desktop (status %d, hr 0x%08x)\n",
+                     static_cast<int>(taken.status), static_cast<unsigned>(taken.hr));
+        return 2;
+    }
+    if (!writeFile(runDir + QStringLiteral("/original-positions.json"), snapshotJson(baseline, port.desktopMetrics()))) {
         std::fprintf(stderr, "refused: could not record original positions\n");
+        return 2;
+    }
+    // "No non-test icon moved" can only be checked if every icon is tracked.
+    const int unreadable = static_cast<int>(std::count_if(
+        baseline.begin(), baseline.end(), [](const ShellItemSnapshot& s) { return !s.positionKnown; }));
+    if (port.skippedItems() + unreadable > 0) {
+        std::fprintf(stderr, "refused: %d desktop items cannot be tracked\n", port.skippedItems() + unreadable);
         return 2;
     }
 
@@ -180,11 +216,15 @@ int live(const QStringList& a)
     SoakConfig cfg;
     cfg.restarts = arg(a, QStringLiteral("--restarts"), QStringLiteral("100")).toInt();
     cfg.testItems = arg(a, QStringLiteral("--items"), QStringLiteral("50")).toInt();
+    if (!port.itemSpacing(cfg.gridStep)) {
+        std::fprintf(stderr, "refused: could not read the desktop icon spacing\n");
+        return 2;
+    }
     const SoakReport r = ExplorerRestartSoak(port, env, cfg).run();
     const QByteArray json = QByteArray::fromStdString(r.toJson());
     writeFile(runDir + QStringLiteral("/report.json"), json);
     std::printf("%s\n", json.constData());
-    return r.abortReason.empty() && r.zeroDataLoss() ? 0 : 1;
+    return r.succeeded(cfg.restarts) ? 0 : 1;
 }
 
 } // namespace
@@ -195,6 +235,8 @@ int main(int argc, char** argv)
     const QStringList a = app.arguments();
     if (a.contains(QStringLiteral("--live")) || a.contains(QStringLiteral("--restore-only"))) {
         if (a.contains(QStringLiteral("--dry-run"))) { std::fprintf(stderr, "refused: --dry-run with a live mode\n"); return 2; }
+        // Explorer's icon positions are physical px; without this the screen size is scaled.
+        SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 2;  // NativeDesktopPort needs an STA
         const int rc = a.contains(QStringLiteral("--live")) ? live(a) : restoreOnly(a);
         CoUninitialize();

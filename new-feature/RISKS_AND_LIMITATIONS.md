@@ -44,7 +44,7 @@ Severity: H / M / L. Likelihood: H / M / L. Status: open / mitigated-by-design /
 | Q-05 | Is the bounded workspace acceptable as v1 if Q-01 fails? | **Answered (D-011, 2026-12-12).** | User |
 | Q-06 | Should Motiva ever change Auto arrange / Align to grid on the user's behalf? | **Answered: never without explicit consent (2026-12-23).** | User |
 | Q-07 | Is per-group membership limited to one group in v1? | **Answered: yes (D-015 accepted 2026-12-23).** | User |
-| Q-08 | Which Windows builds are in the support matrix? | **OPEN. Not answered.** | User |
+| Q-08 | Which Windows builds are in the support matrix? | **Answered (D-021, 2026-12-31): only Windows 11 builds actually tested.** | User |
 
 ## G6 blockers (release gate, decided 2026-12-23: BLOCKED)
 
@@ -53,20 +53,20 @@ below is from recorded evidence only. "Owner" is listed only where the source na
 
 | # | Blocker | Current status (evidence) | Owner |
 |---|---|---|---|
-| G6-1 | I3 Explorer restart test not passed | No recorded pass found in new-feature/ (I3 defined in TEST_STRATEGY). Not run. | None recorded |
-| G6-2 | S1 soak not passed | Not recorded as run. The 2026-12-16 M06-T01 run (100 restarts, 50 items) recorded zero data loss but 50/50 position drift every cycle, so it does not pass. research/m06-t01-soak.md | None recorded |
-| G6-3 | Written positions do not survive Explorer restart | Observed in research/m06-t01-soak.md (2026-12-16). Links to R-02 and R-11, both open. | None recorded |
-| G6-4 | Regression suite not green | 2026-12-23 scratch run: 37 suites, 650 passed, 1 failed, 5 skipped. The failing suite PerfIntelligenceTests cannot start: `scripts/tools/mock-perf/dev_private_key.pem` (gitignored) is absent in this worktree. Environment cause; still not green. | None recorded |
-| G6-5 | Docs complete not confirmed | Stale status fixed in README, PROGRESS and M06 milestone on 2026-12-23. Other new-feature/*.md not fully audited. Superseded JSON layout text in DATA_MODEL and PERSISTENCE_AND_RECOVERY still to rewrite (D-010). | None recorded |
-| G6-6 | M06 hardware and soak runs approved but not executed | M06-T01, T03, T04 approved under D-018 on 2026-12-23. None executed. | User (approver) |
-| G6-7 | Windows build support matrix open | Q-08 open; COMPATIBILITY_MATRIX has one row (10.0.26300). | User |
+| G6-1 | I3 Explorer restart: run, position not kept | I3 run 2027-01-01 (1 restart, 1 item): item survived, position drifted and was recovered by the harness. Not a pass until the app re-applies positions in a live restart (D-022). Log: research/logs/i3-explorer-restart-2027-01-01/ | Code task |
+| G6-2 | S1 soak: closed | S1 redefined as 100 restarts x 50 items (D-022); passed with finding 2026-12-31. research/m06-t01-soak.md | None |
+| G6-3 | Written positions do not survive Explorer restart | Observed in research/m06-t01-soak.md (2026-12-16). Links to R-02 and R-11, both open. The restore code is merged (TASK-032) but nothing writes positions yet and no live restart has tested it; G6 stays blocked (D-022). | Code task |
+| G6-4 | Regression suite: green | 2027-01-01, after the TASK-032/033 merge, Qt 6.12.1 msvc2022_64: 41 QTest suites, 810 passed, 0 failed, 0 skipped. Closed. | None |
+| G6-5 | Docs complete not confirmed | Status, blockers and Q-08 reconciled 2027-01-01; layout text rewritten for SQLite (TASK-033). Other new-feature/*.md not fully audited. | None recorded |
+| G6-6 | M06 hardware runs incomplete | T01 run (2026-12-16, 2026-12-31); T03 run, budgets accepted (D-021); T04 partial: one monitor, add/remove/primary swap not run. | User (second monitor) |
+| G6-7 | Windows build support matrix: closed | Q-08 answered (D-021). Observed builds: 10.0.26300, 10.0.26100.10248. | None |
 
 ## Unresolved items that are not decisions (keep open)
 
 - O-ID-1: stability of `IShellItem::GetDisplayName(SIGDN_FILESYSPATH)` across items (WINDOWS_SHELL_INTEGRATION). Open; implementation evidence needed.
 - O-ID-2: whether to add the NTFS file ID as a second identity signal (DATA_MODEL). Open; decide after M01 evidence.
 - D-019 limitation: the ambient overlay is not drawn under video frames. Open decision for T04/T05 (M05).
-- Layout store schema and location under D-010 (SQLite): not designed.
+- Layout store (D-010, SQLite): implemented and tested in temp folders; no application code saves a layout yet.
 
 ## Non-blocking unknowns
 

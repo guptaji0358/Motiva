@@ -63,6 +63,11 @@ private slots:
     void layoutAvoidsUserItemsAndStaysVisible();
     void neverWritesUnknownKeys();
     void reportJsonHasCounts();
+    void restoreLandingElsewhereIsReportedFailed();
+    void moveOnCleanupIsRestored();
+    void revertedRestoreIsRewritten();
+    void setupDisplacementAbortsBeforeRestart();
+    void layoutRespectsIconPitch();
 };
 
 void WorkspaceSoakTests::cleanRun100x50()
@@ -281,14 +286,14 @@ void WorkspaceSoakTests::layoutAvoidsUserItemsAndStaysVisible()
 {
     const DesktopMetrics m{{-1920, 0}, 3840, 1080};
     std::vector<ShellItemSnapshot> occ{{"u", ShellPoint{1740, 40}, true}};
-    const auto cells = ExplorerRestartSoak::planLayout(50, m, occ, 100, 40);
+    const auto cells = ExplorerRestartSoak::planLayout(50, m, occ, {100, 100}, 40);
     QCOMPARE(cells.size(), std::size_t(50));
     for (const ShellPoint& p : cells) {
         QVERIFY(p.x >= m.origin.x && p.x < m.origin.x + m.width);
         QVERIFY(p.y >= m.origin.y && p.y < m.origin.y + m.height);
         QVERIFY(!(std::abs(p.x - 1740) <= 50 && std::abs(p.y - 40) <= 50));
     }
-    QCOMPARE(ExplorerRestartSoak::planLayout(50, m, occ, 100, 40)[0].x, cells[0].x);  // deterministic
+    QCOMPARE(ExplorerRestartSoak::planLayout(50, m, occ, {100, 100}, 40)[0].x, cells[0].x);  // deterministic
 }
 
 void WorkspaceSoakTests::neverWritesUnknownKeys()
@@ -311,6 +316,62 @@ void WorkspaceSoakTests::reportJsonHasCounts()
     QVERIFY(j.find("\"cyclesRun\":2") != std::string::npos);
     QVERIFY(j.find("\"zeroDataLoss\":true") != std::string::npos);
     QVERIFY(j.find("\"testItemsRemoved\":50") != std::string::npos);
+}
+
+void WorkspaceSoakTests::restoreLandingElsewhereIsReportedFailed()
+{
+    Rig r;
+    r.d.alignToGrid = true;              // a miss reads as GridSnapped; restore must not accept it
+    r.d.moveForeignOn = {1};
+    r.d.writeRedirected = {"user-0"};
+    const SoakReport rep = r.run();
+    QCOMPARE(rep.restore.restored, 0);
+    QCOMPARE(rep.restore.failed, 1);
+    QVERIFY(!rep.zeroDataLoss());
+}
+
+void WorkspaceSoakTests::moveOnCleanupIsRestored()
+{
+    Rig r;
+    r.cfg.restarts = 2;
+    r.d.moveForeignOnRemove = true;
+    const SoakReport rep = r.run();
+    QCOMPARE(rep.restore.restored, 1);
+    QCOMPARE(rep.restore.failed, 0);
+    QVERIFY(r.usersUnchanged());
+}
+
+void WorkspaceSoakTests::revertedRestoreIsRewritten()
+{
+    Rig r;
+    r.d.moveForeignOn = {1};
+    r.d.revertOnce = {"user-0"};
+    const SoakReport rep = r.run();
+    QCOMPARE(rep.restore.restored, 1);
+    QCOMPARE(rep.restore.failed, 0);
+    QVERIFY(r.usersUnchanged());
+}
+
+void WorkspaceSoakTests::setupDisplacementAbortsBeforeRestart()
+{
+    Rig r;
+    r.d.moveForeignOnCreate = true;
+    const SoakReport rep = r.run();
+    QVERIFY(rep.abortReason.find("setup: non-test items moved after creating test items: 1") != std::string::npos);
+    QCOMPARE(r.d.restarts, 0);
+    QVERIFY(r.usersUnchanged());
+    QCOMPARE(r.leftoverTestItems(), 0);
+}
+
+void WorkspaceSoakTests::layoutRespectsIconPitch()
+{
+    const DesktopMetrics m{{0, 0}, 1920, 1080};
+    const std::vector<ShellItemSnapshot> occ{{"u", ShellPoint{1800, 100}, true}};
+    const auto cells = ExplorerRestartSoak::planLayout(50, m, occ, {95, 122}, 40);
+    QCOMPARE(cells.size(), std::size_t(50));
+    for (const ShellPoint& p : cells) {
+        QVERIFY(!(std::abs(p.x - 1800) < 95 && std::abs(p.y - 100) < 122));
+    }
 }
 
 QTEST_GUILESS_MAIN(WorkspaceSoakTests)

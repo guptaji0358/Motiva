@@ -57,7 +57,7 @@ ReconcilePlan reconcile(const WorkspaceModel& desired,
 | Method | Contract |
 |---|---|
 | `load()` → `Result<WorkspaceModel, LoadError>` | Validates schema version and checksum; reports corruption. |
-| `save(model)` → `Result` | Atomic temp-file + replace; keeps N backups (see PERSISTENCE §2). |
+| `save(model)` → `Result` | New database built beside the target, read back, then swapped in; keeps N backups (see PERSISTENCE §2). |
 | `exportSnapshot()` / `importSnapshot()` | Optional diagnostics (M06). |
 
 ## WorkspaceRecoveryManager

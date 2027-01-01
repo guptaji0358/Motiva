@@ -61,4 +61,4 @@ they record; the topic files above are authoritative. Archive map:
 - Update the affected file in the same task as any behaviour, structure or dependency change.
 - Mark verified vs. unverified; never describe planned work as implemented.
 - Add a new file only when a topic has no home; update this index when files change.
-- [Workspace M05 ambient state](workspace-m05-ambient.md) — M05 on origin/main, verified unit tests, live T05 partial, T06 NOT RUN, G3/G4 closed
+- [Workspace M05 ambient state](workspace-m05-ambient.md) — M05 on origin/main, verified unit tests, overlay seen live 2026-12-31, T05/T06 partial, G3/G4 closed

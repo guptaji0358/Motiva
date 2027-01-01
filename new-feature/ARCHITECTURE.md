@@ -41,7 +41,7 @@ Names follow the brief; changes are noted. Each has a contract in COMPONENT_CONT
   only. Emits change notifications.
 - **WorkspaceCoordinateEngine** — pure: workspace ↔ shell client ↔ monitor coordinates, DPI scaling.
   No threads, no Qt widgets. Testable.
-- **LayoutPersistence** — layout stored in SQLite (D-010, accepted 2026-12-23); versioned. Schema and file location not yet designed (see DATA_MODEL, superseded JSON text).
+- **LayoutPersistence** — layout stored in its own SQLite file (D-010), versioned and checksummed; see DATA_MODEL.
 - **WorkspaceRecoveryManager** — backups, rollback, migration, corruption handling
   (PERSISTENCE_AND_RECOVERY).
 

@@ -1,3 +1,4 @@
+#include "LayoutDbFixtures.h"
 #include "workspace/LayoutPersistence.h"
 #include "workspace/WorkspaceRecoveryManager.h"
 
@@ -18,20 +19,12 @@ LayoutSnapshot snapshotWith(const std::string& key, int x)
     return s;
 }
 
-QByteArray readAll(const QString& path)
-{
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly)) {
-        return QByteArray();
-    }
-    return f.readAll();
-}
+using layoutfx::atSchema;
+using layoutfx::readFile;
 
 void writeAll(const QString& path, const QByteArray& bytes)
 {
-    QFile f(path);
-    QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    QCOMPARE(f.write(bytes), bytes.size());
+    QVERIFY(layoutfx::writeFile(path, bytes));
 }
 
 int countFiles(const QString& dir, const QString& nameFilter)
@@ -65,7 +58,7 @@ void WorkspaceRecoveryTests::corruptCurrentIsQuarantinedAndLastKnownGoodUsed()
     QCOMPARE(mgr.save(snapshotWith("a", 1)), SaveStatus::Ok);
     QCOMPARE(mgr.save(snapshotWith("b", 2)), SaveStatus::Ok); // LKG is now "b"
 
-    const QByteArray garbage = QByteArrayLiteral("{\"body\": truncated");
+    const QByteArray garbage = QByteArrayLiteral("SQLite format 3 truncated");
     writeAll(mgr.currentPath(), garbage);
 
     const RecoveryLoadResult r = mgr.load();
@@ -73,7 +66,7 @@ void WorkspaceRecoveryTests::corruptCurrentIsQuarantinedAndLastKnownGoodUsed()
     QCOMPARE(r.snapshot.items.size(), std::size_t(1));
     QCOMPARE(r.snapshot.items[0].key, std::string("b"));
     QCOMPARE(r.quarantined.size(), std::size_t(1));
-    QCOMPARE(readAll(r.quarantined[0]), garbage);
+    QCOMPARE(readFile(r.quarantined[0]), garbage);
 }
 
 void WorkspaceRecoveryTests::rotationKeepsExactlyTen()
@@ -85,7 +78,7 @@ void WorkspaceRecoveryTests::rotationKeepsExactlyTen()
     for (int i = 0; i < 13; ++i) {
         QCOMPARE(mgr.save(snapshotWith("k", i)), SaveStatus::Ok);
     }
-    QCOMPARE(countFiles(mgr.backupDir(), QStringLiteral("layout-*.json")), kKeepBackups);
+    QCOMPARE(countFiles(mgr.backupDir(), QStringLiteral("layout-*.db")), kKeepBackups);
     QCOMPARE(kKeepBackups, 10);
 }
 
@@ -96,15 +89,15 @@ void WorkspaceRecoveryTests::lastKnownGoodNotUpdatedOnFailedSave()
     WorkspaceRecoveryManager mgr(dir.path());
 
     QCOMPARE(mgr.save(snapshotWith("good", 1)), SaveStatus::Ok);
-    const QByteArray lkgBefore = readAll(mgr.lastKnownGoodPath());
+    const QByteArray lkgBefore = readFile(mgr.lastKnownGoodPath());
     QVERIFY(!lkgBefore.isEmpty());
-    const int backupsBefore = countFiles(mgr.backupDir(), QStringLiteral("layout-*.json"));
+    const int backupsBefore = countFiles(mgr.backupDir(), QStringLiteral("layout-*.db"));
 
     QCOMPARE(mgr.save(snapshotWith("bad", 2), SaveFault::AfterTempWrite), SaveStatus::InjectedFault);
     QCOMPARE(mgr.save(snapshotWith("bad", 2), SaveFault::DuringSwap), SaveStatus::InjectedFault);
 
-    QCOMPARE(readAll(mgr.lastKnownGoodPath()), lkgBefore);
-    QCOMPARE(countFiles(mgr.backupDir(), QStringLiteral("layout-*.json")), backupsBefore);
+    QCOMPARE(readFile(mgr.lastKnownGoodPath()), lkgBefore);
+    QCOMPARE(countFiles(mgr.backupDir(), QStringLiteral("layout-*.db")), backupsBefore);
 
     LayoutSnapshot cur;
     QCOMPARE(loadLayoutFile(mgr.currentPath(), cur), LoadStatus::Ok);
@@ -125,12 +118,12 @@ void WorkspaceRecoveryTests::quarantineCopyExistsBeforeBadFileReplaced()
     QCOMPARE(r.source, LoadSource::Empty);
     QCOMPARE(r.quarantined.size(), std::size_t(1));
     QVERIFY(QFile::exists(r.quarantined[0]));
-    QCOMPARE(readAll(r.quarantined[0]), corrupt);
+    QCOMPARE(readFile(r.quarantined[0]), corrupt);
 
     // Now the bad file is replaced by a save. The quarantine copy must still hold the original bytes.
     QCOMPARE(mgr.save(snapshotWith("fresh", 3)), SaveStatus::Ok);
-    QCOMPARE(readAll(r.quarantined[0]), corrupt);
-    QVERIFY(readAll(mgr.currentPath()) != corrupt);
+    QCOMPARE(readFile(r.quarantined[0]), corrupt);
+    QVERIFY(readFile(mgr.currentPath()) != corrupt);
 }
 
 void WorkspaceRecoveryTests::fallsBackToNewestValidBackup()
@@ -183,16 +176,13 @@ void WorkspaceRecoveryTests::migrationHookRescuesOldSchema()
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
 
-    // Write a valid-checksum file at schema 0 (below kLayoutSchemaVersion) by hand.
-    LayoutSnapshot old = snapshotWith("old", 4);
-    old.schemaVersion = 0;
-    QVERIFY(!serializeLayout(old).isEmpty());
-    writeAll(mgr.currentPath(), serializeLayout(old));
+    // A valid-checksum database at schema 0 (below kLayoutSchemaVersion).
+    writeAll(mgr.currentPath(), atSchema(snapshotWith("old", 4), 0));
 
     bool called = false;
-    mgr.setMigration(0, [&called](const QByteArray& raw, LayoutSnapshot& s) {
-        called = !raw.isEmpty();
-        s = snapshotWith("old", 4); // a real hook would translate `raw` here
+    mgr.setMigration(0, [&called](const QString& copy, LayoutSnapshot& s) {
+        called = !readFile(copy).isEmpty();
+        s = snapshotWith("old", 4); // a real hook would translate `copy` here
         s.schemaVersion = kLayoutSchemaVersion;
         return true;
     });
@@ -210,9 +200,7 @@ void WorkspaceRecoveryTests::oldSchemaWithoutMigrationIsQuarantined()
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
 
-    LayoutSnapshot old = snapshotWith("old", 4);
-    old.schemaVersion = 0;
-    writeAll(mgr.currentPath(), serializeLayout(old));
+    writeAll(mgr.currentPath(), atSchema(snapshotWith("old", 4), 0));
 
     const RecoveryLoadResult r = mgr.load();
     QCOMPARE(r.source, LoadSource::Empty);
@@ -232,8 +220,8 @@ void WorkspaceRecoveryTests::quarantineIsNeverDeletedAutomatically()
         QCOMPARE(mgr.save(snapshotWith("a", i)), SaveStatus::Ok);
     }
     QCOMPARE(countFiles(mgr.quarantineDir(), QStringLiteral("layout-*.corrupt")), 12);
-    QCOMPARE(countFiles(mgr.backupDir(), QStringLiteral("layout-*.json")), kKeepBackups);
+    QCOMPARE(countFiles(mgr.backupDir(), QStringLiteral("layout-*.db")), kKeepBackups);
 }
 
-QTEST_APPLESS_MAIN(WorkspaceRecoveryTests)
+QTEST_GUILESS_MAIN(WorkspaceRecoveryTests)
 #include "WorkspaceRecoveryTests.moc"
