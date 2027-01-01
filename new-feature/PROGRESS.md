@@ -1,5 +1,12 @@
 # Progress
 
+## Verification of 2027-01-01
+
+- Regression: 2027-01-01, `integrate/remaining-tasks` `245a05b`, Qt 6.12.1 msvc2022_64: 40 QTest suites, 800 passed, 0 failed, 0 skipped; NativeAbiCheck passed, cargo test 3/0. Scratch build, app built with the workspace option OFF and ON.
+- I3 run 2027-01-01 (1 restart, 1 item, user approved): item survived, its position drifted and was recovered by re-apply, 0 of 27 own icons moved. Log: research/logs/i3-explorer-restart-2027-01-01/.
+- Decisions (D-022): G6 stays blocked until the app re-applies positions; S1 = 100x50; storage moves to SQLite.
+- Not run: second monitor drills, second PC, installer, deploy.
+
 ## Live run of 2026-12-31 (branch integrate/remaining-tasks, MSVC build, user approval in chat)
 
 Still-image wallpaper, one monitor, `workspace/ambientTestRegions=100,100,300,200`.
@@ -21,10 +28,10 @@ Still-image wallpaper, one monitor, `workspace/ambientTestRegions=100,100,300,20
 
 - TASK-018: ViewportInputController is out of scope for v1 (D-021). The M03-T07 unplug/primary drill still needs a second monitor.
 - TASK-020: Conflict rules O-T06-1..5 decided (D-020) and implemented, unit tests pass; NTFS file ID is not wired into the app. Region outline since observed (see above).
-- TASK-023: 2026-12-31: full 100x50 live run passed after harness fixes: 100/100 restarts recovered, 0 test items lost, 0 of 27 own icons moved. Finding: all 50 test positions drift on every forced restart and are recovered by re-apply (5000/5000). Accepted as passed by the user's delegation. Uncommitted.
+- TASK-023: 2026-12-31: full 100x50 live run passed after harness fixes: 100/100 restarts recovered, 0 test items lost, 0 of 27 own icons moved. Finding: all 50 test positions drift on every forced restart and are recovered by re-apply (5000/5000). Accepted as passed by the user's delegation. Committed (`3114080`, `245a05b`).
 - TASK-025: T03 budgets accepted (D-021); T05 upgrade drill done (merged, tests pass); T04 topology stays PARTIAL (one monitor).
-- TASK-026: Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 not passed).
-- TASK-030: All three branches merged into local integrate/remaining-tasks; build and tests pass. Not pushed, not in main.
+- TASK-026: Matrix has observed rows only; supported builds = tested builds (D-021). G6 stays BLOCKED (T01 passed with finding; other blockers open).
+- TASK-030: All three branches merged into integrate/remaining-tasks and merged into origin/main as PR #14; the three later commits are not pushed.
 - Soak run folders: D:\MotivaSoakRuns (not in the repository).
 - Sections below are older and may be superseded by this one.
 
@@ -39,8 +46,8 @@ Live runs on the real desktop were done session by session. Results below are fr
 | M01 T05–T07 | FAIL (grid snap, position not kept, off-screen not kept) | 2026-12-12 logs |
 | M01 T09 DPI | 100 % and 125 % read-backs FAIL (observed 90,102 and 112,124); T08 cleanup PASS; second monitor NOT RUN | `new-feature/research/logs/poc-2026-12-25-*` |
 | M03 T07 | NOT RUN (needs a second monitor) | — |
-| M04 T08 scenario 2 | NOT OBSERVED. No region outline. Zero-size bounds and early bind unexplained; code-reading report `68d7a98` (likely causes, untested) | `5b269e3`, `ad5f822`, `68d7a98` |
-| M05 still-frame overlay | FIXED (`46fc122`) and OBSERVED on a still with gate on, not with gate off | `9ee4b36`, `b3973b0` |
+| M04 T08 scenario 2 | OBSERVED 2026-12-31 with a seeded test region, also after an Explorer restart | Live run of 2026-12-31 |
+| M05 still-frame overlay | FIXED (`46fc122`); 2026-12-31: seen with gate on, normal wallpaper with gate off. The opaque fill hides the wallpaper | `9ee4b36`, `b3973b0` |
 | M05 T06 hit-test | PARTIAL: left-click works with gate on and off; rubber-band and right-click REFUSED by the File Explorer grant | `e97603d`, `6cf4e03` |
 | M06 T01 soak | PASS with finding (live 2026-12-31, 100x50): positions drift on every forced restart, re-apply recovers | research/m06-t01-soak.md |
 | Dropdown popup fix | Committed `008d325` (not pushed). Bug NOT reproduced; Theme and Monitor work | — |
@@ -118,10 +125,10 @@ Each task has a status line in its milestone file. This table summarises them.
 |---|---|---|---|
 | M01 | 10 | Closed on fallback (T01, T02, T03, T08 PASS; T05–T07 FAIL; T09 DPI 100 % and 125 % read-backs FAIL; multi-monitor NOT RUN) | — |
 | M02 | 7 | 7 (100 % scale and second-monitor checks NOT RUN) | — |
-| M03 | 7 | 6, T07 partial (unplug and primary change NOT RUN) | — |
-| M04 | 8 | 7, T08 partial (region NOT RUN, conflict observed only); G4 closed on fallback | — |
+| M03 | 7 | 6, T07 partial (unplug and primary change NOT RUN); ViewportInputController out of scope for v1 (D-021) | — |
+| M04 | 8 | 7, T08 partial; T06 rules decided (D-020), region observed 2026-12-31; G4 closed on fallback | — |
 | M05 | 6 | 4 (T01-T04, unit tests, on `origin/main`); T05 partial; T06 partial (OFF-run notes, `88602c1`) | T05/T06 live runs need approval (D-018). Overlay under video: D-019 option A accepted 2026-12-25 (stays hidden; documented limitation) |
-| M06 | 7 | T02 PASS file-level (59/59); T06 matrix filled (`318e44e`, observed rows only). T01 NOT PASSED: 100x50 run had zero loss, but positions drifted on every restart (re-applied each time); 2026-12-23 run had two NotReady cycles. T03 PARTIAL: 500/5,000 read back OK, budgets not agreed. T04 PARTIAL: needs second monitor and DPI hardware. T05 PARTIAL: 2 XFAIL gaps. T07 BLOCKED: I3 Explorer test NOT RUN, S1 drift, R-02/R-11, Q-08 open, Qt/CMake location needed | T01 full run and recovery need approval (D-018); T03 budgets and T04 hardware are user decisions; T07 waits on T01, T05 and the integration decision |
+| M06 | 7 | T01 PASSED with finding; T02 PASS file-level (59/59); T03 budgets accepted (D-021); T04 PARTIAL; T05 done; T06 observed rows; T07 BLOCKED | T04 hardware; app re-apply after restart, SQLite storage (D-022) |
 
 Evidence for M06 rows is in the commits named above (on `origin/main` and on the `Claude/funny-panini-846904` line). Not re-verified in this pass.
 

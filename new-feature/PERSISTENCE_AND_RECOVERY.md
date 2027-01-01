@@ -1,5 +1,8 @@
 # Persistence and recovery
 
+> **Implementation note (2027-01-01):** the code (`LayoutPersistence`, `WorkspaceRecoveryManager`) uses the JSON
+> design. D-010 (SQLite) is not implemented; D-010 stands and the code is to move to SQLite (D-022).
+
 ## 1. Principles
 
 - The last valid layout is never discarded silently.

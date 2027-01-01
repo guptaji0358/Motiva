@@ -1,8 +1,8 @@
 # M06 — Reliability, compatibility and release
 
-**2026-12-31:** T01 rerun NOT PASSED (full run aborted at cycle 1, one own icon moved); T03 budgets accepted (D-021).
+**2027-01-01:** regression green (800/0/0, 40 suites); I3 run, item recovered but position not kept.
 
-**Status (2026-12-25):** in progress, not passed. T01 NOT PASSED: the 2026-12-16 full run (100x50) recorded zero item loss, but every forced restart dropped all 50 written positions (50/50 drift each cycle), recovered only by re-apply; the 2026-12-23 run had two NotReady cycles. T02 PASS file-level (59/59). T03 PARTIAL: 500 and 5,000 items read back OK; budgets NOT agreed (user decision). T04 PARTIAL: needs second monitor and DPI hardware. T05 done (2026-12-31: merged; WorkspaceUpgradeDrillTests 18/0, WorkspaceCorruptionTests 59/0 with MSVC). T06 matrix filled, observed rows only. T07 BLOCKED: I3 Explorer test NOT RUN; S1 position drift; positions not kept across restart (R-02, R-11); Q-08 open; Qt/CMake location still needed for the build. Live-desktop runs remain subject to D-018. Evidence commits: `5b2d850`, `970abd3`, `002c48e`, `79288ec`, `318e44e`, `d8d10f8` (on M06 branches, not in the checked-out `feat/occlusion-shuffle-native`).
+**Status (2027-01-01):** in progress, gate not passed. T01 PASSED with finding (2026-12-31: the first full run aborted, the fixed rerun passed 100/100; positions drift on every forced restart). T02 PASS file-level (59/59). T03 done, budgets accepted (D-021). T04 PARTIAL: one monitor. T05 done. T06 observed rows filled; supported builds are the tested ones (D-021). T07 BLOCKED: positions not kept across restart (R-02, R-11), the app does not re-apply positions after a restart and SQLite storage (D-010) is not implemented (D-022), T04 hardware. Live-desktop runs remain subject to D-018.
 
 ## Objective
 Prove the feature survives the failure list in the brief, measure performance, document compatibility,
@@ -22,9 +22,11 @@ and prepare an opt-in release. Gate G6.
   **Status: PASSED with finding (2026-12-31, user-approved live run).** 100/100 recovered, 0 test items lost,
   0 of 27 own icons moved. Finding: written positions are not kept across a forced restart (50/50 drift per
   cycle, re-applied 5000/5000). Sign-out persistence not tested. See research/m06-t01-soak.md.
-- [ ] **T02 Corruption drill.** Truncate, flip bytes, wrong schema, locked file. Verify quarantine and recovery.
-- [ ] **T03 Scale test.** 500 and 5 000 synthetic items (in test folder, not the desktop). Measure
+- [x] **T02 Corruption drill.** Truncate, flip bytes, wrong schema, locked file. Verify quarantine and recovery.
+  File-level, temp folders only: `WorkspaceCorruptionTests` 59/0 (2027-01-01).
+- [x] **T03 Scale test.** 500 and 5 000 synthetic items (in test folder, not the desktop). Measure
   snapshot time, batch time, UI responsiveness. Record numbers.
+  Numbers in research/m06-t03-scale.md; budgets accepted as recorded targets (D-021).
 - [ ] **T04 Topology drill.** Monitor add/remove/resolution/DPI on available hardware.
 - [x] **T05 Upgrade drill.** Install older schema file → migrate → verify backup present.
   Evidence (scratch build, Qt 6.12.1 mingw_64, GCC 15.1.0): WorkspaceUpgradeDrillTests 18 passed, 0 failed;
@@ -32,7 +34,8 @@ and prepare an opt-in release. Gate G6.
   `backups/pre-migrate-v<N>.json` is written before the hook runs (section 7), and migration output is
   re-validated with the save-side serialize/parse check (duplicate keys quarantined). Schema 0 is synthetic
   (test-only). Live desktop runs not done (D-018).
-- [ ] **T06 Compatibility matrix.** Fill `research/COMPATIBILITY_MATRIX.md` with actual runs only.
+- [x] **T06 Compatibility matrix.** Fill `research/COMPATIBILITY_MATRIX.md` with actual runs only.
+  Observed rows only; anything not run says so.
 - [ ] **T07 Release readiness.** **Status: BLOCKED** (see header). Docs complete, DECISIONS settled, feature flag default off, regression
   suites recorded.
   Status (2026-12-23): **OPEN, blocked on user decisions.** Checklist:
@@ -47,7 +50,8 @@ and prepare an opt-in release. Gate G6.
   - DECISIONS settled: **done 2026-12-23** (user decisions D-010, D-012 to D-017, Q-06 recorded as accepted; Q-08 still open).
   - G6 decision: **BLOCKED (2026-12-23).** Policy recorded in DECISIONS (G6 entry). Blockers G6-1 to G6-7 in RISKS_AND_LIMITATIONS.
   - Live runs: T01, T03, T04 approved under D-018 on 2026-12-23; not executed. T01 was run once on 2026-12-16 (see research/m06-t01-soak.md) with a failing position-persistence result.
-  - T07 remains OPEN: G6 blockers and Q-08 are unresolved.
+  - 2026-12-23 totals above are superseded: 2027-01-01, `integrate/remaining-tasks` `245a05b`, Qt 6.12.1 msvc2022_64: 40 QTest suites, 800 passed, 0 failed, 0 skipped. I3 run 2027-01-01 (1 restart, 1 item, user approved): item survived, its position drifted and was recovered by re-apply, 0 of 27 own icons moved. Log: research/logs/i3-explorer-restart-2027-01-01/.
+  - T07 remains OPEN: G6 blockers are unresolved (Q-08 answered, D-021).
 
 ## Acceptance criteria
 - Zero data loss in T01–T02 (no item lost, layout recoverable). Each failure has a recorded recovery path.

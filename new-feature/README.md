@@ -5,8 +5,8 @@ developer, or an autonomous agent must be able to continue from these files alon
 original chat.
 
 **Status at creation (2026-12-12): architecture planning complete. Implementation NOT started.**
-Status update (2026-12-23): this line is historical. Implementation exists on unmerged branches
-(M01 done; M02–M05 partly; M06 T05 done; M06 T07 open). See [PROGRESS.md](PROGRESS.md).
+Status update (2027-01-01): this line is historical. M01-M05 code is on `main`; M06 T07 and gate G6 are
+still blocked. See [PROGRESS.md](PROGRESS.md).
 
 ## Continuation protocol (read in this order)
 

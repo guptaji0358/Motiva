@@ -44,7 +44,7 @@ Severity: H / M / L. Likelihood: H / M / L. Status: open / mitigated-by-design /
 | Q-05 | Is the bounded workspace acceptable as v1 if Q-01 fails? | **Answered (D-011, 2026-12-12).** | User |
 | Q-06 | Should Motiva ever change Auto arrange / Align to grid on the user's behalf? | **Answered: never without explicit consent (2026-12-23).** | User |
 | Q-07 | Is per-group membership limited to one group in v1? | **Answered: yes (D-015 accepted 2026-12-23).** | User |
-| Q-08 | Which Windows builds are in the support matrix? | **OPEN. Not answered.** | User |
+| Q-08 | Which Windows builds are in the support matrix? | **Answered (D-021, 2026-12-31): only Windows 11 builds actually tested.** | User |
 
 ## G6 blockers (release gate, decided 2026-12-23: BLOCKED)
 
@@ -53,13 +53,13 @@ below is from recorded evidence only. "Owner" is listed only where the source na
 
 | # | Blocker | Current status (evidence) | Owner |
 |---|---|---|---|
-| G6-1 | I3 Explorer restart test not passed | No recorded pass found in new-feature/ (I3 defined in TEST_STRATEGY). Not run. | None recorded |
-| G6-2 | S1 soak: T01 passed with finding | 2026-12-31 live 100x50: 100/100 recovered, 0 lost, 0 own icons moved; 50/50 drift per cycle before re-apply (G6-3). research/m06-t01-soak.md | Accepted on user delegation, 2026-12-31 |
-| G6-3 | Written positions do not survive Explorer restart | Observed in research/m06-t01-soak.md (2026-12-16). Links to R-02 and R-11, both open. | None recorded |
-| G6-4 | Regression suite not green | 2026-12-23 scratch run: 37 suites, 650 passed, 1 failed, 5 skipped. The failing suite PerfIntelligenceTests cannot start: `scripts/tools/mock-perf/dev_private_key.pem` (gitignored) is absent in this worktree. Environment cause; still not green. | None recorded |
-| G6-5 | Docs complete not confirmed | Stale status fixed in README, PROGRESS and M06 milestone on 2026-12-23. Other new-feature/*.md not fully audited. Superseded JSON layout text in DATA_MODEL and PERSISTENCE_AND_RECOVERY still to rewrite (D-010). | None recorded |
-| G6-6 | M06 hardware and soak runs approved but not executed | M06-T01, T03, T04 approved under D-018 on 2026-12-23. None executed. | User (approver) |
-| G6-7 | Windows build support matrix open | Q-08 open; COMPATIBILITY_MATRIX has one row (10.0.26300). | User |
+| G6-1 | I3 Explorer restart: run, position not kept | I3 run 2027-01-01 (1 restart, 1 item): item survived, position drifted and was recovered by the harness. Not a pass until the app re-applies positions (D-022). Log: research/logs/i3-explorer-restart-2027-01-01/ | Code task |
+| G6-2 | S1 soak: closed | S1 redefined as 100 restarts x 50 items (D-022); passed with finding 2026-12-31. research/m06-t01-soak.md | None |
+| G6-3 | Written positions do not survive Explorer restart | Observed in research/m06-t01-soak.md (2026-12-16). Links to R-02 and R-11, both open. The app does not re-apply after a restart; G6 stays blocked until it does (D-022). | Code task |
+| G6-4 | Regression suite: green | 2027-01-01, `integrate/remaining-tasks` `245a05b`, Qt 6.12.1 msvc2022_64: 40 QTest suites, 800 passed, 0 failed, 0 skipped. Closed. | None |
+| G6-5 | Docs complete not confirmed | Status, blockers and Q-08 reconciled 2027-01-01. DATA_MODEL and PERSISTENCE_AND_RECOVERY say SQLite (D-010) while the code uses JSON. D-010 stands (D-022); move to SQLite. | Code task |
+| G6-6 | M06 hardware runs incomplete | T01 run (2026-12-16, 2026-12-31); T03 run, budgets accepted (D-021); T04 partial: one monitor, add/remove/primary swap not run. | User (second monitor) |
+| G6-7 | Windows build support matrix: closed | Q-08 answered (D-021). Observed builds: 10.0.26300, 10.0.26100.10248. | None |
 
 ## Unresolved items that are not decisions (keep open)
 

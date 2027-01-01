@@ -1,6 +1,6 @@
 # M03 — Multi-monitor viewport system
 
-**Status (2026-12-16):** T01-T06 done; T07 partial (resolution and DPI PASS; unplug and primary change NOT RUN). G3 closed by user 2026-12-15.
+**Status (2026-12-16):** T01-T06 done; T07 partial (resolution and DPI PASS; unplug and primary change NOT RUN). G3 closed by user 2026-12-15. ViewportInputController out of scope for v1 (D-021).
 
 ## Objective
 Track monitor topology, maintain per-monitor viewport records, implement the mode switch (independent /

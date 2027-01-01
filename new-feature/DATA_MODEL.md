@@ -1,5 +1,8 @@
 # Data model
 
+> **Implementation note (2027-01-01):** the code (`LayoutPersistence`, `WorkspaceRecoveryManager`) uses the JSON
+> design. D-010 (SQLite) is not implemented; D-010 stands and the code is to move to SQLite (D-022).
+
 **Decision D-010 (accepted 2026-12-23): layout is stored in SQLite.** The earlier JSON-file design below is
 superseded. Not decided: the database file (the existing `.mtv` library or a separate SQLite file) and the
 table schema. Design them from the existing database code (`scripts/src/LibraryDatabase.cpp`, `.mtv` migrations

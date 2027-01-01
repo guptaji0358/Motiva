@@ -128,3 +128,10 @@ User decision (2026-12-25): option A accepted. The overlay stays hidden under vi
 - M06-T04 topology stays PARTIAL (one monitor available).
 - Supported Windows builds (Q-08): only Windows 11 builds actually tested.
 - The feature ships off by default; gate G6 stays BLOCKED.
+
+## D-022 · accepted · Release gate and storage answers (user decision, 2027-01-01)
+- G6 stays blocked until the app itself re-applies written positions after an Explorer restart. Today only the
+  test harness does.
+- S1 is redefined as the 100-restart, 50-item run (M06-T01, passed with finding 2026-12-31). It replaces the
+  500-item definition.
+- D-010 stands: layout storage moves to SQLite. The current JSON code is to be replaced (new task).

@@ -1,6 +1,6 @@
 # M05 — Ambient visual rendering
 
-**Status (2026-12-16):** T01-T04 implemented (unit tests only), commits on `origin/main`; T05 partial; T06 not run. G3 closed, G4 closed on fallback (2026-12-15). T05/T06 need approval (D-018); overlay under video open (D-019).
+**Status (2027-01-01):** T01-T04 implemented; overlay seen live 2026-12-31 (gate on and off); T05 partial; T06 partial (left-click only). NOT RUN: C2-C6, detach, video, Binary Rain. D-019 option A accepted (overlay stays hidden under video). G3 closed, G4 closed on fallback.
 
 ## Objective
 Draw the workspace ambient layer (backgrounds, region outlines, labels) behind the native icons using
