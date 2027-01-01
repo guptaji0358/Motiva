@@ -11,17 +11,19 @@
 
 namespace motiva::workspace {
 
-// Layout persistence (M02-T03, D-010: layout is a JSON file, separate from .mtv).
+// Layout persistence (M02-T03, D-010: layout is stored in SQLite, in its own file, not in .mtv).
 //
-// File format (canonical, UTF-8, compact):
-//   {"body":{"items":[{"key":"...","x":0,"y":0}, ...],"schemaVersion":1},"checksum":"<sha256 hex>"}
-//  - checksum = SHA-256 of the canonical serialisation of "body" (QJsonDocument::Compact, keys sorted).
-//  - Positions are stored as workspace units. On apply they are clamped to the model's bounds (D-011).
+// Database (PRAGMA application_id = kLayoutApplicationId, user_version = schema version):
+//   layout_items(seq INTEGER PRIMARY KEY, item_key TEXT, x INTEGER, y INTEGER)
+//   layout_meta(name TEXT PRIMARY KEY, value TEXT)    -- 'checksum' = layoutChecksum()
+// Positions are workspace units. On apply they are clamped to the model's bounds (D-011).
 //
-// Load order: parse -> checksum -> schema version -> items. The first failure wins.
-// Save is atomic with respect to the target file: at every point either the old or the new
-// complete file is at `path`, never a partial one (see saveLayoutFile).
+// Load order: readable -> application id -> quick_check -> schema version -> items -> checksum.
+// The first failure wins. Loading opens the database read-only.
+// Save builds a complete new database beside the target, reads it back, then swaps it in, so the
+// target is never partially written (see saveLayoutFile).
 
+inline constexpr int kLayoutApplicationId = 0x4D54574C; // "MTWL"
 inline constexpr int kLayoutSchemaVersion = 1;
 
 struct LayoutItem {
@@ -39,8 +41,8 @@ enum class LoadStatus {
     NotFound,          // file does not exist
     ReadError,         // file exists but cannot be read
     Empty,             // zero bytes
-    Malformed,         // not valid JSON, or fields have the wrong type / range
-    ChecksumMismatch,  // structure parsed but the checksum does not match the body
+    Malformed,         // not a layout database, damaged, or a field has the wrong type / range
+    ChecksumMismatch,  // rows read but the checksum does not match them
     SchemaTooNew,      // written by a newer Motiva; not loaded, never overwritten
     SchemaTooOld,      // schema below the minimum this build can read (no migration yet)
     DuplicateKey       // two items share a non-empty key
@@ -72,11 +74,14 @@ enum class SaveFault {
     DuringSwap         // fail inside the swap (simulates a rename error)
 };
 
-// Canonical serialisation of a snapshot (the exact bytes saveLayoutFile writes).
-QByteArray serializeLayout(const LayoutSnapshot& snapshot);
+// SHA-256 (hex) over the schema version and the items in order. Stored with the rows.
+QByteArray layoutChecksum(const LayoutSnapshot& snapshot);
 
-// Pure parse of bytes (no file I/O). Fills `out` only when the result is Ok.
-LoadStatus parseLayout(const QByteArray& bytes, LayoutSnapshot& out);
+// Ok when the snapshot would load back: current schema, no repeated non-empty key.
+LoadStatus validateSnapshot(const LayoutSnapshot& snapshot);
+
+// The schema version recorded in a layout database, or -1 if it cannot be read.
+int layoutFileSchema(const QString& path);
 
 // Atomic write: temp file in the same folder, then swap. Creates the parent folder if missing.
 SaveStatus saveLayoutFile(const QString& path, const LayoutSnapshot& snapshot,

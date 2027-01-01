@@ -9,6 +9,7 @@
 #include "workspace/organization/IconInteractionBridge.h"
 #include "workspace/organization/IconSpatialLayoutEngine.h"
 
+#include <QFileInfo>
 #include <QElapsedTimer>
 #include <QTemporaryDir>
 
@@ -156,15 +157,15 @@ inline void runPure(int n, int reps)
     }
 
     QByteArray bytes;
-    measure(n, reps, "layout serialize", [&] { bytes = serializeLayout(layout); });
-    std::fprintf(stderr, "  n=%d layout file size: %lld bytes\n", n, static_cast<long long>(bytes.size()));
+    measure(n, reps, "layout checksum", [&] { bytes = layoutChecksum(layout); });
     LayoutSnapshot parsed;
-    measure(n, reps, "layout parse + checksum", [&] { check(parseLayout(bytes, parsed) == LoadStatus::Ok, "parse"); });
+    measure(n, reps, "layout validate", [&] { check(validateSnapshot(layout) == LoadStatus::Ok, "validate"); });
 
     QTemporaryDir dir;
     check(dir.isValid(), "temp dir");
-    const QString path = dir.filePath(QStringLiteral("layout.json"));
+    const QString path = dir.filePath(QStringLiteral("layout.db"));
     measure(n, reps, "layout save to disk", [&] { check(saveLayoutFile(path, layout) == SaveStatus::Ok, "save"); });
+    std::fprintf(stderr, "  n=%d layout file size: %lld bytes\n", n, static_cast<long long>(QFileInfo(path).size()));
     measure(n, reps, "layout load from disk", [&] { check(loadLayoutFile(path, parsed) == LoadStatus::Ok, "load"); });
 
     WorkspaceRecoveryManager recovery(dir.filePath(QStringLiteral("store")));

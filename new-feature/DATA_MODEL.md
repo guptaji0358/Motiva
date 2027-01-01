@@ -1,58 +1,35 @@
 # Data model
 
-> **Implementation note (2027-01-01):** the code (`LayoutPersistence`, `WorkspaceRecoveryManager`) uses the JSON
-> design. D-010 (SQLite) is not implemented; D-010 stands and the code is to move to SQLite (D-022).
+**Decision D-010 (accepted 2026-12-23): layout is stored in SQLite.** Implemented 2027-01-01
+(TASK-033) in `LayoutPersistence` and `WorkspaceRecoveryManager`, with temp-folder tests. Nothing in
+the application calls `save()` yet.
 
-**Decision D-010 (accepted 2026-12-23): layout is stored in SQLite.** The earlier JSON-file design below is
-superseded. Not decided: the database file (the existing `.mtv` library or a separate SQLite file) and the
-table schema. Design them from the existing database code (`scripts/src/LibraryDatabase.cpp`, `.mtv` migrations
-up to v9) before M02-T05. The JSON document, file location and migration text below are historical and must
-be rewritten.
+## Database file
 
-## File location (SUPERSEDED, historical)
+A separate SQLite file, not the `.mtv` library: the library is a portable, exportable user document with
+its own recovery, while icon positions belong to one machine's desktop, and damage to one store must
+not affect the other. The folder is whatever root `WorkspaceRecoveryManager` is given (intended:
+`%APPDATA%\Motiva\workspace\`). File name: `workspace-layout.db`.
 
-Former design: `%APPDATA%\Motiva\workspace\workspace-layout.json`. Replaced by D-010. Backups location to be redesigned.
+## Schema v1
 
-## Top-level document (schema v1 — proposed)
+`PRAGMA application_id = 0x4D54574C` ("MTWL"), `PRAGMA user_version = 1`, `journal_mode = DELETE`,
+`synchronous = FULL`.
 
-```json
-{
-  "schemaVersion": 1,
-  "writtenBy": "Motiva <version>",
-  "writtenAtUtc": "2026-12-12T00:00:00Z",
-  "checksum": "sha256:<hex of canonical body>",
-  "mode": "independent | connected | hybrid",
-  "shell": {
-    "autoArrangeAtSave": false,
-    "alignToGridAtSave": false,
-    "desktopMetricsAtSave": { "origin": [0,0], "size": [3840,1080] },
-    "dpiScaleAtSave": 1.5
-  },
-  "monitors": [
-    { "monitorId": "DISPLAY1|<edid-or-index>", "geometry": [0,0,1920,1080], "dpi": 144,
-      "viewport": { "x": 0, "y": 0, "w": 1920, "h": 1080 } }
-  ],
-  "regions": [
-    { "regionId": "r-<uuid>", "label": "Work", "rect": [0,0,800,600], "style": "subtle" }
-  ],
-  "groups": [
-    { "groupId": "g-<uuid>", "label": "Projects", "anchor": [100,100], "members": ["k-<hash>"] }
-  ],
-  "items": [
-    { "key": "k-<hash>", "lastKnownParsingName": "C:\\Users\\...\\Desktop\\Tool.lnk",
-      "workspacePos": [120, 140], "status": "placed | pending | missing | unknown",
-      "lastVerifiedShellPos": [120, 140], "lastVerifiedAtUtc": "..." }
-  ],
-  "snapping": { "enabled": true, "gridPx": 96, "tolerancePx": 8 }
-}
+```sql
+CREATE TABLE layout_items(seq INTEGER PRIMARY KEY, item_key TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL);
+CREATE TABLE layout_meta(name TEXT PRIMARY KEY, value TEXT NOT NULL);  -- 'checksum'
 ```
 
-Notes:
-- `items[].key` is a hash of the normalized parsing name (DATA_MODEL §Identity), so the file has no
-  raw user paths beyond what is needed. `lastKnownParsingName` is kept only for matching and is
-  user-private.
-- Coordinates are workspace logical px. Conversion to shell px is in the coordinate engine.
-- Unknown fields are preserved on save (forward compatibility).
+- `checksum` is SHA-256 of the canonical compact JSON of `{items, schemaVersion}`. SQLite does not
+  detect a changed value by itself; the checksum does.
+- Positions are workspace logical px; conversion to shell px is in the coordinate engine.
+- Items with an empty key are allowed; a repeated non-empty key is rejected on load and on save.
+- Not stored yet (were proposed for the earlier JSON design): mode, shell metrics, monitors, regions,
+  groups, per-item status, snapping. Adding them needs a new `user_version` and a migration.
+- No unknown-field preservation: a higher `user_version` is refused, never rewritten.
+- The earlier JSON file (`workspace-layout.json`) was never written by the application, so there is no
+  JSON import.
 
 ## Identity
 
@@ -67,9 +44,12 @@ Notes:
 
 ## Versioning and migration
 
-- `schemaVersion` integer. Load of a higher version → `SchemaTooNew` (read-only mode, no overwrite).
-- Migration n→n+1 is a pure function on the JSON object, run only after `snapshotBeforeMigration()`.
-- Migration failure keeps the original file untouched and reports `CorruptLayout`.
+- `PRAGMA user_version` is the schema version. A higher one loads as `SchemaTooNew` and is never
+  overwritten. A version that differs while the rows still verify as the current schema is a damaged
+  header (`ChecksumMismatch`), not a newer file.
+- A lower one goes to the registered migration hook, which reads a verified copy
+  `backups/pre-migrate-vN.db`. No migration exists (v1 is the first schema).
+- Migration failure leaves the original untouched; the file is quarantined.
 
 ## Limits
 

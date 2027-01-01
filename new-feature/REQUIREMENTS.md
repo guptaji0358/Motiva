@@ -35,7 +35,7 @@ delivers it. Feasibility status is in TECHNICAL_RESEARCH.md (`F-` IDs).
 | NFR-01 | No Explorer ListView internals used as the core mechanism. |
 | NFR-02 | Every shell write goes through one controller with error reporting. |
 | NFR-03 | A failed write never leaves Motiva believing the layout was applied. |
-| NFR-04 | Layout writes are atomic (D-010: SQLite transactions, mechanism to be designed); the last valid layout is kept as a backup. |
+| NFR-04 | Layout writes are atomic (D-010: new SQLite database written beside the target, then swapped in); the last valid layout is kept as a backup. |
 | NFR-05 | No UI thread blocking on shell enumeration or writes (see ARCHITECTURE §threading). |
 | NFR-06 | Feature is off by default until M06 gate passes. |
 | NFR-07 | Works with Windows Explorer restart without requiring a Motiva restart. |

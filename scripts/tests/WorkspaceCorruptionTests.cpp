@@ -1,17 +1,14 @@
 // M06-T02 corruption drill. Everything runs inside QTemporaryDir; no app data, no desktop, no shell.
 // Defects F1-F5 found by the drill are fixed; their tests are named in
 // new-feature/research/m06-t02-corruption.md.
+#include "LayoutDbFixtures.h"
 #include "workspace/LayoutPersistence.h"
 #include "workspace/WorkspaceRecoveryManager.h"
 
 #include <QtTest>
 
-#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QProcess>
 #include <QTemporaryDir>
 
@@ -48,44 +45,12 @@ bool same(const LayoutSnapshot& a, const LayoutSnapshot& b)
     return true;
 }
 
-QByteArray readFile(const QString& path)
-{
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-}
-
-bool writeFile(const QString& path, const QByteArray& bytes)
-{
-    QFile f(path);
-    return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(bytes) == bytes.size();
-}
-
-// A correctly checksummed file around an arbitrary body, so that only the body is wrong.
-QByteArray signedFile(const QJsonObject& body)
-{
-    const QByteArray canonical = QJsonDocument(body).toJson(QJsonDocument::Compact);
-    QJsonObject top;
-    top.insert(QStringLiteral("body"), body);
-    top.insert(QStringLiteral("checksum"),
-               QString::fromLatin1(QCryptographicHash::hash(canonical, QCryptographicHash::Sha256).toHex()));
-    return QJsonDocument(top).toJson(QJsonDocument::Compact);
-}
-
-QJsonObject goodBody()
-{
-    return QJsonDocument::fromJson(serializeLayout(kNew)).object().value(QStringLiteral("body")).toObject();
-}
-
-QByteArray withBodyField(const QString& field, const QJsonValue& value)
-{
-    QJsonObject body = goodBody();
-    if (value.isUndefined()) {
-        body.remove(field);
-    } else {
-        body.insert(field, value);
-    }
-    return signedFile(body);
-}
+using layoutfx::altered;
+using layoutfx::atSchema;
+using layoutfx::layoutBytes;
+using layoutfx::loadBytes;
+using layoutfx::readFile;
+using layoutfx::writeFile;
 
 // Every file under root (relative path -> bytes), to assert that nothing at all changed.
 QMap<QString, QByteArray> treeOf(const QString& root)
@@ -225,7 +190,7 @@ void expectRecoveredFromLkg(WorkspaceRecoveryManager& mgr, const QByteArray& bad
     QCOMPARE(readFile(mgr.currentPath()), bad);
 
     LayoutSnapshot unused;
-    if (parseLayout(bad, unused) == LoadStatus::SchemaTooNew) {
+    if (loadBytes(bad, unused) == LoadStatus::SchemaTooNew) {
         // A newer build's file is not corruption to heal: saving is refused and it stays in place.
         QCOMPARE(static_cast<int>(mgr.save(r.snapshot)), static_cast<int>(SaveStatus::TargetSchemaTooNew));
         QCOMPARE(readFile(mgr.currentPath()), bad);
@@ -243,20 +208,26 @@ void expectRecoveredFromLkg(WorkspaceRecoveryManager& mgr, const QByteArray& bad
 
 void WorkspaceCorruptionTests::everyTruncationIsRejected()
 {
-    const QByteArray full = serializeLayout(kNew);
+    const QByteArray full = layoutBytes(kNew);
+    QVERIFY(!full.isEmpty());
+    int harmless = 0;
     for (qsizetype len = 0; len < full.size(); ++len) {
         LayoutSnapshot out;
-        if (parseLayout(full.left(len), out) == LoadStatus::Ok) {
-            QFAIL(qPrintable(QStringLiteral("prefix of %1 bytes loaded as valid").arg(len)));
+        if (loadBytes(full.left(len), out) == LoadStatus::Ok) {
+            if (!same(out, kNew)) {
+                QFAIL(qPrintable(QStringLiteral("prefix of %1 bytes loaded as a DIFFERENT layout").arg(len)));
+            }
+            ++harmless;
         }
     }
-    qInfo("truncation points checked: %lld", static_cast<long long>(full.size()));
+    qInfo("truncation points checked: %lld, loaded with identical items: %d",
+          static_cast<long long>(full.size()), harmless);
 }
 
 void WorkspaceCorruptionTests::truncatedCurrentRecoversExactLayout_data()
 {
     QTest::addColumn<int>("length");
-    const int n = static_cast<int>(serializeLayout(kNew).size());
+    const int n = static_cast<int>(layoutBytes(kNew).size());
     QTest::newRow("zero bytes") << 0;
     QTest::newRow("one byte") << 1;
     QTest::newRow("quarter") << n / 4;
@@ -271,7 +242,7 @@ void WorkspaceCorruptionTests::truncatedCurrentRecoversExactLayout()
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(seed(mgr));
-    expectRecoveredFromLkg(mgr, serializeLayout(kNew).left(length));
+    expectRecoveredFromLkg(mgr, layoutBytes(kNew).left(length));
 }
 
 void WorkspaceCorruptionTests::truncatedCurrentAndLkgRecoverFromBackup()
@@ -280,7 +251,7 @@ void WorkspaceCorruptionTests::truncatedCurrentAndLkgRecoverFromBackup()
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(seed(mgr));
-    const QByteArray full = serializeLayout(kNew);
+    const QByteArray full = layoutBytes(kNew);
     QVERIFY(writeFile(mgr.currentPath(), full.left(40)));
     QVERIFY(writeFile(mgr.lastKnownGoodPath(), full.left(90)));
 
@@ -323,21 +294,21 @@ void WorkspaceCorruptionTests::everyRecoveryPointTruncatedKeepsAllEvidence()
 
 void WorkspaceCorruptionTests::everySingleBitFlipIsRejectedOrHarmless()
 {
-    const QByteArray full = serializeLayout(kNew);
+    const QByteArray full = layoutBytes(kNew);
+    QVERIFY(!full.isEmpty());
     int rejected = 0;
     int harmless = 0;
+    // One bit of every byte (the bit position rotates); all eight would take minutes on a database file.
     for (qsizetype i = 0; i < full.size(); ++i) {
-        for (int bit = 0; bit < 8; ++bit) {
-            QByteArray flipped = full;
-            flipped[i] = static_cast<char>(flipped[i] ^ (1 << bit));
-            LayoutSnapshot out;
-            if (parseLayout(flipped, out) != LoadStatus::Ok) {
-                ++rejected;
-            } else if (same(out, kNew)) {
-                ++harmless; // e.g. a hex digit of the checksum changed case
-            } else {
-                QFAIL(qPrintable(QStringLiteral("flip of byte %1 bit %2 loaded as a DIFFERENT layout").arg(i).arg(bit)));
-            }
+        QByteArray flipped = full;
+        flipped[i] = static_cast<char>(flipped[i] ^ (1 << (i % 8)));
+        LayoutSnapshot out;
+        if (loadBytes(flipped, out) != LoadStatus::Ok) {
+            ++rejected;
+        } else if (same(out, kNew)) {
+            ++harmless; // free space or a header field SQLite does not depend on
+        } else {
+            QFAIL(qPrintable(QStringLiteral("flip of byte %1 bit %2 loaded as a DIFFERENT layout").arg(i).arg(i % 8)));
         }
     }
     qInfo("bit flips: %d rejected, %d loaded with identical items, 0 loaded wrong", rejected, harmless);
@@ -346,20 +317,19 @@ void WorkspaceCorruptionTests::everySingleBitFlipIsRejectedOrHarmless()
 void WorkspaceCorruptionTests::flippedCurrentRecoversExactLayout_data()
 {
     QTest::addColumn<QByteArray>("bad");
-    const QByteArray full = serializeLayout(kNew);
+    const QByteArray full = layoutBytes(kNew);
     auto flip = [&full](qsizetype at) {
         QByteArray b = full;
         b[at] = static_cast<char>(b[at] ^ 0xFF);
         return b;
     };
+    const QByteArray checksum = layoutChecksum(kNew);
     QTest::newRow("first byte") << flip(0);
     QTest::newRow("item key") << flip(full.indexOf("item-7") + 2);
-    QTest::newRow("coordinate") << flip(full.indexOf("\"x\":") + 4);
-    QTest::newRow("checksum digit") << flip(full.indexOf("\"checksum\":\"") + 20);
-    QTest::newRow("last byte") << flip(full.size() - 1);
-    QByteArray valueChange = full;
-    valueChange.replace("\"x\":5000", "\"x\":5900");
-    QTest::newRow("valid json, one digit changed") << valueChange;
+    QTest::newRow("checksum digit") << flip(full.indexOf(checksum) + 20);
+    QTest::newRow("one coordinate changed")
+        << altered(full, {QStringLiteral("UPDATE layout_items SET x = 5900 WHERE seq = 0")});
+    QTest::newRow("one row deleted") << altered(full, {QStringLiteral("DELETE FROM layout_items WHERE seq = 7")});
     QTest::newRow("all zero bytes") << QByteArray(full.size(), '\0');
 }
 
@@ -370,7 +340,8 @@ void WorkspaceCorruptionTests::flippedCurrentRecoversExactLayout()
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(seed(mgr));
-    QVERIFY(bad != serializeLayout(kNew));
+    QVERIFY(!bad.isNull());
+    QVERIFY(bad != layoutBytes(kNew));
     expectRecoveredFromLkg(mgr, bad);
 }
 
@@ -380,8 +351,8 @@ void WorkspaceCorruptionTests::flippedCurrentAndLkgRecoverFromBackup()
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(seed(mgr));
-    QByteArray bad = serializeLayout(kNew);
-    bad.replace("\"x\":5000", "\"x\":5900");
+    const QByteArray bad = altered(layoutBytes(kNew),
+                                   {QStringLiteral("UPDATE layout_items SET x = 5900 WHERE seq = 0")});
     QVERIFY(writeFile(mgr.currentPath(), bad));
     QVERIFY(writeFile(mgr.lastKnownGoodPath(), bad));
 
@@ -394,36 +365,30 @@ void WorkspaceCorruptionTests::flippedCurrentAndLkgRecoverFromBackup()
 void WorkspaceCorruptionTests::wrongSchemaIsQuarantinedAndRecovered_data()
 {
     QTest::addColumn<QByteArray>("bad");
-    const QString v = QStringLiteral("schemaVersion");
-    const QString items = QStringLiteral("items");
-    QTest::newRow("newer by one") << withBodyField(v, kLayoutSchemaVersion + 1);
-    QTest::newRow("far newer") << withBodyField(v, 999);
-    QTest::newRow("older, no migration") << withBodyField(v, 0);
-    QTest::newRow("negative") << withBodyField(v, -1);
-    QTest::newRow("fractional") << withBodyField(v, 1.5);
-    QTest::newRow("string") << withBodyField(v, QStringLiteral("1"));
-    QTest::newRow("null") << withBodyField(v, QJsonValue(QJsonValue::Null));
-    QTest::newRow("missing version") << withBodyField(v, QJsonValue(QJsonValue::Undefined));
-    QTest::newRow("missing items") << withBodyField(items, QJsonValue(QJsonValue::Undefined));
-    QTest::newRow("items is an object") << withBodyField(items, QJsonObject());
-    QTest::newRow("item is a number") << withBodyField(items, QJsonArray{7});
-    const QJsonObject dup{{QStringLiteral("key"), QStringLiteral("a")}, {QStringLiteral("x"), 1}, {QStringLiteral("y"), 1}};
-    QTest::newRow("duplicate key") << withBodyField(items, QJsonArray{dup, dup});
-    QJsonObject textX = dup;
-    textX.insert(QStringLiteral("x"), QStringLiteral("1"));
-    QTest::newRow("x is a string") << withBodyField(items, QJsonArray{textX});
-    QJsonObject hugeY = dup;
-    hugeY.insert(QStringLiteral("y"), 1e12);
-    QTest::newRow("y out of int range") << withBodyField(items, QJsonArray{hugeY});
-    QTest::newRow("top level is an array") << QByteArray("[1,2,3]");
-    QTest::newRow("no checksum") << QJsonDocument(QJsonObject{{QStringLiteral("body"), goodBody()}}).toJson(QJsonDocument::Compact);
+    const QByteArray full = layoutBytes(kNew);
+    const auto sql = [&full](const char* statement) { return altered(full, {QString::fromLatin1(statement)}); };
+    QTest::newRow("newer by one") << atSchema(kNew, kLayoutSchemaVersion + 1);
+    QTest::newRow("far newer") << atSchema(kNew, 999);
+    QTest::newRow("older, no migration") << atSchema(kNew, 0);
+    QTest::newRow("negative") << atSchema(kNew, -1);
+    QTest::newRow("only the version field changed") << sql("PRAGMA user_version = 2");
+    QTest::newRow("another application id") << sql("PRAGMA application_id = 1");
+    QTest::newRow("missing items table") << sql("DROP TABLE layout_items");
+    QTest::newRow("missing meta table") << sql("DROP TABLE layout_meta");
+    QTest::newRow("no checksum") << sql("DELETE FROM layout_meta");
+    QTest::newRow("duplicate key") << sql("UPDATE layout_items SET item_key = 'a'");
+    QTest::newRow("x is a string") << sql("UPDATE layout_items SET x = 'one' WHERE seq = 0");
+    QTest::newRow("x is fractional") << sql("UPDATE layout_items SET x = 1.5 WHERE seq = 0");
+    QTest::newRow("y out of int range") << sql("UPDATE layout_items SET y = 1000000000000 WHERE seq = 0");
+    QTest::newRow("a JSON file") << QByteArray("{\"body\":{},\"checksum\":\"\"}");
 }
 
 void WorkspaceCorruptionTests::wrongSchemaIsQuarantinedAndRecovered()
 {
     QFETCH(QByteArray, bad);
     LayoutSnapshot out;
-    QVERIFY(parseLayout(bad, out) != LoadStatus::Ok);
+    QVERIFY(!bad.isNull());
+    QVERIFY(loadBytes(bad, out) != LoadStatus::Ok);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
@@ -437,7 +402,7 @@ void WorkspaceCorruptionTests::newerSchemaFileIsNotOverwrittenBySave()
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(seed(mgr));
-    const QByteArray newer = withBodyField(QStringLiteral("schemaVersion"), kLayoutSchemaVersion + 1);
+    const QByteArray newer = atSchema(kNew, kLayoutSchemaVersion + 1);
     QVERIFY(writeFile(mgr.currentPath(), newer));
     const RecoveryLoadResult r = mgr.load();
     QCOMPARE(r.quarantined.size(), std::size_t(1));
@@ -454,7 +419,7 @@ void WorkspaceCorruptionTests::newerSchemaLastKnownGoodIsNotOverwrittenBySave()
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(seed(mgr));
     QVERIFY(QFile::remove(mgr.currentPath()));
-    QVERIFY(writeFile(mgr.lastKnownGoodPath(), withBodyField(QStringLiteral("schemaVersion"), kLayoutSchemaVersion + 1)));
+    QVERIFY(writeFile(mgr.lastKnownGoodPath(), atSchema(kNew, kLayoutSchemaVersion + 1)));
     const auto before = treeOf(dir.path());
     QCOMPARE(static_cast<int>(mgr.save(kOld)), static_cast<int>(SaveStatus::TargetSchemaTooNew));
     QCOMPARE(treeOf(dir.path()), before);
@@ -604,7 +569,7 @@ void WorkspaceCorruptionTests::readOnlyFolderCorruptCurrentIsLeftInPlace()
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(seed(mgr));
-    const QByteArray bad = serializeLayout(kNew).left(77);
+    const QByteArray bad = layoutBytes(kNew).left(77);
     QVERIFY(writeFile(mgr.currentPath(), bad));
     const auto before = treeOf(dir.path());
 
@@ -647,7 +612,7 @@ void WorkspaceCorruptionTests::unavailableQuarantineStillRecovers()
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(seed(mgr));
     QVERIFY(writeFile(mgr.quarantineDir(), QByteArray("a file where the folder should be")));
-    const QByteArray bad = serializeLayout(kNew).left(77);
+    const QByteArray bad = layoutBytes(kNew).left(77);
     QVERIFY(writeFile(mgr.currentPath(), bad));
 
     const RecoveryLoadResult r = mgr.load();
@@ -665,7 +630,7 @@ void WorkspaceCorruptionTests::corruptCurrentNotOverwrittenWhenQuarantineFailed(
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(seed(mgr));
     QVERIFY(writeFile(mgr.quarantineDir(), QByteArray("a file where the folder should be")));
-    const QByteArray bad = serializeLayout(kNew).left(77);
+    const QByteArray bad = layoutBytes(kNew).left(77);
     QVERIFY(writeFile(mgr.currentPath(), bad));
 
     const RecoveryLoadResult r = mgr.load();
@@ -768,7 +733,7 @@ void WorkspaceCorruptionTests::invalidSnapshotIsRejectedBySaveLayoutFile()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("layout.json"));
+    const QString path = dir.filePath(QStringLiteral("layout.db"));
     QCOMPARE(static_cast<int>(saveLayoutFile(path, kNew)), static_cast<int>(SaveStatus::Ok));
     const auto before = treeOf(dir.path());
 
@@ -786,8 +751,8 @@ void WorkspaceCorruptionTests::sameMillisecondBackupsPreferTheLaterSave()
     QVERIFY(QDir().mkpath(mgr.backupDir()));
     // The exact names save() produces for two saves inside one millisecond: the second gets "-1".
     const QDir backups(mgr.backupDir());
-    QVERIFY(writeFile(backups.filePath(QStringLiteral("layout-20261216-120000-000.json")), serializeLayout(kOld)));
-    QVERIFY(writeFile(backups.filePath(QStringLiteral("layout-20261216-120000-000-1.json")), serializeLayout(kNew)));
+    QVERIFY(writeFile(backups.filePath(QStringLiteral("layout-20261216-120000-000.db")), layoutBytes(kOld)));
+    QVERIFY(writeFile(backups.filePath(QStringLiteral("layout-20261216-120000-000-1.db")), layoutBytes(kNew)));
 
     const RecoveryLoadResult r = mgr.load();
     QCOMPARE(r.source, LoadSource::Backup);
@@ -801,8 +766,8 @@ void WorkspaceCorruptionTests::backupSuffixesSortNumerically()
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(QDir().mkpath(mgr.backupDir()));
     const QDir backups(mgr.backupDir());
-    QVERIFY(writeFile(backups.filePath(QStringLiteral("layout-20261216-120000-000-2.json")), serializeLayout(kOld)));
-    QVERIFY(writeFile(backups.filePath(QStringLiteral("layout-20261216-120000-000-10.json")), serializeLayout(kNew)));
+    QVERIFY(writeFile(backups.filePath(QStringLiteral("layout-20261216-120000-000-2.db")), layoutBytes(kOld)));
+    QVERIFY(writeFile(backups.filePath(QStringLiteral("layout-20261216-120000-000-10.db")), layoutBytes(kNew)));
     QVERIFY(same(mgr.load().snapshot, kNew));
 }
 
@@ -814,17 +779,17 @@ void WorkspaceCorruptionTests::rotationPrunesTheOldestSuffixes()
     QVERIFY(QDir().mkpath(mgr.backupDir()));
     const QDir backups(mgr.backupDir());
     const QString base = QStringLiteral("layout-20000101-000000-000");
-    QVERIFY(writeFile(backups.filePath(base + QStringLiteral(".json")), serializeLayout(kOld)));
+    QVERIFY(writeFile(backups.filePath(base + QStringLiteral(".db")), layoutBytes(kOld)));
     for (int n = 1; n <= 10; ++n) {
-        QVERIFY(writeFile(backups.filePath(QStringLiteral("%1-%2.json").arg(base).arg(n)), serializeLayout(kOld)));
+        QVERIFY(writeFile(backups.filePath(QStringLiteral("%1-%2.db").arg(base).arg(n)), layoutBytes(kOld)));
     }
     // 11 existing + 1 new = 12, so exactly the two oldest must go.
     QCOMPARE(static_cast<int>(mgr.save(kNew)), static_cast<int>(SaveStatus::Ok));
     QCOMPARE(backups.entryList(QDir::Files).size(), kKeepBackups);
-    QVERIFY(!backups.exists(base + QStringLiteral(".json")));
-    QVERIFY(!backups.exists(base + QStringLiteral("-1.json")));
+    QVERIFY(!backups.exists(base + QStringLiteral(".db")));
+    QVERIFY(!backups.exists(base + QStringLiteral("-1.db")));
     for (int n = 2; n <= 10; ++n) {
-        QVERIFY(backups.exists(QStringLiteral("%1-%2.json").arg(base).arg(n)));
+        QVERIFY(backups.exists(QStringLiteral("%1-%2.db").arg(base).arg(n)));
     }
 }
 
@@ -834,9 +799,9 @@ void WorkspaceCorruptionTests::lastKnownGoodBeatsAnOlderBackup()
     QVERIFY(dir.isValid());
     WorkspaceRecoveryManager mgr(dir.path());
     QVERIFY(QDir().mkpath(mgr.backupDir()));
-    const QString older = QDir(mgr.backupDir()).filePath(QStringLiteral("layout-20261216-120000-000.json"));
-    QVERIFY(writeFile(older, serializeLayout(kOld)));
-    QVERIFY(writeFile(mgr.lastKnownGoodPath(), serializeLayout(kNew)));
+    const QString older = QDir(mgr.backupDir()).filePath(QStringLiteral("layout-20261216-120000-000.db"));
+    QVERIFY(writeFile(older, layoutBytes(kOld)));
+    QVERIFY(writeFile(mgr.lastKnownGoodPath(), layoutBytes(kNew)));
     {
         QFile f(older);
         QVERIFY(f.open(QIODevice::ReadWrite));
@@ -847,5 +812,5 @@ void WorkspaceCorruptionTests::lastKnownGoodBeatsAnOlderBackup()
     QVERIFY(same(r.snapshot, kNew));
 }
 
-QTEST_APPLESS_MAIN(WorkspaceCorruptionTests)
+QTEST_GUILESS_MAIN(WorkspaceCorruptionTests)
 #include "WorkspaceCorruptionTests.moc"

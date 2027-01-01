@@ -7,8 +7,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonParseError>
-#include <QJsonValue>
+#include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QUuid>
 
 #include <algorithm>
 #include <cmath>
@@ -20,16 +22,6 @@
 namespace motiva::workspace {
 
 namespace {
-
-QByteArray checksumOf(const QByteArray& canonicalBody)
-{
-    return QCryptographicHash::hash(canonicalBody, QCryptographicHash::Sha256).toHex();
-}
-
-QByteArray canonicalBody(const QJsonObject& body)
-{
-    return QJsonDocument(body).toJson(QJsonDocument::Compact);
-}
 
 // Replaces `target` with `temp` without ever leaving `target` partially written.
 // On Windows QFile::rename does not overwrite, so the old file is moved aside first.
@@ -56,17 +48,125 @@ SaveStatus swapIntoPlace(const QString& temp, const QString& target, SaveFault f
     return SaveStatus::Ok;
 }
 
-bool isIntegerInRange(const QJsonValue& v, int& out)
+// One short-lived connection, removed again on destruction (same pattern as LibraryDatabase).
+class Connection {
+public:
+    Connection(const QString& path, bool readOnly)
+        : m_name(QStringLiteral("motiva-layout-") + QUuid::createUuid().toString(QUuid::WithoutBraces))
+    {
+        m_db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), m_name);
+        m_db.setDatabaseName(path);
+        m_db.setConnectOptions(readOnly ? QStringLiteral("QSQLITE_OPEN_READONLY;QSQLITE_BUSY_TIMEOUT=500")
+                                        : QStringLiteral("QSQLITE_BUSY_TIMEOUT=3000"));
+    }
+    ~Connection()
+    {
+        m_db.close();
+        m_db = QSqlDatabase();
+        QSqlDatabase::removeDatabase(m_name);
+    }
+    Connection(const Connection&) = delete;
+    Connection& operator=(const Connection&) = delete;
+
+    bool open() { return m_db.open(); }
+    QSqlDatabase& db() { return m_db; }
+
+    bool pragmaInt(const char* name, int& out)
+    {
+        QSqlQuery q(m_db);
+        if (!q.exec(QStringLiteral("PRAGMA %1").arg(QLatin1String(name))) || !q.next()) {
+            return false;
+        }
+        out = q.value(0).toInt();
+        return true;
+    }
+
+    bool quickCheckOk()
+    {
+        QSqlQuery q(m_db);
+        return q.exec(QStringLiteral("PRAGMA quick_check")) && q.next() && q.value(0).toString() == QLatin1String("ok");
+    }
+
+private:
+    QString m_name;
+    QSqlDatabase m_db;
+};
+
+// Writes a complete layout database into the (empty) file at `path`, in one transaction.
+bool writeDatabase(const QString& path, const LayoutSnapshot& snapshot)
 {
-    if (!v.isDouble()) {
+    Connection c(path, false);
+    if (!c.open()) {
         return false;
     }
-    const double d = v.toDouble();
-    if (d != std::floor(d) || d < std::numeric_limits<int>::min() || d > std::numeric_limits<int>::max()) {
+    QSqlQuery q(c.db());
+    // Rollback journal and full sync, as for the .mtv library: one complete file at rest.
+    if (!q.exec(QStringLiteral("PRAGMA journal_mode = DELETE")) || !q.exec(QStringLiteral("PRAGMA synchronous = FULL")) ||
+        !c.db().transaction()) {
         return false;
     }
-    out = static_cast<int>(d);
-    return true;
+    bool ok = q.exec(QStringLiteral("PRAGMA application_id = %1").arg(kLayoutApplicationId))
+              && q.exec(QStringLiteral("PRAGMA user_version = %1").arg(snapshot.schemaVersion))
+              && q.exec(QStringLiteral("CREATE TABLE layout_items(seq INTEGER PRIMARY KEY, item_key TEXT NOT NULL, "
+                                       "x INTEGER NOT NULL, y INTEGER NOT NULL)"))
+              && q.exec(QStringLiteral("CREATE TABLE layout_meta(name TEXT PRIMARY KEY, value TEXT NOT NULL)"))
+              && q.prepare(QStringLiteral("INSERT INTO layout_items(seq, item_key, x, y) VALUES(?, ?, ?, ?)"));
+    int seq = 0;
+    for (const LayoutItem& item : snapshot.items) {
+        if (!ok) {
+            break;
+        }
+        q.bindValue(0, seq++);
+        // An empty std::string must not bind as NULL.
+        q.bindValue(1, item.key.empty() ? QString(QLatin1String("")) : QString::fromStdString(item.key));
+        q.bindValue(2, item.position.x);
+        q.bindValue(3, item.position.y);
+        ok = q.exec();
+    }
+    if (ok) {
+        ok = q.prepare(QStringLiteral("INSERT INTO layout_meta(name, value) VALUES('checksum', ?)"));
+        q.bindValue(0, QString::fromLatin1(layoutChecksum(snapshot)));
+        ok = ok && q.exec();
+    }
+    q.finish();
+    if (ok && c.db().commit()) {
+        return true;
+    }
+    c.db().rollback();
+    return false;
+}
+
+LoadStatus readRows(Connection& c, LayoutSnapshot& out, QByteArray& checksum)
+{
+    QSqlQuery q(c.db());
+    q.setForwardOnly(true);
+    if (!q.exec(QStringLiteral("SELECT item_key, x, y, typeof(item_key), typeof(x), typeof(y) "
+                               "FROM layout_items ORDER BY seq"))) {
+        return LoadStatus::Malformed;
+    }
+    while (q.next()) {
+        if (q.value(3).toString() != QLatin1String("text") || q.value(4).toString() != QLatin1String("integer") ||
+            q.value(5).toString() != QLatin1String("integer")) {
+            return LoadStatus::Malformed;
+        }
+        const qlonglong x = q.value(1).toLongLong();
+        const qlonglong y = q.value(2).toLongLong();
+        constexpr qlonglong lo = std::numeric_limits<int>::min();
+        constexpr qlonglong hi = std::numeric_limits<int>::max();
+        if (x < lo || x > hi || y < lo || y > hi) {
+            return LoadStatus::Malformed;
+        }
+        out.items.push_back(LayoutItem{q.value(0).toString().toStdString(),
+                                       WorkspacePoint{static_cast<int>(x), static_cast<int>(y)}});
+    }
+    if (q.lastError().isValid()) {
+        return LoadStatus::Malformed; // a damaged page met part-way through the rows
+    }
+    if (!q.exec(QStringLiteral("SELECT value FROM layout_meta WHERE name = 'checksum'")) || !q.next()) {
+        return LoadStatus::Malformed;
+    }
+    checksum = q.value(0).toString().toLatin1();
+    return LoadStatus::Ok;
 }
 
 } // namespace
@@ -104,7 +204,7 @@ const char* toString(SaveStatus s)
     return "Unknown";
 }
 
-QByteArray serializeLayout(const LayoutSnapshot& snapshot)
+QByteArray layoutChecksum(const LayoutSnapshot& snapshot)
 {
     QJsonArray items;
     for (const LayoutItem& item : snapshot.items) {
@@ -117,89 +217,37 @@ QByteArray serializeLayout(const LayoutSnapshot& snapshot)
     QJsonObject body;
     body.insert(QStringLiteral("items"), items);
     body.insert(QStringLiteral("schemaVersion"), snapshot.schemaVersion);
-
-    QJsonObject top;
-    top.insert(QStringLiteral("body"), body);
-    top.insert(QStringLiteral("checksum"), QString::fromLatin1(checksumOf(canonicalBody(body))));
-    return QJsonDocument(top).toJson(QJsonDocument::Compact);
+    return QCryptographicHash::hash(QJsonDocument(body).toJson(QJsonDocument::Compact), QCryptographicHash::Sha256).toHex();
 }
 
-LoadStatus parseLayout(const QByteArray& bytes, LayoutSnapshot& out)
+LoadStatus validateSnapshot(const LayoutSnapshot& snapshot)
 {
-    if (bytes.isEmpty()) {
-        return LoadStatus::Empty;
-    }
-
-    QJsonParseError err{};
-    const QJsonDocument doc = QJsonDocument::fromJson(bytes, &err);
-    if (err.error != QJsonParseError::NoError || !doc.isObject()) {
-        return LoadStatus::Malformed;
-    }
-    const QJsonObject top = doc.object();
-    const QJsonValue bodyValue = top.value(QStringLiteral("body"));
-    const QJsonValue checksumValue = top.value(QStringLiteral("checksum"));
-    if (!bodyValue.isObject() || !checksumValue.isString()) {
-        return LoadStatus::Malformed;
-    }
-    const QJsonObject body = bodyValue.toObject();
-
-    // Checksum over the canonical body. Re-serialising the parsed body gives the same bytes
-    // because QJsonObject keeps keys sorted and both sides use QJsonDocument::Compact.
-    const QByteArray expected = checksumOf(canonicalBody(body));
-    if (checksumValue.toString().toLatin1().toLower() != expected) {
-        return LoadStatus::ChecksumMismatch;
-    }
-
-    int schema = 0;
-    if (!isIntegerInRange(body.value(QStringLiteral("schemaVersion")), schema)) {
-        return LoadStatus::Malformed;
-    }
-    if (schema > kLayoutSchemaVersion) {
+    if (snapshot.schemaVersion > kLayoutSchemaVersion) {
         return LoadStatus::SchemaTooNew;
     }
-    if (schema < kLayoutSchemaVersion) {
+    if (snapshot.schemaVersion < kLayoutSchemaVersion) {
         return LoadStatus::SchemaTooOld;
     }
-
-    const QJsonValue itemsValue = body.value(QStringLiteral("items"));
-    if (!itemsValue.isArray()) {
-        return LoadStatus::Malformed;
-    }
-
-    LayoutSnapshot parsed;
-    parsed.schemaVersion = schema;
     std::unordered_set<std::string> seenKeys;
-    for (const QJsonValue& v : itemsValue.toArray()) {
-        if (!v.isObject()) {
-            return LoadStatus::Malformed;
-        }
-        const QJsonObject o = v.toObject();
-        const QJsonValue keyValue = o.value(QStringLiteral("key"));
-        if (!keyValue.isString()) {
-            return LoadStatus::Malformed;
-        }
-        LayoutItem item;
-        item.key = keyValue.toString().toStdString();
-        if (!isIntegerInRange(o.value(QStringLiteral("x")), item.position.x) ||
-            !isIntegerInRange(o.value(QStringLiteral("y")), item.position.y)) {
-            return LoadStatus::Malformed;
-        }
+    for (const LayoutItem& item : snapshot.items) {
         if (!item.key.empty() && !seenKeys.insert(item.key).second) {
             return LoadStatus::DuplicateKey;
         }
-        parsed.items.push_back(std::move(item));
     }
-
-    out = std::move(parsed);
     return LoadStatus::Ok;
+}
+
+int layoutFileSchema(const QString& path)
+{
+    Connection c(path, true);
+    int version = -1;
+    return c.open() && c.pragmaInt("user_version", version) ? version : -1;
 }
 
 SaveStatus saveLayoutFile(const QString& path, const LayoutSnapshot& snapshot, SaveFault fault)
 {
-    // Validate with the reader itself, before anything on disk is touched.
-    const QByteArray bytes = serializeLayout(snapshot);
-    LayoutSnapshot reread;
-    if (parseLayout(bytes, reread) != LoadStatus::Ok) {
+    // Validate before anything on disk is touched.
+    if (validateSnapshot(snapshot) != LoadStatus::Ok) {
         return SaveStatus::InvalidSnapshot;
     }
 
@@ -213,23 +261,29 @@ SaveStatus saveLayoutFile(const QString& path, const LayoutSnapshot& snapshot, S
     }
 
     const QString temp = path + QStringLiteral(".tmp");
-
+    // A journal left by a killed write would be replayed into the new database.
+    QFile::remove(temp + QStringLiteral("-journal"));
     {
         QFile f(temp);
         if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
             return SaveStatus::TempWriteError;
         }
-        if (fault == SaveFault::TornTempWrite) {
-            f.write(bytes.constData(), bytes.size() / 2);
-            f.close();
-            return SaveStatus::InjectedFault; // torn temp is left behind, as after a real kill
-        }
-        if (f.write(bytes) != bytes.size() || !f.flush()) {
-            f.close();
-            QFile::remove(temp);
-            return SaveStatus::TempWriteError;
-        }
-        f.close();
+    }
+    if (!writeDatabase(temp, snapshot)) {
+        QFile::remove(temp);
+        return SaveStatus::TempWriteError;
+    }
+    if (fault == SaveFault::TornTempWrite) {
+        QFile f(temp);
+        f.resize(f.size() / 2);
+        return SaveStatus::InjectedFault; // torn temp is left behind, as after a real kill
+    }
+
+    // Read-back before the swap: what is on disk must be what was asked for.
+    LayoutSnapshot reread;
+    if (loadLayoutFile(temp, reread) != LoadStatus::Ok || layoutChecksum(reread) != layoutChecksum(snapshot)) {
+        QFile::remove(temp);
+        return SaveStatus::TempWriteError;
     }
 
     if (fault == SaveFault::AfterTempWrite) {
@@ -250,15 +304,54 @@ LoadStatus loadLayoutFile(const QString& path, LayoutSnapshot& out)
     if (!info.exists()) {
         return LoadStatus::NotFound;
     }
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly)) {
-        return LoadStatus::ReadError;
+    {
+        // Tell "cannot be read" apart from "not a database": SQLite reports both as a failed query.
+        QFile f(path);
+        if (!f.open(QIODevice::ReadOnly)) {
+            return LoadStatus::ReadError;
+        }
+        const QByteArray head = f.read(1);
+        if (f.error() != QFileDevice::NoError) {
+            return LoadStatus::ReadError;
+        }
+        if (head.isEmpty()) {
+            return LoadStatus::Empty;
+        }
     }
-    const QByteArray bytes = f.readAll();
-    if (f.error() != QFileDevice::NoError) {
-        return LoadStatus::ReadError;
+
+    Connection c(path, true);
+    int appId = 0;
+    int version = 0;
+    if (!c.open() || !c.pragmaInt("application_id", appId) || appId != kLayoutApplicationId ||
+        !c.quickCheckOk() || !c.pragmaInt("user_version", version)) {
+        return LoadStatus::Malformed;
     }
-    return parseLayout(bytes, out);
+
+    LayoutSnapshot parsed;
+    QByteArray stored;
+    const LoadStatus rows = readRows(c, parsed, stored);
+    if (version != kLayoutSchemaVersion) {
+        // A file whose rows still verify as the current schema has a damaged version field,
+        // not a different schema.
+        parsed.schemaVersion = kLayoutSchemaVersion;
+        if (rows == LoadStatus::Ok && stored == layoutChecksum(parsed)) {
+            return LoadStatus::ChecksumMismatch;
+        }
+        return version > kLayoutSchemaVersion ? LoadStatus::SchemaTooNew : LoadStatus::SchemaTooOld;
+    }
+    if (rows != LoadStatus::Ok) {
+        return rows;
+    }
+    parsed.schemaVersion = version;
+    if (stored != layoutChecksum(parsed)) {
+        return LoadStatus::ChecksumMismatch;
+    }
+    const LoadStatus valid = validateSnapshot(parsed);
+    if (valid != LoadStatus::Ok) {
+        return valid;
+    }
+    out = std::move(parsed);
+    return LoadStatus::Ok;
 }
 
 LayoutSnapshot snapshotOf(const WorkspaceModel& model)

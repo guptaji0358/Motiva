@@ -4,8 +4,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QRegularExpression>
 #include <QStringList>
 
@@ -16,8 +14,8 @@ namespace motiva::workspace {
 
 namespace {
 
-const QString kCurrentName = QStringLiteral("workspace-layout.json");
-const QString kLastKnownGoodName = QStringLiteral("last-known-good.json");
+const QString kCurrentName = QStringLiteral("workspace-layout.db");
+const QString kLastKnownGoodName = QStringLiteral("last-known-good.db");
 const QString kBackupsDirName = QStringLiteral("backups");
 const QString kQuarantineDirName = QStringLiteral("quarantine");
 
@@ -29,7 +27,7 @@ struct BackupOrder {
 BackupOrder backupOrderOf(const QString& fileName)
 {
     static const QRegularExpression re(
-        QStringLiteral("^layout-(\\d{8}-\\d{6}-\\d{3})(?:-(\\d+))?\\.json$"));
+        QStringLiteral("^layout-(\\d{8}-\\d{6}-\\d{3})(?:-(\\d+))?\\.db$"));
     const QRegularExpressionMatch m = re.match(fileName);
     if (!m.hasMatch()) {
         return {}; // not a name we produce: sorts as oldest
@@ -119,8 +117,7 @@ SaveStatus WorkspaceRecoveryManager::save(const LayoutSnapshot& snapshot, SaveFa
 {
     // Checked first: a snapshot that cannot be loaded back must not cause any write at all,
     // including the quarantine copies below.
-    LayoutSnapshot reread;
-    if (parseLayout(serializeLayout(snapshot), reread) != LoadStatus::Ok) {
+    if (validateSnapshot(snapshot) != LoadStatus::Ok) {
         return SaveStatus::InvalidSnapshot;
     }
     if (!QDir().mkpath(m_root)) {
@@ -134,7 +131,7 @@ SaveStatus WorkspaceRecoveryManager::save(const LayoutSnapshot& snapshot, SaveFa
         if (!bytes) {
             return SaveStatus::CommitError; // cannot tell what we would be replacing
         }
-        const LoadStatus found = parseLayout(*bytes, existing);
+        const LoadStatus found = loadLayoutFile(currentPath(), existing);
         if (found == LoadStatus::SchemaTooNew) {
             return SaveStatus::TargetSchemaTooNew;
         }
@@ -143,7 +140,7 @@ SaveStatus WorkspaceRecoveryManager::save(const LayoutSnapshot& snapshot, SaveFa
         }
     }
     if (const std::optional<QByteArray> bytes = readWhole(lastKnownGoodPath())) {
-        const LoadStatus found = parseLayout(*bytes, existing);
+        const LoadStatus found = loadLayoutFile(lastKnownGoodPath(), existing);
         if (found == LoadStatus::SchemaTooNew) {
             return SaveStatus::TargetSchemaTooNew;
         }
@@ -161,7 +158,8 @@ SaveStatus WorkspaceRecoveryManager::save(const LayoutSnapshot& snapshot, SaveFa
 
     // Verify the file that was just written before it becomes a recovery point.
     LayoutSnapshot verify;
-    if (loadLayoutFile(currentPath(), verify) != LoadStatus::Ok) {
+    if (loadLayoutFile(currentPath(), verify) != LoadStatus::Ok ||
+        layoutChecksum(verify) != layoutChecksum(snapshot)) {
         return SaveStatus::CommitError;
     }
 
@@ -185,7 +183,7 @@ QString WorkspaceRecoveryManager::nextBackupPath() const
         }
     }
     const QString suffix = sequence == 0 ? QString() : QStringLiteral("-%1").arg(sequence);
-    return QDir(backupDir()).filePath(QStringLiteral("layout-%1%2.json").arg(stamp, suffix));
+    return QDir(backupDir()).filePath(QStringLiteral("layout-%1%2.db").arg(stamp, suffix));
 }
 
 bool WorkspaceRecoveryManager::preserveBeforeOverwrite(const QString& path, const QByteArray& bytes)
@@ -201,19 +199,20 @@ bool WorkspaceRecoveryManager::preserveBeforeOverwrite(const QString& path, cons
     return quarantine(path, scratch) && readWhole(scratch.quarantined.back()) == bytes;
 }
 
-bool WorkspaceRecoveryManager::writePreMigrationBackup(int fileSchema, const QByteArray& raw,
+bool WorkspaceRecoveryManager::writePreMigrationBackup(int fileSchema, const QByteArray& raw, QString& copyPath,
                                                       RecoveryLoadResult& result)
 {
     if (!QDir().mkpath(backupDir())) {
         result.warnings.push_back(QStringLiteral("could not create backup folder for pre-migration copy"));
         return false;
     }
-    const QString name = QStringLiteral("pre-migrate-v%1.json").arg(fileSchema);
+    const QString name = QStringLiteral("pre-migrate-v%1.db").arg(fileSchema);
     const QString dest = QDir(backupDir()).filePath(name);
+    copyPath = dest;
     // Never replace an earlier pre-migration copy with different bytes: keep it, use a stamped name.
     if (readWhole(dest) != raw) {
         const QString stamped = QDir(backupDir()).filePath(
-            QStringLiteral("pre-migrate-v%1-%2.json").arg(QString::number(fileSchema), timestampForNow()));
+            QStringLiteral("pre-migrate-v%1-%2.db").arg(QString::number(fileSchema), timestampForNow()));
         const QString target = QFileInfo::exists(dest) ? stamped : dest;
         const QString temp = target + QStringLiteral(".tmp");
         QFile::remove(temp);
@@ -226,6 +225,11 @@ bool WorkspaceRecoveryManager::writePreMigrationBackup(int fileSchema, const QBy
             result.warnings.push_back(QStringLiteral("could not write pre-migration copy %1").arg(target));
             return false;
         }
+        copyPath = target;
+    }
+    if (readWhole(copyPath) != raw) { // read-back: no migration without a verified copy
+        result.warnings.push_back(QStringLiteral("pre-migration copy %1 does not match").arg(copyPath));
+        return false;
     }
     return true;
 }
@@ -264,29 +268,27 @@ bool WorkspaceRecoveryManager::tryLoad(const QString& path, LayoutSnapshot& out,
         return false; // unreadable: do not copy it, we could not read it either
     }
     if (status == LoadStatus::SchemaTooOld) {
-        // parseLayout does not expose old-schema bodies, so read the raw bytes for the hook.
-        // The hook's registry key is the file's schema version, read from the raw JSON.
-        QFile f(path);
-        const QByteArray raw = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-        const QJsonObject body = QJsonDocument::fromJson(raw).object().value(QStringLiteral("body")).toObject();
-        const int fileSchema = body.value(QStringLiteral("schemaVersion")).toInt(-1);
+        // loadLayoutFile does not expose old-schema rows. The hook's registry key is the file's
+        // schema version; it reads the pre-migration copy, never the original.
+        QString copy;
+        const std::optional<QByteArray> raw = readWhole(path);
+        const int fileSchema = layoutFileSchema(path);
         for (const auto& [from, fn] : m_migrations) {
             if (from != fileSchema || !fn) {
                 continue;
             }
             // Section 7: the pre-migration copy must exist before the hook runs. If it cannot be
             // written, do not migrate; the file falls through to quarantine below.
-            if (!writePreMigrationBackup(fileSchema, raw, result)) {
+            if (!raw || !writePreMigrationBackup(fileSchema, *raw, copy, result)) {
                 break;
             }
             LayoutSnapshot migrated;
-            if (!fn(raw, migrated)) {
+            if (!fn(copy, migrated)) {
                 break;
             }
             // Hook output is untrusted: it must survive the same serialize/parse check save() applies
             // (rejects duplicate keys and anything else the current schema cannot hold).
-            LayoutSnapshot reread;
-            if (parseLayout(serializeLayout(migrated), reread) != LoadStatus::Ok) {
+            if (validateSnapshot(migrated) != LoadStatus::Ok) {
                 result.warnings.push_back(QStringLiteral("migration of %1 produced an invalid layout").arg(path));
                 break;
             }
@@ -308,7 +310,7 @@ bool WorkspaceRecoveryManager::tryLoad(const QString& path, LayoutSnapshot& out,
 std::vector<QString> WorkspaceRecoveryManager::listBackupsNewestFirst() const
 {
     const QStringList names = QDir(backupDir()).entryList(
-        QStringList{QStringLiteral("layout-*.json")}, QDir::Files, QDir::Name);
+        QStringList{QStringLiteral("layout-*.db")}, QDir::Files, QDir::Name);
     std::vector<QString> paths;
     paths.reserve(static_cast<std::size_t>(names.size()));
     for (const QString& n : names) {

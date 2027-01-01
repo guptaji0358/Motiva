@@ -9,18 +9,15 @@
 // Section 7 gaps (pre-migration backup, migration output validation) are implemented and checked
 // directly; no expected failures remain.
 
+#include "LayoutDbFixtures.h"
 #include "workspace/LayoutPersistence.h"
 #include "workspace/WorkspaceRecoveryManager.h"
 
 #include <QtTest>
 
-#include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QTemporaryDir>
 
 using namespace motiva::workspace;
@@ -43,40 +40,40 @@ LayoutSnapshot expectedLayout()
     return s;
 }
 
-// Built by hand, not with serializeLayout: different field names and item shape from v1.
+// Built by hand, not with saveLayoutFile: different table and column names from v1.
 QByteArray schemaZeroFile(const LayoutSnapshot& s)
 {
-    QJsonArray icons;
+    QStringList sql{QStringLiteral("PRAGMA application_id = %1").arg(kLayoutApplicationId),
+                    QStringLiteral("CREATE TABLE icons(name TEXT, left_px INTEGER, top_px INTEGER)")};
     for (const LayoutItem& item : s.items) {
-        icons.append(QJsonObject{{QStringLiteral("name"), QString::fromStdString(item.key)},
-                                 {QStringLiteral("pos"), QJsonArray{item.position.x, item.position.y}}});
+        sql << QStringLiteral("INSERT INTO icons VALUES('%1', %2, %3)")
+                   .arg(QString::fromStdString(item.key)).arg(item.position.x).arg(item.position.y);
     }
-    const QJsonObject body{{QStringLiteral("icons"), icons}, {QStringLiteral("schemaVersion"), 0}};
-    const QByteArray sum = QCryptographicHash::hash(QJsonDocument(body).toJson(QJsonDocument::Compact),
-                                                    QCryptographicHash::Sha256).toHex();
-    return QJsonDocument(QJsonObject{{QStringLiteral("body"), body},
-                                     {QStringLiteral("checksum"), QString::fromLatin1(sum)}})
-        .toJson(QJsonDocument::Indented);
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("zero.db"));
+    return layoutfx::runSql(path, sql) ? layoutfx::readFile(path) : QByteArray();
 }
 
-bool migrateFromZero(const QByteArray& raw, LayoutSnapshot& out)
+bool migrateFromZero(const QString& copy, LayoutSnapshot& out)
 {
-    const QJsonValue icons = QJsonDocument::fromJson(raw).object()
-                                 .value(QStringLiteral("body")).toObject().value(QStringLiteral("icons"));
-    if (!icons.isArray()) {
-        return false;
-    }
     LayoutSnapshot result;
-    for (const QJsonValue& v : icons.toArray()) {
-        const QJsonArray pos = v.toObject().value(QStringLiteral("pos")).toArray();
-        if (pos.size() != 2) {
-            return false;
+    bool ok = false;
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("migrate-zero"));
+        db.setDatabaseName(copy);
+        db.setConnectOptions(QStringLiteral("QSQLITE_OPEN_READONLY"));
+        QSqlQuery q(db.open() ? db : QSqlDatabase());
+        ok = db.isOpen() && q.exec(QStringLiteral("SELECT name, left_px, top_px FROM icons ORDER BY rowid"));
+        while (ok && q.next()) {
+            result.items.push_back(LayoutItem{q.value(0).toString().toStdString(),
+                                              WorkspacePoint{q.value(1).toInt(), q.value(2).toInt()}});
         }
-        result.items.push_back(LayoutItem{v.toObject().value(QStringLiteral("name")).toString().toStdString(),
-                                          WorkspacePoint{pos[0].toInt(), pos[1].toInt()}});
     }
-    out = std::move(result);
-    return true;
+    QSqlDatabase::removeDatabase(QStringLiteral("migrate-zero"));
+    if (ok) {
+        out = std::move(result);
+    }
+    return ok;
 }
 
 bool sameItems(const LayoutSnapshot& a, const LayoutSnapshot& b)
@@ -94,14 +91,12 @@ bool sameItems(const LayoutSnapshot& a, const LayoutSnapshot& b)
 
 QByteArray readAll(const QString& path)
 {
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    return layoutfx::readFile(path);
 }
 
 bool writeAll(const QString& path, const QByteArray& bytes)
 {
-    QFile f(path);
-    return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(bytes) == bytes.size();
+    return layoutfx::writeFile(path, bytes);
 }
 
 bool anyFileHolds(const QString& root, const QByteArray& bytes)
@@ -155,6 +150,7 @@ void WorkspaceUpgradeDrillTests::init()
     m_mgr = std::make_unique<WorkspaceRecoveryManager>(m_dir->path());
     m_expected = expectedLayout();
     m_old = schemaZeroFile(m_expected);
+    QVERIFY(!m_old.isEmpty());
     QVERIFY(writeAll(m_mgr->currentPath(), m_old));
 }
 
@@ -241,7 +237,7 @@ void WorkspaceUpgradeDrillTests::oldBackupIsMigrated()
 {
     QVERIFY(QDir().mkpath(m_mgr->backupDir()));
     QVERIFY(QFile::rename(m_mgr->currentPath(),
-                          QDir(m_mgr->backupDir()).filePath(QStringLiteral("layout-20260101-000000-000.json"))));
+                          QDir(m_mgr->backupDir()).filePath(QStringLiteral("layout-20260101-000000-000.db"))));
     m_mgr->setMigration(0, migrateFromZero);
     const RecoveryLoadResult r = m_mgr->load();
     QCOMPARE(static_cast<int>(r.source), static_cast<int>(LoadSource::Backup));
@@ -260,7 +256,7 @@ void WorkspaceUpgradeDrillTests::noHookQuarantinesExactBytes()
 void WorkspaceUpgradeDrillTests::hookForAnotherVersionIsNotCalled()
 {
     bool called = false;
-    m_mgr->setMigration(-1, [&called](const QByteArray&, LayoutSnapshot&) { return called = true; });
+    m_mgr->setMigration(-1, [&called](const QString&, LayoutSnapshot&) { return called = true; });
     const RecoveryLoadResult r = m_mgr->load();
     QVERIFY(!called);
     QCOMPARE(static_cast<int>(r.source), static_cast<int>(LoadSource::Empty));
@@ -270,7 +266,7 @@ void WorkspaceUpgradeDrillTests::hookForAnotherVersionIsNotCalled()
 void WorkspaceUpgradeDrillTests::failingHookQuarantinesExactBytes()
 {
     bool called = false;
-    m_mgr->setMigration(0, [&called](const QByteArray&, LayoutSnapshot&) {
+    m_mgr->setMigration(0, [&called](const QString&, LayoutSnapshot&) {
         called = true;
         return false;
     });
@@ -285,7 +281,7 @@ void WorkspaceUpgradeDrillTests::preMigrationBackupIsPresent()
 {
     m_mgr->setMigration(0, migrateFromZero);
     QCOMPARE(static_cast<int>(m_mgr->load().source), static_cast<int>(LoadSource::Current));
-    const QString path = QDir(m_mgr->backupDir()).filePath(QStringLiteral("pre-migrate-v0.json"));
+    const QString path = QDir(m_mgr->backupDir()).filePath(QStringLiteral("pre-migrate-v0.db"));
     QVERIFY(QFile::exists(path));
     QCOMPARE(readAll(path), m_old);
 }
@@ -301,7 +297,7 @@ void WorkspaceUpgradeDrillTests::originalBytesSurviveMigrateThenSave()
 
 void WorkspaceUpgradeDrillTests::invalidMigrationResultIsNotAccepted()
 {
-    m_mgr->setMigration(0, [](const QByteArray&, LayoutSnapshot& out) {
+    m_mgr->setMigration(0, [](const QString&, LayoutSnapshot& out) {
         out.items = {LayoutItem{"same", WorkspacePoint{1, 1}}, LayoutItem{"same", WorkspacePoint{2, 2}}};
         return true;
     });
@@ -318,5 +314,5 @@ void WorkspaceUpgradeDrillTests::saveOfInvalidMigrationResultKeepsCurrentFile()
     QCOMPARE(readAll(m_mgr->currentPath()), m_old);
 }
 
-QTEST_APPLESS_MAIN(WorkspaceUpgradeDrillTests)
+QTEST_GUILESS_MAIN(WorkspaceUpgradeDrillTests)
 #include "WorkspaceUpgradeDrillTests.moc"

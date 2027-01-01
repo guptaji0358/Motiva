@@ -57,7 +57,7 @@ below is from recorded evidence only. "Owner" is listed only where the source na
 | G6-2 | S1 soak: closed | S1 redefined as 100 restarts x 50 items (D-022); passed with finding 2026-12-31. research/m06-t01-soak.md | None |
 | G6-3 | Written positions do not survive Explorer restart | Observed in research/m06-t01-soak.md (2026-12-16). Links to R-02 and R-11, both open. The app does not re-apply after a restart; G6 stays blocked until it does (D-022). | Code task |
 | G6-4 | Regression suite: green | 2027-01-01, `integrate/remaining-tasks` `245a05b`, Qt 6.12.1 msvc2022_64: 40 QTest suites, 800 passed, 0 failed, 0 skipped. Closed. | None |
-| G6-5 | Docs complete not confirmed | Status, blockers and Q-08 reconciled 2027-01-01. DATA_MODEL and PERSISTENCE_AND_RECOVERY say SQLite (D-010) while the code uses JSON. D-010 stands (D-022); move to SQLite. | Code task |
+| G6-5 | Docs complete not confirmed | Status, blockers and Q-08 reconciled 2027-01-01; layout text rewritten for SQLite (TASK-033). Other new-feature/*.md not fully audited. | None recorded |
 | G6-6 | M06 hardware runs incomplete | T01 run (2026-12-16, 2026-12-31); T03 run, budgets accepted (D-021); T04 partial: one monitor, add/remove/primary swap not run. | User (second monitor) |
 | G6-7 | Windows build support matrix: closed | Q-08 answered (D-021). Observed builds: 10.0.26300, 10.0.26100.10248. | None |
 
@@ -66,7 +66,7 @@ below is from recorded evidence only. "Owner" is listed only where the source na
 - O-ID-1: stability of `IShellItem::GetDisplayName(SIGDN_FILESYSPATH)` across items (WINDOWS_SHELL_INTEGRATION). Open; implementation evidence needed.
 - O-ID-2: whether to add the NTFS file ID as a second identity signal (DATA_MODEL). Open; decide after M01 evidence.
 - D-019 limitation: the ambient overlay is not drawn under video frames. Open decision for T04/T05 (M05).
-- Layout store schema and location under D-010 (SQLite): not designed.
+- Layout store (D-010, SQLite): implemented and tested in temp folders; no application code saves a layout yet.
 
 ## Non-blocking unknowns
 
