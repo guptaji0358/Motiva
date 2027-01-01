@@ -5,7 +5,7 @@ project(MotivaWorkspaceScaleBench LANGUAGES CXX)
 # scripts/tests. Run it with run.ps1 in this folder.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-find_package(Qt6 REQUIRED COMPONENTS Core)
+find_package(Qt6 REQUIRED COMPONENTS Core Sql)
 
 set(W ../../src/workspace)
 qt_add_executable(WorkspaceScaleBench
@@ -22,4 +22,4 @@ qt_add_executable(WorkspaceScaleBench
     ${W}/organization/IconSpatialLayoutEngine.cpp
     ${W}/organization/SnapEngine.cpp)
 target_include_directories(WorkspaceScaleBench PRIVATE ../../include)
-target_link_libraries(WorkspaceScaleBench PRIVATE Qt6::Core ole32 oleaut32 uuid shell32 shlwapi user32)
+target_link_libraries(WorkspaceScaleBench PRIVATE Qt6::Core Qt6::Sql ole32 oleaut32 uuid shell32 shlwapi user32)
